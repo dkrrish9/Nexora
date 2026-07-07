@@ -1,0 +1,54 @@
+package com.example.nexora.data.remote
+
+import com.example.nexora.data.model.User
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.tasks.await
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class FirestoreUserDataSource @Inject constructor(
+    private val firestore: FirebaseFirestore
+) {
+    private fun userDoc(uid: String) = firestore.collection("users").document(uid)
+
+    suspend fun saveUser(user: User) {
+        val data = mapOf(
+            "name" to user.name,
+            "email" to user.email,
+            "rollNumber" to user.rollNumber,
+            "branch" to user.branch,
+            "year" to user.year,
+            "section" to user.section,
+            "hostelStatus" to user.hostelStatus,
+            "batchId" to user.batchId,
+            "joinedClubIds" to user.joinedClubIds,
+            "pendingRoleRequests" to user.pendingRoleRequests,
+            "roles" to user.roles
+        )
+        userDoc(user.uid).set(data).await()
+    }
+
+    suspend fun getUser(uid: String): User? {
+        val snap = userDoc(uid).get().await()
+        if (!snap.exists()) return null
+        return User(
+            uid = uid,
+            name = snap.getString("name") ?: "",
+            email = snap.getString("email") ?: "",
+            rollNumber = snap.getString("rollNumber") ?: "",
+            branch = snap.getString("branch") ?: "",
+            year = snap.getString("year") ?: "",
+            section = snap.getString("section") ?: "",
+            hostelStatus = snap.getString("hostelStatus") ?: "",
+            batchId = snap.getString("batchId") ?: "",
+            joinedClubIds = (snap.get("joinedClubIds") as? List<*>)?.filterIsInstance<String>() ?: emptyList(),
+            pendingRoleRequests = (snap.get("pendingRoleRequests") as? List<*>)?.filterIsInstance<String>() ?: emptyList(),
+            roles = (snap.get("roles") as? List<*>)?.filterIsInstance<String>() ?: listOf("student")
+        )
+    }
+
+    suspend fun userExists(uid: String): Boolean {
+        return userDoc(uid).get().await().exists()
+    }
+}

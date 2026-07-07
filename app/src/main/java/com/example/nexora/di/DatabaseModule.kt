@@ -1,0 +1,30 @@
+package com.example.nexora.di
+
+import android.content.Context
+import androidx.room.Room
+import com.example.nexora.data.local.NexoraDatabase
+import com.example.nexora.data.local.UserDao
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+object DatabaseModule {
+
+    @Provides
+    @Singleton
+    fun provideNexoraDatabase(@ApplicationContext context: Context): NexoraDatabase =
+        Room.databaseBuilder(
+            context,
+            NexoraDatabase::class.java,
+            "nexora_db"
+        ).build()
+
+    @Provides
+    @Singleton
+    fun provideUserDao(database: NexoraDatabase): UserDao = database.userDao()
+}

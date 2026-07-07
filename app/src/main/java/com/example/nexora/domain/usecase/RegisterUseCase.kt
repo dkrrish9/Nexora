@@ -11,6 +11,9 @@ class RegisterUseCase @Inject constructor(
         if (email.isBlank() || password.isBlank()) {
             return Result.failure(Exception("Email and password must not be empty"))
         }
+        if (!email.trim().endsWith("@iiitl.ac.in")) {
+            return Result.failure(Exception("Only @iiitl.ac.in emails are allowed"))
+        }
         if (password != confirmPassword) {
             return Result.failure(Exception("Passwords do not match"))
         }

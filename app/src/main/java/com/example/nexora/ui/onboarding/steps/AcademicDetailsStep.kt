@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,12 +38,10 @@ import com.example.nexora.ui.theme.NexoraPrimary
 import com.example.nexora.ui.theme.NexoraPrimaryVariant
 
 private val BRANCHES = listOf(
-    "Computer Science",
-    "Information Technology",
-    "Electronics",
-    "Mechanical",
-    "Civil",
-    "Electrical"
+    "CS",
+    "CSAI",
+    "CSB",
+    "IT"
 )
 
 private val YEARS = listOf("1", "2", "3", "4", "5")
@@ -60,7 +60,10 @@ fun AcademicDetailsStep(
         form.generateBatchId()
     } else null
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.verticalScroll(rememberScrollState())
+    ) {
         Text(
             text = "Academic Details",
             fontSize = 26.sp,
@@ -148,7 +151,7 @@ fun AcademicDetailsStep(
                     NexoraButton(
                         text = "Continue →",
                         onClick = onNext,
-                        enabled = form.branch.isNotBlank() && form.year.isNotBlank() && form.section.isNotBlank(),
+                        enabled = form.branch.isNotBlank() && form.year.isNotBlank(),
                         modifier = Modifier.weight(1f)
                     )
                 }

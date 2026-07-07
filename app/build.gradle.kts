@@ -62,6 +62,11 @@ dependencies {
     // Navigation
     implementation(libs.androidx.navigation.compose)
     
+    // Auth & Google ID
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services.auth)
+    implementation(libs.googleid)
+    
     // Firebase
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.analytics)
@@ -76,10 +81,6 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.coroutines.play.services)
 
-    // Google Credential Manager (for Google Sign-In)
-    implementation(libs.credentials)
-    implementation(libs.credentials.play.services.auth)
-    implementation(libs.googleid)
 
     // Material Icons Extended (for outlined icons)
     implementation(libs.androidx.compose.material.icons.extended)

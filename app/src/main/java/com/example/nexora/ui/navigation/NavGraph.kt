@@ -62,7 +62,7 @@ fun NexoraNavGraph(navController: NavHostController) {
             RegisterScreen(
                 onNavigateToLogin = { navController.popBackStack() },
                 onRegisterSuccess = {
-                    navController.navigate(Routes.ONBOARDING) {
+                    navController.navigate(Routes.SPLASH) {
                         popUpTo(Routes.LOGIN) { inclusive = true }
                     }
                 }

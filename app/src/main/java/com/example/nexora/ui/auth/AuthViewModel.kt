@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.nexora.domain.usecase.ForgotPasswordUseCase
 import com.example.nexora.domain.usecase.GetCurrentUserUseCase
 import com.example.nexora.domain.usecase.LoginUseCase
+import com.example.nexora.domain.usecase.LoginWithGoogleUseCase
 import com.example.nexora.domain.usecase.LogoutUseCase
 import com.example.nexora.domain.usecase.RegisterUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -32,6 +33,7 @@ sealed class SplashDestination {
 @HiltViewModel
 class AuthViewModel @Inject constructor(
     private val loginUseCase: LoginUseCase,
+    private val loginWithGoogleUseCase: LoginWithGoogleUseCase,
     private val registerUseCase: RegisterUseCase,
     private val logoutUseCase: LogoutUseCase,
     private val forgotPasswordUseCase: ForgotPasswordUseCase,
@@ -88,6 +90,25 @@ class AuthViewModel @Inject constructor(
                 AuthUiState.Success("Password reset email sent!")
             } else {
                 AuthUiState.Error(result.exceptionOrNull()?.message ?: "Failed to send reset email")
+            }
+        }
+    }
+
+    fun loginWithGoogle(idToken: String) {
+        viewModelScope.launch {
+            _uiState.value = AuthUiState.Loading
+            val result = loginWithGoogleUseCase(idToken)
+            if (result.isSuccess) {
+                // Check if profile exists and route accordingly
+                val (isLoggedIn, hasProfile) = getCurrentUserUseCase()
+                _splashDestination.value = when {
+                    !isLoggedIn -> SplashDestination.Login
+                    !hasProfile -> SplashDestination.Onboarding
+                    else -> SplashDestination.Dashboard
+                }
+                _uiState.value = AuthUiState.Success()
+            } else {
+                _uiState.value = AuthUiState.Error(result.exceptionOrNull()?.message ?: "Google Login failed")
             }
         }
     }

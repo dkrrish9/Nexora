@@ -33,9 +33,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.launch
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -66,6 +69,9 @@ fun RegisterScreen(
     var confirmPassword by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
     var confirmPasswordVisible by remember { mutableStateOf(false) }
+
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
 
     LaunchedEffect(uiState) {
         when (val state = uiState) {
@@ -103,7 +109,7 @@ fun RegisterScreen(
                 )
                 Text(text = "Your Campus, Connected", fontSize = 13.sp, color = NexoraSecondary)
 
-                Spacer(modifier = Modifier.height(36.dp))
+                Spacer(modifier = Modifier.weight(1f))
 
                 GlassCard(modifier = Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -178,10 +184,27 @@ fun RegisterScreen(
                                 onClick = { viewModel.register(email, password, confirmPassword) }
                             )
                         }
+
+                        Spacer(modifier = Modifier.height(4.dp))
+
+                        // Google Sign-In
+                        androidx.compose.material3.Divider(color = androidx.compose.ui.graphics.Color(0x33FFFFFF))
+                        Spacer(modifier = Modifier.height(4.dp))
+                        NexoraButton(
+                            text = "🔒  Google Sign-In",
+                            onClick = {
+                                coroutineScope.launch {
+                                    val idToken = doGoogleSignIn(context)
+                                    if (idToken != null) {
+                                        viewModel.loginWithGoogle(idToken)
+                                    }
+                                }
+                            }
+                        )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.weight(1f))
 
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Already have an account?", color = NexoraHint, fontSize = 14.sp)

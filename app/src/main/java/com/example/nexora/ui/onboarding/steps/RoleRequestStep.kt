@@ -39,6 +39,7 @@ import com.example.nexora.ui.theme.NexoraOnBackground
 import com.example.nexora.ui.theme.NexoraPrimary
 import com.example.nexora.ui.theme.NexoraPrimaryVariant
 import com.example.nexora.ui.theme.NexoraSecondary
+import com.example.nexora.ui.theme.NexoraTheme
 
 data class RoleOption(val id: String, val label: String, val description: String, val emoji: String)
 
@@ -159,5 +160,39 @@ fun RoleCheckRow(role: RoleOption, selected: Boolean, onClick: () -> Unit) {
             tint = if (selected) NexoraPrimary else NexoraHint,
             modifier = Modifier.size(22.dp)
         )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun RoleRequestStepPreview() {
+    NexoraTheme {
+        Box(modifier = Modifier.padding(16.dp)) {
+            RoleRequestStep(
+                form = OnboardingFormState(
+                    pendingRoleRequests = setOf("CR", "ClubManager")
+                ),
+                onToggleRole = {},
+                onSubmit = {},
+                onBack = {},
+                isLoading = false
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun RoleRequestStepLoadingPreview() {
+    NexoraTheme {
+        Box(modifier = Modifier.padding(16.dp)) {
+            RoleRequestStep(
+                form = OnboardingFormState(),
+                onToggleRole = {},
+                onSubmit = {},
+                onBack = {},
+                isLoading = true
+            )
+        }
     }
 }

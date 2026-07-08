@@ -1,0 +1,120 @@
+package com.example.nexora.features.dashboard.presentation.home
+
+import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.example.nexora.features.dashboard.presentation.components.LoadingPlaceholder
+import com.example.nexora.features.dashboard.presentation.home.components.AnnouncementsSection
+import com.example.nexora.features.dashboard.presentation.home.components.AssignmentsSection
+import com.example.nexora.features.dashboard.presentation.home.components.AttendanceSection
+import com.example.nexora.features.dashboard.presentation.home.components.ClassesSection
+import com.example.nexora.features.dashboard.presentation.home.components.GreetingSection
+import com.example.nexora.features.dashboard.presentation.home.components.MessMenuSection
+import com.example.nexora.features.dashboard.presentation.home.components.QuickActionsSection
+import com.example.nexora.features.dashboard.presentation.home.components.UpcomingEventsSection
+import com.example.nexora.ui.components.NexoraBackground
+
+@Composable
+fun HomeScreen(
+    viewModel: HomeViewModel = hiltViewModel(),
+    onNavigateToSettings: () -> Unit = {}
+) {
+    val uiState by viewModel.uiState.collectAsState()
+    HomeScreenContent(
+        uiState = uiState,
+        onNavigateToSettings = onNavigateToSettings
+    )
+}
+
+@Composable
+fun HomeScreenContent(
+    uiState: HomeUiState,
+    onNavigateToSettings: () -> Unit = {}
+) {
+    NexoraBackground {
+        Crossfade(targetState = uiState.isLoading, label = "HomeScreenLoading") { isLoading ->
+            if (isLoading) {
+                LoadingPlaceholder(modifier = Modifier.fillMaxSize())
+            } else if (uiState.isError) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text("Failed to load dashboard. Please try again later.", color = MaterialTheme.colorScheme.error)
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    item {
+                        GreetingSection(greeting = uiState.greeting, weather = uiState.weather)
+                    }
+                    
+                    item {
+                        QuickActionsSection(onNavigateToSettings = onNavigateToSettings)
+                    }
+
+                    item {
+                        ClassesSection(classes = uiState.classes)
+                    }
+
+                    item {
+                        AttendanceSection(attendance = uiState.attendance)
+                    }
+
+                    item {
+                        AssignmentsSection(assignments = uiState.assignments)
+                    }
+
+                    item {
+                        UpcomingEventsSection(events = uiState.events)
+                    }
+
+                    item {
+                        MessMenuSection(menu = uiState.messMenu)
+                    }
+
+                    item {
+                        AnnouncementsSection(announcements = uiState.announcements)
+                    }
+
+                    item {
+                        Spacer(modifier = Modifier.height(32.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@androidx.compose.ui.tooling.preview.Preview(showBackground = true)
+@Composable
+fun HomeScreenPreview() {
+    com.example.nexora.core.theme.NexoraTheme {
+        HomeScreenContent(
+            uiState = HomeUiState(
+                isLoading = false,
+                greeting = "Good Morning, Krrish!",
+                weather = com.example.nexora.features.dashboard.domain.model.WeatherModel("28°C", "Sunny", "Lucknow"),
+                classes = emptyList(),
+                assignments = emptyList(),
+                attendance = null,
+                messMenu = null,
+                events = emptyList(),
+                announcements = emptyList()
+            )
+        )
+    }
+}

@@ -10,8 +10,9 @@ import com.example.nexora.ui.auth.ForgotPasswordScreen
 import com.example.nexora.ui.auth.LoginScreen
 import com.example.nexora.ui.auth.RegisterScreen
 import com.example.nexora.ui.auth.SplashScreen
-import com.example.nexora.ui.dashboard.DashboardScreen
+import com.example.nexora.ui.auth.SuccessSplashScreen
 import com.example.nexora.ui.onboarding.OnboardingScreen
+import com.example.nexora.features.dashboard.presentation.main.DashboardMainScreen
 
 object Routes {
     const val SPLASH = "splash"
@@ -19,6 +20,7 @@ object Routes {
     const val REGISTER = "register"
     const val FORGOT_PASSWORD = "forgot_password"
     const val ONBOARDING = "onboarding"
+    const val SUCCESS_SPLASH = "success_splash"
     const val DASHBOARD = "dashboard"
     const val SETTINGS = "settings"
 }
@@ -81,22 +83,32 @@ fun NexoraNavGraph(navController: NavHostController) {
         composable(Routes.ONBOARDING) {
             OnboardingScreen(
                 onOnboardingComplete = {
-                    navController.navigate(Routes.DASHBOARD) {
+                    navController.navigate(Routes.SUCCESS_SPLASH) {
                         popUpTo(Routes.ONBOARDING) { inclusive = true }
                     }
                 }
             )
         }
 
-        composable(Routes.DASHBOARD) {
-            DashboardScreen(
-                onLogout = {
-                    navController.navigate(Routes.LOGIN) {
-                        popUpTo(Routes.DASHBOARD) { inclusive = true }
+        composable(Routes.SUCCESS_SPLASH) {
+            SuccessSplashScreen(
+                onNavigateToDashboard = {
+                    navController.navigate(Routes.DASHBOARD) {
+                        popUpTo(Routes.SUCCESS_SPLASH) { inclusive = true }
                     }
-                },
+                }
+            )
+        }
+
+        composable(Routes.DASHBOARD) {
+            DashboardMainScreen(
                 onNavigateToSettings = {
                     navController.navigate(Routes.SETTINGS)
+                },
+                onLogoutSuccess = {
+                    navController.navigate(Routes.LOGIN) {
+                        popUpTo(0)
+                    }
                 }
             )
         }

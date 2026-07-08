@@ -21,13 +21,17 @@ class UserRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getUser(uid: String): User? {
-        // Try Room first (offline-first)
-        val local = userDao.getUserById(uid)
-        if (local != null) return local.toDomain()
-        // Fall back to Firestore
-        val remote = firestoreDataSource.getUser(uid)
-        if (remote != null) userDao.upsertUser(remote.toEntity())
-        return remote
+        return try {
+            val remote = firestoreDataSource.getUser(uid)
+            if (remote != null) {
+                userDao.upsertUser(remote.toEntity())
+                remote
+            } else {
+                userDao.getUserById(uid)?.toDomain()
+            }
+        } catch (e: Exception) {
+            userDao.getUserById(uid)?.toDomain()
+        }
     }
 
     override suspend fun userProfileExists(uid: String): Boolean {

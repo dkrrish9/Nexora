@@ -14,6 +14,10 @@ class PermissionManager @Inject constructor() {
     fun isFaculty(user: User?): Boolean {
         return user?.roles?.contains("Faculty") == true
     }
+    
+    fun isDeveloper(user: User?): Boolean {
+        return user?.roles?.contains("Developer") == true
+    }
 
     fun isStudent(user: User?): Boolean {
         // Technically everyone is a student, or if roles is empty/contains student
@@ -21,14 +25,14 @@ class PermissionManager @Inject constructor() {
     }
 
     fun canEditTimetable(user: User?): Boolean {
-        return isCR(user)
+        return isDeveloper(user) || isCR(user)
     }
 
     fun canManageAttendance(user: User?): Boolean {
-        return isFaculty(user)
+        return isDeveloper(user) || isFaculty(user)
     }
 
     fun canUploadAssignments(user: User?): Boolean {
-        return isFaculty(user) || isCR(user)
+        return isDeveloper(user) || isFaculty(user) || isCR(user)
     }
 }

@@ -228,7 +228,7 @@ fun RegisterScreenContent(
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Already have an account?", color = NexoraHint, fontSize = 14.sp)
                     Text(
-                        text = "Sign In",
+                        text = "Log In",
                         color = NexoraPrimary,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 14.sp,

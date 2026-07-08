@@ -156,7 +156,7 @@ fun LoginScreenContent(
                             color = NexoraOnBackground
                         )
                         Text(
-                            text = "Sign in to continue",
+                            text = "Log in to continue",
                             fontSize = 13.sp,
                             color = NexoraHint
                         )
@@ -206,7 +206,7 @@ fun LoginScreenContent(
                             }
                         } else {
                             NexoraButton(
-                                text = "Sign In",
+                                text = "Log In",
                                 onClick = { onLogin(email, password) }
                             )
                         }
@@ -217,7 +217,7 @@ fun LoginScreenContent(
                         HorizontalDivider(color = Color(0x33FFFFFF))
                         Spacer(modifier = Modifier.height(4.dp))
                         NexoraButton(
-                            text = "🔒  Google Sign-In",
+                            text = "🔒  Google Log-In",
                             onClick = onGoogleLogin
                         )
                     }

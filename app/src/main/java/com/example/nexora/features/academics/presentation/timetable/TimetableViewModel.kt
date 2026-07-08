@@ -53,13 +53,14 @@ class TimetableViewModel @Inject constructor(
                     return@launch
                 }
 
+                val canEdit = permissionManager.canEditTimetable(user)
                 _state.value = _state.value.copy(
                     batchId = user.batchId,
-                    canEdit = permissionManager.canEditTimetable(user)
+                    canEdit = canEdit
                 )
 
-                // Observe timetable for this batch
-                academicsRepository.observeTimetable(user.batchId).collect { entries ->
+                // Observe timetable for this batch or globally
+                academicsRepository.observeTimetable(user.batchId, isGlobal = canEdit).collect { entries ->
                     _state.value = _state.value.copy(
                         entries = entries,
                         isLoading = false
@@ -78,9 +79,9 @@ class TimetableViewModel @Inject constructor(
         dayOfWeek: Int,
         startTime: String,
         endTime: String,
-        isLab: Boolean
+        isLab: Boolean,
+        targetBatch: String
     ) {
-        val currentBatchId = _state.value.batchId ?: return
         if (!_state.value.canEdit) return
 
         viewModelScope.launch {
@@ -93,7 +94,7 @@ class TimetableViewModel @Inject constructor(
                 startTime = startTime,
                 endTime = endTime,
                 isLab = isLab,
-                batchId = currentBatchId
+                batchId = targetBatch.ifEmpty { _state.value.batchId ?: "" }
             )
             academicsRepository.addTimetableEntry(newEntry)
         }

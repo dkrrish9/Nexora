@@ -6,16 +6,16 @@ import android.net.Uri
 
 interface AcademicsRepository {
     // Timetable
-    fun observeTimetable(batchId: String): Flow<List<TimetableEntry>>
+    fun observeTimetable(batchId: String, isGlobal: Boolean = false): Flow<List<TimetableEntry>>
     suspend fun addTimetableEntry(entry: TimetableEntry): Result<Unit>
     suspend fun deleteTimetableEntry(entryId: String): Result<Unit>
     
     // Attendance
-    fun observeAttendance(batchId: String): Flow<List<AttendanceRecord>>
+    fun observeAttendance(studentId: String, isGlobal: Boolean = false): Flow<List<AttendanceRecord>>
     suspend fun markAttendance(record: AttendanceRecord): Result<Unit>
 
     // Assignments
-    fun observeAssignments(batchId: String): Flow<List<Assignment>>
+    fun observeAssignments(batchId: String, isGlobal: Boolean = false): Flow<List<Assignment>>
     suspend fun uploadAssignment(assignment: Assignment, fileUri: Uri?): Result<Unit>
     suspend fun deleteAssignment(assignmentId: String, fileUrl: String?): Result<Unit>
 

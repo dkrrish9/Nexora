@@ -42,18 +42,16 @@ private val BRANCHES = listOf(
 )
 
 private val YEARS = listOf("1", "2", "3", "4", "5")
-private val SECTIONS = listOf("A", "B", "C", "D", "E", "F")
 
 @Composable
 fun AcademicDetailsStep(
     form: OnboardingFormState,
     onBranchChange: (String) -> Unit,
     onYearChange: (String) -> Unit,
-    onSectionChange: (String) -> Unit,
     onNext: () -> Unit,
     onBack: () -> Unit
 ) {
-    val batchPreview = if (form.branch.isNotBlank() && form.year.isNotBlank() && form.section.isNotBlank()) {
+    val batchPreview = if (form.branch.isNotBlank() && form.year.isNotBlank()) {
         form.generateBatchId()
     } else null
 
@@ -98,19 +96,6 @@ fun AcademicDetailsStep(
                             label = year,
                             selected = form.year == year,
                             onClick = { onYearChange(year) },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-
-                // Section
-                Text("Section", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Medium)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SECTIONS.forEach { section ->
-                        SelectionChip(
-                            label = section,
-                            selected = form.section == section,
-                            onClick = { onSectionChange(section) },
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -196,10 +181,9 @@ fun SelectionChip(
 fun AcademicDetailsStepPreview() {
     NexoraTheme {
         AcademicDetailsStep(
-            form = OnboardingFormState(branch = "IT", year = "2", section = "A"),
+            form = OnboardingFormState(branch = "IT", year = "2"),
             onBranchChange = {},
             onYearChange = {},
-            onSectionChange = {},
             onNext = {},
             onBack = {}
         )

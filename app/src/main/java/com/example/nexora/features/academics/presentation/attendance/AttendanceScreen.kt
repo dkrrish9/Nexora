@@ -42,7 +42,7 @@ fun AttendanceScreen(
 fun AttendanceScreenContent(
     state: AttendanceState,
     onNavigateBack: () -> Unit,
-    onMarkAttendance: (String, Int, Int, String) -> Unit
+    onMarkAttendance: (String, Int, Int, String, String) -> Unit
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
 
@@ -99,8 +99,8 @@ fun AttendanceScreenContent(
         if (showAddDialog) {
             AddAttendanceDialog(
                 onDismiss = { showAddDialog = false },
-                onAdd = { subject, attended, total, studentId ->
-                    onMarkAttendance(subject, attended, total, studentId)
+                onAdd = { subject, attended, total, studentId, targetBatch ->
+                    onMarkAttendance(subject, attended, total, studentId, targetBatch)
                     showAddDialog = false
                 }
             )
@@ -141,6 +141,12 @@ fun AttendanceCard(record: AttendanceRecord) {
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Student ID: ${record.studentId}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
@@ -209,12 +215,13 @@ fun AttendanceCard(record: AttendanceRecord) {
 @Composable
 fun AddAttendanceDialog(
     onDismiss: () -> Unit,
-    onAdd: (String, Int, Int, String) -> Unit
+    onAdd: (String, Int, Int, String, String) -> Unit
 ) {
     var subject by remember { mutableStateOf("") }
     var attended by remember { mutableStateOf("") }
     var total by remember { mutableStateOf("") }
     var studentId by remember { mutableStateOf("") }
+    var targetBatch by remember { mutableStateOf("") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -222,7 +229,8 @@ fun AddAttendanceDialog(
         text = {
             Column {
                 OutlinedTextField(value = subject, onValueChange = { subject = it }, label = { Text("Subject") })
-                OutlinedTextField(value = studentId, onValueChange = { studentId = it }, label = { Text("Student ID") })
+                OutlinedTextField(value = studentId, onValueChange = { studentId = it }, label = { Text("Student ID (Roll No)") })
+                OutlinedTextField(value = targetBatch, onValueChange = { targetBatch = it }, label = { Text("Target Batch (e.g. 2026-IT-A)") })
                 OutlinedTextField(value = attended, onValueChange = { attended = it }, label = { Text("Classes Attended") })
                 OutlinedTextField(value = total, onValueChange = { total = it }, label = { Text("Total Classes") })
             }
@@ -231,7 +239,7 @@ fun AddAttendanceDialog(
             TextButton(onClick = { 
                 val a = attended.toIntOrNull() ?: 0
                 val t = total.toIntOrNull() ?: 0
-                onAdd(subject, a, t, studentId) 
+                onAdd(subject, a, t, studentId, targetBatch) 
             }) {
                 Text("Add/Update")
             }
@@ -257,7 +265,7 @@ fun AttendanceScreenPreview() {
                 canManage = true
             ),
             onNavigateBack = {},
-            onMarkAttendance = { _, _, _, _ -> }
+            onMarkAttendance = { _, _, _, _, _ -> }
         )
     }
 }

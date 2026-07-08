@@ -26,8 +26,8 @@ fun TimetableScreen(
     val state by viewModel.state.collectAsState()
     TimetableContent(
         state = state,
-        onAddTimetableEntry = { subject, faculty, room, day, start, end, isLab ->
-            viewModel.addTimetableEntry(subject, faculty, room, day, start, end, isLab)
+        onAddTimetableEntry = { subject, faculty, room, day, start, end, isLab, targetBatch ->
+            viewModel.addTimetableEntry(subject, faculty, room, day, start, end, isLab, targetBatch)
         },
         onDeleteTimetableEntry = { id -> viewModel.deleteTimetableEntry(id) }
     )
@@ -37,7 +37,7 @@ fun TimetableScreen(
 @Composable
 fun TimetableContent(
     state: TimetableState,
-    onAddTimetableEntry: (String, String, String, Int, String, String, Boolean) -> Unit,
+    onAddTimetableEntry: (String, String, String, Int, String, String, Boolean, String) -> Unit,
     onDeleteTimetableEntry: (String) -> Unit
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
@@ -112,8 +112,8 @@ fun TimetableContent(
         if (showAddDialog) {
             AddTimetableDialog(
                 onDismiss = { showAddDialog = false },
-                onAdd = { subject, faculty, room, day, start, end, isLab ->
-                    onAddTimetableEntry(subject, faculty, room, day, start, end, isLab)
+                onAdd = { subject, faculty, room, day, start, end, isLab, targetBatch ->
+                    onAddTimetableEntry(subject, faculty, room, day, start, end, isLab, targetBatch)
                     showAddDialog = false
                 }
             )
@@ -131,7 +131,7 @@ fun TimetableScreenPreview() {
         )
         TimetableContent(
             state = TimetableState(entries = sampleEntries, isLoading = false, canEdit = true),
-            onAddTimetableEntry = { _, _, _, _, _, _, _ -> },
+            onAddTimetableEntry = { _, _, _, _, _, _, _, _ -> },
             onDeleteTimetableEntry = {}
         )
     }
@@ -211,10 +211,8 @@ fun TimetableEntryCard(
 @Composable
 fun AddTimetableDialog(
     onDismiss: () -> Unit,
-    onAdd: (String, String, String, Int, String, String, Boolean) -> Unit
+    onAdd: (String, String, String, Int, String, String, Boolean, String) -> Unit
 ) {
-    // Boilerplate for Adding
-    // Will just stub this for now to keep size small
     var subject by remember { mutableStateOf("") }
     var faculty by remember { mutableStateOf("") }
     var room by remember { mutableStateOf("") }
@@ -222,6 +220,7 @@ fun AddTimetableDialog(
     var start by remember { mutableStateOf("09:00") }
     var end by remember { mutableStateOf("10:00") }
     var isLab by remember { mutableStateOf(false) }
+    var targetBatch by remember { mutableStateOf("") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -229,13 +228,15 @@ fun AddTimetableDialog(
         text = {
             Column {
                 OutlinedTextField(value = subject, onValueChange = { subject = it }, label = { Text("Subject") })
+                OutlinedTextField(value = targetBatch, onValueChange = { targetBatch = it }, label = { Text("Target Batch (e.g. 2026-IT-A)") })
                 OutlinedTextField(value = faculty, onValueChange = { faculty = it }, label = { Text("Faculty") })
                 OutlinedTextField(value = room, onValueChange = { room = it }, label = { Text("Room") })
-                // ... more fields ...
+                OutlinedTextField(value = start, onValueChange = { start = it }, label = { Text("Start Time (HH:MM)") })
+                OutlinedTextField(value = end, onValueChange = { end = it }, label = { Text("End Time (HH:MM)") })
             }
         },
         confirmButton = {
-            TextButton(onClick = { onAdd(subject, faculty, room, day, start, end, isLab) }) {
+            TextButton(onClick = { onAdd(subject, faculty, room, day, start, end, isLab, targetBatch) }) {
                 Text("Add")
             }
         },

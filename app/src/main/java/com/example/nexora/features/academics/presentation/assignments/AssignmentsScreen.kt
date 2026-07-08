@@ -34,8 +34,8 @@ fun AssignmentsScreen(
     val state by viewModel.state.collectAsState()
     AssignmentsContent(
         state = state,
-        onUploadAssignment = { subject, title, desc, due, prio, uri -> 
-            viewModel.uploadAssignment(subject, title, desc, due, prio, uri)
+        onUploadAssignment = { subject, title, desc, due, prio, uri, targetBatch -> 
+            viewModel.uploadAssignment(subject, title, desc, due, prio, uri, targetBatch)
         },
         onDeleteAssignment = { id, url -> viewModel.deleteAssignment(id, url) }
     )
@@ -45,7 +45,7 @@ fun AssignmentsScreen(
 @Composable
 fun AssignmentsContent(
     state: AssignmentsState,
-    onUploadAssignment: (String, String, String, Long, Int, Uri?) -> Unit,
+    onUploadAssignment: (String, String, String, Long, Int, Uri?, String) -> Unit,
     onDeleteAssignment: (String, String?) -> Unit
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
@@ -122,8 +122,8 @@ fun AssignmentsContent(
         if (showAddDialog) {
             AddAssignmentDialog(
                 onDismiss = { showAddDialog = false },
-                onAdd = { subject, title, desc, due, prio, uri ->
-                    onUploadAssignment(subject, title, desc, due, prio, uri)
+                onAdd = { subject, title, desc, due, prio, uri, targetBatch ->
+                    onUploadAssignment(subject, title, desc, due, prio, uri, targetBatch)
                     showAddDialog = false
                 }
             )
@@ -141,7 +141,7 @@ fun AssignmentsScreenPreview() {
         )
         AssignmentsContent(
             state = AssignmentsState(assignments = sampleAssignments, isLoading = false, canUpload = true),
-            onUploadAssignment = { _, _, _, _, _, _ -> },
+            onUploadAssignment = { _, _, _, _, _, _, _ -> },
             onDeleteAssignment = { _, _ -> }
         )
     }
@@ -234,11 +234,12 @@ fun AssignmentCard(
 @Composable
 fun AddAssignmentDialog(
     onDismiss: () -> Unit,
-    onAdd: (String, String, String, Long, Int, Uri?) -> Unit
+    onAdd: (String, String, String, Long, Int, Uri?, String) -> Unit
 ) {
     var subject by remember { mutableStateOf("") }
     var title by remember { mutableStateOf("") }
     var desc by remember { mutableStateOf("") }
+    var targetBatch by remember { mutableStateOf("") }
     var selectedUri by remember { mutableStateOf<Uri?>(null) }
     
     val launcher = rememberLauncherForActivityResult(
@@ -253,6 +254,7 @@ fun AddAssignmentDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(value = subject, onValueChange = { subject = it }, label = { Text("Subject") })
+                OutlinedTextField(value = targetBatch, onValueChange = { targetBatch = it }, label = { Text("Target Batch (e.g. 2026-IT-B)") })
                 OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Title") })
                 OutlinedTextField(value = desc, onValueChange = { desc = it }, label = { Text("Description") })
                 
@@ -265,7 +267,7 @@ fun AddAssignmentDialog(
             TextButton(onClick = { 
                 // Defaulting to +7 days for demo if DatePicker is absent
                 val due = System.currentTimeMillis() + (7L * 24 * 60 * 60 * 1000)
-                onAdd(subject, title, desc, due, 1, selectedUri) 
+                onAdd(subject, title, desc, due, 1, selectedUri, targetBatch) 
             }) {
                 Text("Upload")
             }

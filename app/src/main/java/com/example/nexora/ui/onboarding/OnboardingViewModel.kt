@@ -20,7 +20,6 @@ data class OnboardingFormState(
     // Step 2 — Academic
     val branch: String = "",
     val year: String = "",
-    val section: String = "",
     // Step 3 — Hostel
     val isDayScholar: Boolean = false,
     val hostelName: String = "",
@@ -29,14 +28,14 @@ data class OnboardingFormState(
     // Step 5 — Roles
     val pendingRoleRequests: Set<String> = emptySet()
 ) {
-    /** Auto-generates batchId from year + branch + section */
+    /** Auto-generates batchId from year + branch */
     fun generateBatchId(): String {
         val graduationYear = when (year) {
-            "1" -> "2028"
-            "2" -> "2027"
-            "3" -> "2026"
-            "4" -> "2025"
-            "5" -> "2024"
+            "1" -> "2030"
+            "2" -> "2029"
+            "3" -> "2028"
+            "4" -> "2027"
+            "5" -> "2026"
             else -> "????"
         }
         val branchCode = when (branch.uppercase()) {
@@ -48,7 +47,7 @@ data class OnboardingFormState(
             "ELECTRICAL", "EE" -> "EE"
             else -> branch.take(2).uppercase()
         }
-        return "$graduationYear-$branchCode-$section"
+        return "$graduationYear-$branchCode"
     }
 
     val hostelStatus: String
@@ -85,7 +84,6 @@ class OnboardingViewModel @Inject constructor(
     fun updateRollNumber(value: String) = _form.update { it.copy(rollNumber = value) }
     fun updateBranch(value: String) = _form.update { it.copy(branch = value) }
     fun updateYear(value: String) = _form.update { it.copy(year = value) }
-    fun updateSection(value: String) = _form.update { it.copy(section = value) }
     fun updateIsDayScholar(value: Boolean) = _form.update { it.copy(isDayScholar = value) }
     fun updateHostelName(value: String) = _form.update { it.copy(hostelName = value) }
 
@@ -132,7 +130,6 @@ class OnboardingViewModel @Inject constructor(
             rollNumber = state.rollNumber.trim(),
             branch = state.branch,
             year = state.year,
-            section = state.section,
             hostelStatus = state.hostelStatus,
             batchId = state.generateBatchId(),
             joinedClubIds = state.selectedClubIds.toList(),

@@ -55,12 +55,13 @@ class AssignmentsViewModel @Inject constructor(
                     return@launch
                 }
 
+                val canUpload = permissionManager.canUploadAssignments(user)
                 _state.value = _state.value.copy(
                     batchId = user.batchId,
-                    canUpload = permissionManager.canUploadAssignments(user)
+                    canUpload = canUpload
                 )
 
-                academicsRepository.observeAssignments(user.batchId).collect { list ->
+                academicsRepository.observeAssignments(user.batchId, isGlobal = canUpload).collect { list ->
                     _state.value = _state.value.copy(
                         assignments = list,
                         isLoading = false
@@ -78,9 +79,9 @@ class AssignmentsViewModel @Inject constructor(
         description: String,
         dueDate: Long,
         priority: Int,
-        fileUri: Uri?
+        fileUri: Uri?,
+        targetBatch: String
     ) {
-        val currentBatchId = _state.value.batchId ?: return
         if (!_state.value.canUpload) return
 
         _state.value = _state.value.copy(isUploading = true, error = null)
@@ -96,7 +97,7 @@ class AssignmentsViewModel @Inject constructor(
                 priority = priority,
                 uploadedBy = user?.displayName ?: "Unknown",
                 fileUrl = "", // will be set by repository if uri is present
-                batchId = currentBatchId
+                batchId = targetBatch.ifEmpty { _state.value.batchId ?: "" }
             )
             
             val result = academicsRepository.uploadAssignment(assignment, fileUri)

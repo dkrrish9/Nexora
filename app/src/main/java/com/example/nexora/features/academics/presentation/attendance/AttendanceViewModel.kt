@@ -53,12 +53,13 @@ class AttendanceViewModel @Inject constructor(
                     return@launch
                 }
 
+                val canManage = permissionManager.canManageAttendance(user)
                 _state.value = _state.value.copy(
                     batchId = user.batchId,
-                    canManage = permissionManager.canManageAttendance(user)
+                    canManage = canManage
                 )
 
-                academicsRepository.observeAttendance(user.batchId).collect { records ->
+                academicsRepository.observeAttendance(user.rollNumber, isGlobal = canManage).collect { records ->
                     _state.value = _state.value.copy(
                         records = records,
                         isLoading = false
@@ -74,9 +75,9 @@ class AttendanceViewModel @Inject constructor(
         subjectName: String,
         classesAttended: Int,
         totalClasses: Int,
-        studentId: String
+        studentId: String,
+        targetBatch: String
     ) {
-        val currentBatchId = _state.value.batchId ?: return
         if (!_state.value.canManage) return
 
         viewModelScope.launch {
@@ -85,7 +86,7 @@ class AttendanceViewModel @Inject constructor(
                 subjectName = subjectName,
                 classesAttended = classesAttended,
                 totalClasses = totalClasses,
-                batchId = currentBatchId,
+                batchId = targetBatch.ifEmpty { _state.value.batchId ?: "" },
                 studentId = studentId
             )
             academicsRepository.markAttendance(record)

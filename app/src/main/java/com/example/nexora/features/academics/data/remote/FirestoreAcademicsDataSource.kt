@@ -16,8 +16,6 @@ class FirestoreAcademicsDataSource @Inject constructor(
 
     suspend fun addTimetableEntry(batchId: String, entryData: Map<String, Any>): Result<Unit> = runCatching {
         firestore.collection("timetables")
-            .document(batchId)
-            .collection("entries")
             .document(entryData["id"] as String)
             .set(entryData)
             .await()
@@ -25,8 +23,6 @@ class FirestoreAcademicsDataSource @Inject constructor(
 
     suspend fun deleteTimetableEntry(batchId: String, entryId: String): Result<Unit> = runCatching {
         firestore.collection("timetables")
-            .document(batchId)
-            .collection("entries")
             .document(entryId)
             .delete()
             .await()
@@ -34,8 +30,6 @@ class FirestoreAcademicsDataSource @Inject constructor(
 
     suspend fun markAttendance(batchId: String, recordData: Map<String, Any>): Result<Unit> = runCatching {
         firestore.collection("attendance")
-            .document(batchId)
-            .collection("records")
             .document(recordData["id"] as String)
             .set(recordData)
             .await()
@@ -50,8 +44,6 @@ class FirestoreAcademicsDataSource @Inject constructor(
 
     suspend fun addAssignment(batchId: String, assignmentData: Map<String, Any>): Result<Unit> = runCatching {
         firestore.collection("assignments")
-            .document(batchId)
-            .collection("records")
             .document(assignmentData["id"] as String)
             .set(assignmentData)
             .await()
@@ -60,8 +52,6 @@ class FirestoreAcademicsDataSource @Inject constructor(
     suspend fun deleteAssignment(batchId: String, assignmentId: String, fileUrl: String?): Result<Unit> = runCatching {
         // Delete from Firestore
         firestore.collection("assignments")
-            .document(batchId)
-            .collection("records")
             .document(assignmentId)
             .delete()
             .await()

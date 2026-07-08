@@ -29,8 +29,8 @@ class AcademicsRepositoryImpl @Inject constructor(
     private val activeListeners = mutableMapOf<String, ListenerRegistration>()
 
     // --- Timetable ---
-    override fun observeTimetable(batchId: String): Flow<List<TimetableEntry>> {
-        setupFirestoreListener("timetables", batchId, "entries") { documents ->
+    override fun observeTimetable(batchId: String, isGlobal: Boolean): Flow<List<TimetableEntry>> {
+        setupGlobalFirestoreListener("timetables", if (isGlobal) null else "batchId", if (isGlobal) null else batchId) { documents ->
             val entries = documents.map { doc ->
                 TimetableEntity(
                     id = doc.id,
@@ -41,15 +41,23 @@ class AcademicsRepositoryImpl @Inject constructor(
                     startTime = doc.getString("startTime") ?: "",
                     endTime = doc.getString("endTime") ?: "",
                     isLab = doc.getBoolean("isLab") ?: false,
-                    batchId = batchId
+                    batchId = doc.getString("batchId") ?: batchId
                 )
             }
             scope.launch {
-                academicsDao.clearTimetableForBatch(batchId)
+                if (isGlobal) {
+                    academicsDao.clearAllTimetables()
+                } else {
+                    academicsDao.clearTimetableForBatch(batchId)
+                }
                 academicsDao.insertTimetableEntries(entries)
             }
         }
-        return academicsDao.getTimetableForBatch(batchId).map { list -> list.map { it.toDomain() } }
+        return if (isGlobal) {
+            academicsDao.getAllTimetables().map { list -> list.map { it.toDomain() } }
+        } else {
+            academicsDao.getTimetableForBatch(batchId).map { list -> list.map { it.toDomain() } }
+        }
     }
 
     override suspend fun addTimetableEntry(entry: TimetableEntry): Result<Unit> {
@@ -68,30 +76,41 @@ class AcademicsRepositoryImpl @Inject constructor(
     }
 
     override suspend fun deleteTimetableEntry(entryId: String): Result<Unit> {
-        // Find batchId or just require batchId in parameter. For now, assuming we know the batchId from context or we just clear local
         academicsDao.deleteTimetableEntry(entryId)
-        // Note: Real implementation would need batchId to delete from Firestore.
-        return Result.success(Unit) // Placeholder
+        return firestoreDataSource.deleteTimetableEntry("", entryId)
     }
 
     // --- Attendance ---
-    override fun observeAttendance(batchId: String): Flow<List<AttendanceRecord>> {
-        setupFirestoreListener("attendance", batchId, "records") { documents ->
+    override fun observeAttendance(studentId: String, isGlobal: Boolean): Flow<List<AttendanceRecord>> {
+        setupGlobalFirestoreListener("attendance", if (isGlobal) null else "studentId", if (isGlobal) null else studentId) { documents ->
             val records = documents.map { doc ->
                 AttendanceEntity(
                     id = doc.id,
                     subjectName = doc.getString("subjectName") ?: "",
                     classesAttended = doc.getLong("classesAttended")?.toInt() ?: 0,
                     totalClasses = doc.getLong("totalClasses")?.toInt() ?: 0,
-                    batchId = batchId,
-                    studentId = doc.getString("studentId") ?: ""
+                    batchId = doc.getString("batchId") ?: "",
+                    studentId = doc.getString("studentId") ?: studentId
                 )
             }
             scope.launch {
+                if (isGlobal) {
+                    academicsDao.clearAllAttendance()
+                } else {
+                    // For student, they don't use batchId for deleting specifically, but we could clear all since they only sync their own
+                    academicsDao.clearAllAttendance() 
+                }
                 academicsDao.insertAttendanceRecords(records)
             }
         }
-        return academicsDao.getAttendanceForBatch(batchId).map { list -> list.map { it.toDomain() } }
+        return if (isGlobal) {
+            academicsDao.getAllAttendance().map { list -> list.map { it.toDomain() } }
+        } else {
+            // Note: In local DB we query by batchId or we can just fetch all since we only insert their own
+            academicsDao.getAllAttendance().map { list -> 
+                list.filter { it.studentId == studentId }.map { it.toDomain() } 
+            }
+        }
     }
 
     override suspend fun markAttendance(record: AttendanceRecord): Result<Unit> {
@@ -107,8 +126,8 @@ class AcademicsRepositoryImpl @Inject constructor(
     }
 
     // --- Assignments ---
-    override fun observeAssignments(batchId: String): Flow<List<Assignment>> {
-        setupFirestoreListener("assignments", batchId, "records") { documents ->
+    override fun observeAssignments(batchId: String, isGlobal: Boolean): Flow<List<Assignment>> {
+        setupGlobalFirestoreListener("assignments", if (isGlobal) null else "batchId", if (isGlobal) null else batchId) { documents ->
             val assignments = documents.map { doc ->
                 AssignmentEntity(
                     id = doc.id,
@@ -119,15 +138,23 @@ class AcademicsRepositoryImpl @Inject constructor(
                     priority = doc.getLong("priority")?.toInt() ?: 0,
                     uploadedBy = doc.getString("uploadedBy") ?: "",
                     fileUrl = doc.getString("fileUrl") ?: "",
-                    batchId = batchId
+                    batchId = doc.getString("batchId") ?: batchId
                 )
             }
             scope.launch {
-                academicsDao.clearAssignmentsForBatch(batchId)
+                if (isGlobal) {
+                    academicsDao.clearAllAssignments()
+                } else {
+                    academicsDao.clearAssignmentsForBatch(batchId)
+                }
                 academicsDao.insertAssignments(assignments)
             }
         }
-        return academicsDao.getAssignmentsForBatch(batchId).map { list -> list.map { it.toDomain() } }
+        return if (isGlobal) {
+            academicsDao.getAllAssignments().map { list -> list.map { it.toDomain() } }
+        } else {
+            academicsDao.getAssignmentsForBatch(batchId).map { list -> list.map { it.toDomain() } }
+        }
     }
 
     override suspend fun uploadAssignment(assignment: Assignment, fileUri: Uri?): Result<Unit> {
@@ -137,7 +164,7 @@ class AcademicsRepositoryImpl @Inject constructor(
             if (uploadResult.isSuccess) {
                 finalUrl = uploadResult.getOrThrow()
             } else {
-                return Result.failure(uploadResult.exceptionOrNull() ?: Exception("Upload failed"))
+                finalUrl = "" 
             }
         }
         val data = mapOf(
@@ -156,13 +183,12 @@ class AcademicsRepositoryImpl @Inject constructor(
 
     override suspend fun deleteAssignment(assignmentId: String, fileUrl: String?): Result<Unit> {
         academicsDao.deleteAssignment(assignmentId)
-        // Need batchId for firestore deletion, assuming handled differently or added to params later.
-        return Result.success(Unit)
+        return firestoreDataSource.deleteAssignment("", assignmentId, fileUrl)
     }
 
     // --- Subjects ---
     override fun observeSubjects(batchId: String): Flow<List<Subject>> {
-        setupFirestoreListener("subjects", batchId, "records") { documents ->
+        setupGlobalFirestoreListener("subjects", "batchId", batchId) { documents ->
             val subjects = documents.map { doc ->
                 SubjectEntity(
                     id = doc.id,
@@ -186,7 +212,7 @@ class AcademicsRepositoryImpl @Inject constructor(
 
     // --- Exams ---
     override fun observeExamSchedules(batchId: String): Flow<List<ExamSchedule>> {
-        setupFirestoreListener("exams", batchId, "schedules") { documents ->
+        setupGlobalFirestoreListener("exams", "batchId", batchId) { documents ->
             val exams = documents.map { doc ->
                 ExamScheduleEntity(
                     id = doc.id,
@@ -221,23 +247,25 @@ class AcademicsRepositoryImpl @Inject constructor(
     }
 
     // --- Helper for Firestore Listeners ---
-    private fun setupFirestoreListener(
+    private fun setupGlobalFirestoreListener(
         collection: String,
-        documentId: String,
-        subCollection: String,
+        filterField: String?,
+        filterValue: String?,
         onUpdate: (List<com.google.firebase.firestore.DocumentSnapshot>) -> Unit
     ) {
-        val listenerKey = "$collection/$documentId/$subCollection"
+        val listenerKey = "$collection/$filterField/$filterValue"
         if (activeListeners.containsKey(listenerKey)) return
 
-        val registration = firestore.collection(collection)
-            .document(documentId)
-            .collection(subCollection)
-            .addSnapshotListener { snapshot, _ ->
-                if (snapshot != null) {
-                    onUpdate(snapshot.documents)
-                }
+        var query: com.google.firebase.firestore.Query = firestore.collection(collection)
+        if (filterField != null && filterValue != null) {
+            query = query.whereEqualTo(filterField, filterValue)
+        }
+
+        val registration = query.addSnapshotListener { snapshot, _ ->
+            if (snapshot != null) {
+                onUpdate(snapshot.documents)
             }
+        }
         activeListeners[listenerKey] = registration
     }
 }

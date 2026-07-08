@@ -18,6 +18,9 @@ interface AcademicsDao {
     @Query("SELECT * FROM timetable_entries WHERE batchId = :batchId")
     fun getTimetableForBatch(batchId: String): Flow<List<TimetableEntity>>
     
+    @Query("SELECT * FROM timetable_entries")
+    fun getAllTimetables(): Flow<List<TimetableEntity>>
+    
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertTimetableEntries(entries: List<TimetableEntity>)
     
@@ -26,17 +29,32 @@ interface AcademicsDao {
     
     @Query("DELETE FROM timetable_entries WHERE batchId = :batchId")
     suspend fun clearTimetableForBatch(batchId: String)
+    
+    @Query("DELETE FROM timetable_entries")
+    suspend fun clearAllTimetables()
 
     // Attendance
     @Query("SELECT * FROM attendance_records WHERE batchId = :batchId")
     fun getAttendanceForBatch(batchId: String): Flow<List<AttendanceEntity>>
     
+    @Query("SELECT * FROM attendance_records")
+    fun getAllAttendance(): Flow<List<AttendanceEntity>>
+    
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAttendanceRecords(records: List<AttendanceEntity>)
+    
+    @Query("DELETE FROM attendance_records WHERE batchId = :batchId")
+    suspend fun clearAttendanceForBatch(batchId: String)
+    
+    @Query("DELETE FROM attendance_records")
+    suspend fun clearAllAttendance()
 
     // Assignments
     @Query("SELECT * FROM assignments WHERE batchId = :batchId")
     fun getAssignmentsForBatch(batchId: String): Flow<List<AssignmentEntity>>
+    
+    @Query("SELECT * FROM assignments")
+    fun getAllAssignments(): Flow<List<AssignmentEntity>>
     
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAssignments(assignments: List<AssignmentEntity>)
@@ -46,6 +64,9 @@ interface AcademicsDao {
     
     @Query("DELETE FROM assignments WHERE batchId = :batchId")
     suspend fun clearAssignmentsForBatch(batchId: String)
+    
+    @Query("DELETE FROM assignments")
+    suspend fun clearAllAssignments()
 
     // Subjects
     @Query("SELECT * FROM subjects WHERE batchId = :batchId")

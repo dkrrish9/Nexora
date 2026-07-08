@@ -13,6 +13,7 @@ import com.example.nexora.ui.auth.SplashScreen
 import com.example.nexora.ui.auth.SuccessSplashScreen
 import com.example.nexora.ui.onboarding.OnboardingScreen
 import com.example.nexora.features.dashboard.presentation.main.DashboardMainScreen
+import com.example.nexora.features.academics.presentation.navigation.academicsNavGraph
 
 object Routes {
     const val SPLASH = "splash"
@@ -102,9 +103,7 @@ fun NexoraNavGraph(navController: NavHostController) {
 
         composable(Routes.DASHBOARD) {
             DashboardMainScreen(
-                onNavigateToSettings = {
-                    navController.navigate(Routes.SETTINGS)
-                },
+                rootNavController = navController,
                 onLogoutSuccess = {
                     navController.navigate(Routes.LOGIN) {
                         popUpTo(0)
@@ -123,5 +122,8 @@ fun NexoraNavGraph(navController: NavHostController) {
                 onNavigateBack = { navController.popBackStack() }
             )
         }
+
+        // Add Academics Nav Graph
+        academicsNavGraph(navController)
     }
 }

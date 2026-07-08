@@ -4,12 +4,29 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 
+import com.example.nexora.features.academics.data.local.entities.AssignmentEntity
+import com.example.nexora.features.academics.data.local.entities.AttendanceEntity
+import com.example.nexora.features.academics.data.local.entities.ExamScheduleEntity
+import com.example.nexora.features.academics.data.local.entities.GradeEntity
+import com.example.nexora.features.academics.data.local.entities.SubjectEntity
+import com.example.nexora.features.academics.data.local.entities.TimetableEntity
+import com.example.nexora.features.academics.data.local.AcademicsDao
+
 @Database(
-    entities = [UserEntity::class],
-    version = 1,
+    entities = [
+        UserEntity::class,
+        TimetableEntity::class,
+        AttendanceEntity::class,
+        AssignmentEntity::class,
+        SubjectEntity::class,
+        ExamScheduleEntity::class,
+        GradeEntity::class
+    ],
+    version = 2,
     exportSchema = false
 )
 @TypeConverters(StringListConverter::class)
 abstract class NexoraDatabase : RoomDatabase() {
     abstract fun userDao(): UserDao
+    abstract fun academicsDao(): AcademicsDao
 }

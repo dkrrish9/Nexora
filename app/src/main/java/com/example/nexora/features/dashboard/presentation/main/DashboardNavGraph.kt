@@ -10,7 +10,7 @@ import com.example.nexora.features.dashboard.presentation.placeholders.Placehold
 @Composable
 fun DashboardNavGraph(
     navController: NavHostController,
-    onNavigateToSettings: () -> Unit = {},
+    rootNavController: NavHostController,
     onLogoutSuccess: () -> Unit = {}
 ) {
     NavHost(
@@ -18,10 +18,10 @@ fun DashboardNavGraph(
         startDestination = BottomNavItem.Home.route
     ) {
         composable(BottomNavItem.Home.route) {
-            HomeScreen(onNavigateToSettings = onNavigateToSettings)
+            HomeScreen(rootNavController = rootNavController)
         }
         composable(BottomNavItem.Academics.route) {
-            PlaceholderScreen(title = BottomNavItem.Academics.title)
+            com.example.nexora.features.academics.presentation.dashboard.AcademicsDashboardScreen(navController = rootNavController)
         }
         composable(BottomNavItem.Resources.route) {
             PlaceholderScreen(title = BottomNavItem.Resources.title)

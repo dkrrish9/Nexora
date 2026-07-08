@@ -116,14 +116,14 @@ fun GreetingSection(
 }
 
 @Composable
-fun QuickActionsSection(onNavigateToSettings: () -> Unit = {}) {
+fun QuickActionsSection(onNavigateToRoute: (String) -> Unit = {}) {
     val actions = listOf(
-        Pair("Attendance", Icons.Default.CheckCircle),
-        Pair("Timetable", Icons.Default.DateRange),
-        Pair("Resources", Icons.Default.MenuBook),
-        Pair("Mess", Icons.Default.RestaurantMenu),
-        Pair("Events", Icons.Default.Event),
-        Pair("Settings", Icons.Default.Settings)
+        Pair("Attendance", Icons.Default.CheckCircle to com.example.nexora.features.academics.presentation.navigation.AcademicsDestinations.ATTENDANCE),
+        Pair("Timetable", Icons.Default.DateRange to com.example.nexora.features.academics.presentation.navigation.AcademicsDestinations.TIMETABLE),
+        Pair("Resources", Icons.Default.MenuBook to "resources"), // Placeholders for undefined ones
+        Pair("Mess", Icons.Default.RestaurantMenu to "mess"),
+        Pair("Events", Icons.Default.Event to "events"),
+        Pair("Settings", Icons.Default.Settings to com.example.nexora.ui.navigation.Routes.SETTINGS)
     )
 
     Column {
@@ -137,9 +137,7 @@ fun QuickActionsSection(onNavigateToSettings: () -> Unit = {}) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.clickable {
-                        if (action.first == "Settings") {
-                            onNavigateToSettings()
-                        }
+                        onNavigateToRoute(action.second.second)
                     }
                 ) {
                     Box(
@@ -152,7 +150,7 @@ fun QuickActionsSection(onNavigateToSettings: () -> Unit = {}) {
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = action.second,
+                            imageVector = action.second.first,
                             contentDescription = action.first,
                             tint = MaterialTheme.colorScheme.primary
                         )

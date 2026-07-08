@@ -28,22 +28,25 @@ import com.example.nexora.features.dashboard.presentation.home.components.QuickA
 import com.example.nexora.features.dashboard.presentation.home.components.UpcomingEventsSection
 import com.example.nexora.ui.components.NexoraBackground
 
+import androidx.navigation.NavHostController
+import com.example.nexora.ui.navigation.Routes
+
 @Composable
 fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
-    onNavigateToSettings: () -> Unit = {}
+    rootNavController: NavHostController? = null
 ) {
     val uiState by viewModel.uiState.collectAsState()
     HomeScreenContent(
         uiState = uiState,
-        onNavigateToSettings = onNavigateToSettings
+        onNavigateToRoute = { route -> rootNavController?.navigate(route) }
     )
 }
 
 @Composable
 fun HomeScreenContent(
     uiState: HomeUiState,
-    onNavigateToSettings: () -> Unit = {}
+    onNavigateToRoute: (String) -> Unit = {}
 ) {
     NexoraBackground {
         Crossfade(targetState = uiState.isLoading, label = "HomeScreenLoading") { isLoading ->
@@ -63,7 +66,7 @@ fun HomeScreenContent(
                     }
                     
                     item {
-                        QuickActionsSection(onNavigateToSettings = onNavigateToSettings)
+                        QuickActionsSection(onNavigateToRoute = onNavigateToRoute)
                     }
 
                     item {

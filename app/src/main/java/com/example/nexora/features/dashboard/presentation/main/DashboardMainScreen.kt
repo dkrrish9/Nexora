@@ -20,9 +20,11 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 
+import androidx.navigation.NavHostController
+
 @Composable
 fun DashboardMainScreen(
-    onNavigateToSettings: () -> Unit = {},
+    rootNavController: NavHostController,
     onLogoutSuccess: () -> Unit = {}
 ) {
     val navController = rememberNavController()
@@ -80,7 +82,7 @@ fun DashboardMainScreen(
         androidx.compose.foundation.layout.Box(modifier = Modifier.padding(innerPadding)) {
             DashboardNavGraph(
                 navController = navController,
-                onNavigateToSettings = onNavigateToSettings,
+                rootNavController = rootNavController,
                 onLogoutSuccess = onLogoutSuccess
             )
         }

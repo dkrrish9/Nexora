@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -24,6 +23,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.nexora.ui.components.GlassCard
@@ -36,6 +36,7 @@ import com.example.nexora.ui.theme.NexoraOnBackground
 import com.example.nexora.ui.theme.NexoraPrimary
 import com.example.nexora.ui.theme.NexoraPrimaryVariant
 import com.example.nexora.ui.theme.NexoraSecondary
+import com.example.nexora.ui.theme.NexoraTheme
 
 data class Club(val id: String, val name: String, val emoji: String)
 
@@ -148,5 +149,18 @@ fun ClubCard(club: Club, selected: Boolean, onClick: () -> Unit) {
                 textAlign = TextAlign.Center
             )
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun ClubSelectionStepPreview() {
+    NexoraTheme {
+        ClubSelectionStep(
+            form = OnboardingFormState(selectedClubIds = setOf("coding", "robotics")),
+            onToggleClub = {},
+            onNext = {},
+            onBack = {}
+        )
     }
 }

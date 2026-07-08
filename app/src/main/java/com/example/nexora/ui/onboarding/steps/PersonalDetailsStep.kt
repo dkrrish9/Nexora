@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.nexora.ui.components.GlassCard
@@ -23,6 +24,7 @@ import com.example.nexora.ui.components.NexoraTextField
 import com.example.nexora.ui.onboarding.OnboardingFormState
 import com.example.nexora.ui.theme.NexoraHint
 import com.example.nexora.ui.theme.NexoraOnBackground
+import com.example.nexora.ui.theme.NexoraTheme
 
 @Composable
 fun PersonalDetailsStep(
@@ -77,5 +79,18 @@ fun PersonalDetailsStep(
                 )
             }
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun PersonalDetailsStepPreview() {
+    NexoraTheme {
+        PersonalDetailsStep(
+            form = OnboardingFormState(name = "Ayushi", rollNumber = "21IT001"),
+            onNameChange = {},
+            onRollNumberChange = {},
+            onNext = {}
+        )
     }
 }

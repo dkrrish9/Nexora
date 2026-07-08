@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.nexora.ui.components.GlassCard
@@ -36,6 +37,7 @@ import com.example.nexora.ui.theme.NexoraHint
 import com.example.nexora.ui.theme.NexoraOnBackground
 import com.example.nexora.ui.theme.NexoraPrimary
 import com.example.nexora.ui.theme.NexoraPrimaryVariant
+import com.example.nexora.ui.theme.NexoraTheme
 
 private val BRANCHES = listOf(
     "CS",
@@ -190,6 +192,21 @@ fun SelectionChip(
             fontSize = 12.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
             textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun AcademicDetailsStepPreview() {
+    NexoraTheme {
+        AcademicDetailsStep(
+            form = OnboardingFormState(branch = "IT", year = "2", section = "A"),
+            onBranchChange = {},
+            onYearChange = {},
+            onSectionChange = {},
+            onNext = {},
+            onBack = {}
         )
     }
 }

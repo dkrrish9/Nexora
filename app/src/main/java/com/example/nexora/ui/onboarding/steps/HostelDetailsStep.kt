@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.nexora.ui.components.GlassCard
@@ -29,6 +30,7 @@ import com.example.nexora.ui.theme.NexoraHint
 import com.example.nexora.ui.theme.NexoraOnBackground
 import com.example.nexora.ui.theme.NexoraPrimary
 import com.example.nexora.ui.theme.NexoraSecondary
+import com.example.nexora.ui.theme.NexoraTheme
 
 @Composable
 fun HostelDetailsStep(
@@ -122,5 +124,33 @@ fun HostelDetailsStep(
                 }
             }
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun HostelDetailsStepPreview() {
+    NexoraTheme {
+        HostelDetailsStep(
+            form = OnboardingFormState(isDayScholar = false, hostelName = "Ramanujan"),
+            onDayScholarChange = {},
+            onHostelNameChange = {},
+            onNext = {},
+            onBack = {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun HostelDetailsStepDayScholarPreview() {
+    NexoraTheme {
+        HostelDetailsStep(
+            form = OnboardingFormState(isDayScholar = true),
+            onDayScholarChange = {},
+            onHostelNameChange = {},
+            onNext = {},
+            onBack = {}
+        )
     }
 }

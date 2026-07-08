@@ -18,10 +18,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.SnackbarHost
@@ -37,12 +37,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import kotlinx.coroutines.launch
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -54,6 +55,8 @@ import com.example.nexora.ui.theme.NexoraHint
 import com.example.nexora.ui.theme.NexoraOnBackground
 import com.example.nexora.ui.theme.NexoraPrimary
 import com.example.nexora.ui.theme.NexoraSecondary
+import com.example.nexora.ui.theme.NexoraTheme
+import kotlinx.coroutines.launch
 
 @Composable
 fun RegisterScreen(
@@ -62,28 +65,51 @@ fun RegisterScreen(
     viewModel: AuthViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    val snackbarState = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
 
+    LaunchedEffect(uiState) {
+        if (uiState is AuthUiState.Success) {
+            viewModel.resetState()
+            onRegisterSuccess()
+        }
+    }
+
+    RegisterScreenContent(
+        uiState = uiState,
+        onRegister = viewModel::register,
+        onGoogleLogin = {
+            coroutineScope.launch {
+                val idToken = doGoogleSignIn(context)
+                if (idToken != null) {
+                    viewModel.loginWithGoogle(idToken)
+                }
+            }
+        },
+        onNavigateToLogin = onNavigateToLogin,
+        onResetState = viewModel::resetState
+    )
+}
+
+@Composable
+fun RegisterScreenContent(
+    uiState: AuthUiState,
+    onRegister: (String, String, String) -> Unit,
+    onGoogleLogin: () -> Unit,
+    onNavigateToLogin: () -> Unit,
+    onResetState: () -> Unit
+) {
+    val snackbarState = remember { SnackbarHostState() }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
     var confirmPasswordVisible by remember { mutableStateOf(false) }
 
-    val context = LocalContext.current
-    val coroutineScope = rememberCoroutineScope()
-
     LaunchedEffect(uiState) {
-        when (val state = uiState) {
-            is AuthUiState.Success -> {
-                viewModel.resetState()
-                onRegisterSuccess()
-            }
-            is AuthUiState.Error -> {
-                snackbarState.showSnackbar(state.message)
-                viewModel.resetState()
-            }
-            else -> {}
+        if (uiState is AuthUiState.Error) {
+            snackbarState.showSnackbar(uiState.message)
+            onResetState()
         }
     }
 
@@ -181,25 +207,18 @@ fun RegisterScreen(
                         } else {
                             NexoraButton(
                                 text = "Create Account",
-                                onClick = { viewModel.register(email, password, confirmPassword) }
+                                onClick = { onRegister(email, password, confirmPassword) }
                             )
                         }
 
                         Spacer(modifier = Modifier.height(4.dp))
 
                         // Google Sign-In
-                        androidx.compose.material3.Divider(color = androidx.compose.ui.graphics.Color(0x33FFFFFF))
+                        HorizontalDivider(color = Color(0x33FFFFFF))
                         Spacer(modifier = Modifier.height(4.dp))
                         NexoraButton(
                             text = "🔒  Google Sign-In",
-                            onClick = {
-                                coroutineScope.launch {
-                                    val idToken = doGoogleSignIn(context)
-                                    if (idToken != null) {
-                                        viewModel.loginWithGoogle(idToken)
-                                    }
-                                }
-                            }
+                            onClick = onGoogleLogin
                         )
                     }
                 }
@@ -225,5 +244,19 @@ fun RegisterScreen(
                     .padding(16.dp)
             )
         }
+    }
+}
+
+@Preview
+@Composable
+fun RegisterScreenPreview() {
+    NexoraTheme {
+        RegisterScreenContent(
+            uiState = AuthUiState.Idle,
+            onRegister = { _, _, _ -> },
+            onGoogleLogin = {},
+            onNavigateToLogin = {},
+            onResetState = {}
+        )
     }
 }

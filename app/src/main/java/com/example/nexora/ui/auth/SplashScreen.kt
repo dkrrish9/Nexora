@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -31,6 +32,7 @@ import com.example.nexora.ui.components.NexoraBackground
 import com.example.nexora.ui.theme.NexoraOnBackground
 import com.example.nexora.ui.theme.NexoraPrimary
 import com.example.nexora.ui.theme.NexoraSecondary
+import com.example.nexora.ui.theme.NexoraTheme
 
 @Composable
 fun SplashScreen(
@@ -54,6 +56,11 @@ fun SplashScreen(
         }
     }
 
+    SplashScreenContent()
+}
+
+@Composable
+fun SplashScreenContent() {
     val infiniteTransition = rememberInfiniteTransition(label = "pulse")
     val alpha by infiniteTransition.animateFloat(
         initialValue = 0.6f,
@@ -103,5 +110,13 @@ fun SplashScreen(
                 )
             }
         }
+    }
+}
+
+@Preview
+@Composable
+fun SplashScreenPreview() {
+    NexoraTheme {
+        SplashScreenContent()
     }
 }

@@ -15,12 +15,14 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.nexora.ui.theme.GradientEnd
 import com.example.nexora.ui.theme.GradientMid
@@ -141,5 +143,37 @@ fun NexoraButton(
             )
     ) {
         Text(text = text, color = NexoraOnPrimary)
+    }
+}
+
+@Preview
+@Composable
+fun NexoraTextFieldPreview() {
+    Box(modifier = Modifier.padding(16.dp)) {
+        NexoraTextField(value = "Sample Text", onValueChange = {}, label = "Label")
+    }
+}
+
+@Preview
+@Composable
+fun NexoraButtonPreview() {
+    Box(modifier = Modifier.padding(16.dp)) {
+        NexoraButton(text = "Nexora Button", onClick = { })
+    }
+}
+
+@Preview
+@Composable
+fun GlassCardPreview() {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black)
+            .padding(16.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        GlassCard {
+            Text("This is inside a GlassCard", color = NexoraOnSurface)
+        }
     }
 }

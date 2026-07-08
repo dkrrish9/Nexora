@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -45,6 +46,7 @@ import com.example.nexora.ui.theme.NexoraHint
 import com.example.nexora.ui.theme.NexoraOnBackground
 import com.example.nexora.ui.theme.NexoraPrimary
 import com.example.nexora.ui.theme.NexoraSecondary
+import com.example.nexora.ui.theme.NexoraTheme
 
 @Composable
 fun ForgotPasswordScreen(
@@ -52,6 +54,22 @@ fun ForgotPasswordScreen(
     viewModel: AuthViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    
+    ForgotPasswordScreenContent(
+        uiState = uiState,
+        onSendResetLink = viewModel::sendPasswordReset,
+        onNavigateBack = onNavigateBack,
+        onResetState = viewModel::resetState
+    )
+}
+
+@Composable
+fun ForgotPasswordScreenContent(
+    uiState: AuthUiState,
+    onSendResetLink: (String) -> Unit,
+    onNavigateBack: () -> Unit,
+    onResetState: () -> Unit
+) {
     val snackbarState = remember { SnackbarHostState() }
     var email by remember { mutableStateOf("") }
     var emailSent by remember { mutableStateOf(false) }
@@ -61,11 +79,11 @@ fun ForgotPasswordScreen(
             is AuthUiState.Success -> {
                 emailSent = true
                 snackbarState.showSnackbar(state.message.ifEmpty { "Reset email sent!" })
-                viewModel.resetState()
+                onResetState()
             }
             is AuthUiState.Error -> {
                 snackbarState.showSnackbar(state.message)
-                viewModel.resetState()
+                onResetState()
             }
             else -> {}
         }
@@ -140,7 +158,7 @@ fun ForgotPasswordScreen(
                         } else {
                             NexoraButton(
                                 text = if (emailSent) "Resend Email" else "Send Reset Link",
-                                onClick = { viewModel.sendPasswordReset(email) }
+                                onClick = { onSendResetLink(email) }
                             )
                         }
                     }
@@ -154,5 +172,18 @@ fun ForgotPasswordScreen(
                     .padding(16.dp)
             )
         }
+    }
+}
+
+@Preview
+@Composable
+fun ForgotPasswordScreenPreview() {
+    NexoraTheme {
+        ForgotPasswordScreenContent(
+            uiState = AuthUiState.Idle,
+            onSendResetLink = {},
+            onNavigateBack = {},
+            onResetState = {}
+        )
     }
 }

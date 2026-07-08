@@ -21,7 +21,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Divider
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.SnackbarHost
@@ -45,6 +45,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -56,6 +57,7 @@ import com.example.nexora.ui.theme.NexoraHint
 import com.example.nexora.ui.theme.NexoraOnBackground
 import com.example.nexora.ui.theme.NexoraPrimary
 import com.example.nexora.ui.theme.NexoraSecondary
+import com.example.nexora.ui.theme.NexoraTheme
 
 @Composable
 fun LoginScreen(
@@ -65,12 +67,6 @@ fun LoginScreen(
     viewModel: AuthViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    val snackbarState = remember { SnackbarHostState() }
-
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var passwordVisible by remember { mutableStateOf(false) }
-
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
 
@@ -80,11 +76,45 @@ fun LoginScreen(
                 viewModel.resetState()
                 onLoginSuccess()
             }
-            is AuthUiState.Error -> {
-                snackbarState.showSnackbar(state.message)
-                viewModel.resetState()
-            }
             else -> {}
+        }
+    }
+
+    LoginScreenContent(
+        uiState = uiState,
+        onLogin = viewModel::login,
+        onGoogleLogin = {
+            coroutineScope.launch {
+                val idToken = doGoogleSignIn(context)
+                if (idToken != null) {
+                    viewModel.loginWithGoogle(idToken)
+                }
+            }
+        },
+        onNavigateToRegister = onNavigateToRegister,
+        onNavigateToForgotPassword = onNavigateToForgotPassword,
+        onResetState = viewModel::resetState
+    )
+}
+
+@Composable
+fun LoginScreenContent(
+    uiState: AuthUiState,
+    onLogin: (String, String) -> Unit,
+    onGoogleLogin: () -> Unit,
+    onNavigateToRegister: () -> Unit,
+    onNavigateToForgotPassword: () -> Unit,
+    onResetState: () -> Unit
+) {
+    val snackbarState = remember { SnackbarHostState() }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var passwordVisible by remember { mutableStateOf(false) }
+
+    LaunchedEffect(uiState) {
+        if (uiState is AuthUiState.Error) {
+            snackbarState.showSnackbar(uiState.message)
+            onResetState()
         }
     }
 
@@ -177,25 +207,18 @@ fun LoginScreen(
                         } else {
                             NexoraButton(
                                 text = "Sign In",
-                                onClick = { viewModel.login(email, password) }
+                                onClick = { onLogin(email, password) }
                             )
                         }
 
                         Spacer(modifier = Modifier.height(4.dp))
 
                         // Google Sign-In
-                        androidx.compose.material3.Divider(color = Color(0x33FFFFFF))
+                        HorizontalDivider(color = Color(0x33FFFFFF))
                         Spacer(modifier = Modifier.height(4.dp))
                         NexoraButton(
                             text = "🔒  Google Sign-In",
-                            onClick = {
-                                coroutineScope.launch {
-                                    val idToken = doGoogleSignIn(context)
-                                    if (idToken != null) {
-                                        viewModel.loginWithGoogle(idToken)
-                                    }
-                                }
-                            }
+                            onClick = onGoogleLogin
                         )
                     }
                 }
@@ -221,5 +244,20 @@ fun LoginScreen(
                     .padding(16.dp)
             )
         }
+    }
+}
+
+@Preview
+@Composable
+fun LoginScreenPreview() {
+    NexoraTheme {
+        LoginScreenContent(
+            uiState = AuthUiState.Idle,
+            onLogin = { _, _ -> },
+            onGoogleLogin = {},
+            onNavigateToRegister = {},
+            onNavigateToForgotPassword = {},
+            onResetState = {}
+        )
     }
 }

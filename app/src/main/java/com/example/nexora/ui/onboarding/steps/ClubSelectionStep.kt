@@ -16,6 +16,8 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
+import com.example.nexora.core.theme.NexoraTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,14 +31,6 @@ import androidx.compose.ui.unit.sp
 import com.example.nexora.ui.components.GlassCard
 import com.example.nexora.ui.components.NexoraButton
 import com.example.nexora.ui.onboarding.OnboardingFormState
-import com.example.nexora.ui.theme.NexoraGlass
-import com.example.nexora.ui.theme.NexoraGlassBorder
-import com.example.nexora.ui.theme.NexoraHint
-import com.example.nexora.ui.theme.NexoraOnBackground
-import com.example.nexora.ui.theme.NexoraPrimary
-import com.example.nexora.ui.theme.NexoraPrimaryVariant
-import com.example.nexora.ui.theme.NexoraSecondary
-import com.example.nexora.ui.theme.NexoraTheme
 
 data class Club(val id: String, val name: String, val emoji: String)
 
@@ -63,18 +57,18 @@ fun ClubSelectionStep(
             text = "Join Clubs",
             fontSize = 26.sp,
             fontWeight = FontWeight.Bold,
-            color = NexoraOnBackground
+            color = MaterialTheme.colorScheme.onBackground
         )
         Text(
             text = "Select clubs you'd like to be part of",
             fontSize = 14.sp,
-            color = NexoraHint
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         if (form.selectedClubIds.isNotEmpty()) {
             Text(
                 text = "${form.selectedClubIds.size} selected",
                 fontSize = 12.sp,
-                color = NexoraSecondary,
+                color = MaterialTheme.colorScheme.secondary,
                 fontWeight = FontWeight.Medium
             )
         }
@@ -120,16 +114,16 @@ fun ClubSelectionStep(
 @Composable
 fun ClubCard(club: Club, selected: Boolean, onClick: () -> Unit) {
     val bgBrush = if (selected)
-        Brush.linearGradient(listOf(NexoraPrimary.copy(0.3f), NexoraPrimaryVariant.copy(0.3f)))
+        Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary.copy(0.3f), MaterialTheme.colorScheme.primaryContainer.copy(0.3f)))
     else
-        Brush.linearGradient(listOf(NexoraGlass, NexoraGlass))
+        Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f), MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)))
 
     Box(
         modifier = Modifier
             .background(bgBrush, RoundedCornerShape(14.dp))
             .border(
                 width = if (selected) 1.5.dp else 1.dp,
-                color = if (selected) NexoraPrimary else NexoraGlassBorder,
+                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
                 shape = RoundedCornerShape(14.dp)
             )
             .clickable { onClick() }
@@ -145,7 +139,7 @@ fun ClubCard(club: Club, selected: Boolean, onClick: () -> Unit) {
                 text = club.name,
                 fontSize = 11.sp,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                color = if (selected) NexoraPrimary else NexoraOnBackground,
+                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground,
                 textAlign = TextAlign.Center
             )
         }

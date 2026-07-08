@@ -21,6 +21,8 @@ import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
+import com.example.nexora.core.theme.NexoraTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,14 +36,6 @@ import androidx.compose.ui.unit.sp
 import com.example.nexora.ui.components.GlassCard
 import com.example.nexora.ui.components.NexoraButton
 import com.example.nexora.ui.onboarding.OnboardingFormState
-import com.example.nexora.ui.theme.NexoraGlass
-import com.example.nexora.ui.theme.NexoraGlassBorder
-import com.example.nexora.ui.theme.NexoraHint
-import com.example.nexora.ui.theme.NexoraOnBackground
-import com.example.nexora.ui.theme.NexoraPrimary
-import com.example.nexora.ui.theme.NexoraPrimaryVariant
-import com.example.nexora.ui.theme.NexoraSecondary
-import com.example.nexora.ui.theme.NexoraTheme
 
 data class RoleOption(val id: String, val label: String, val description: String, val emoji: String)
 
@@ -70,12 +64,12 @@ fun RoleRequestStep(
             text = "Role Requests",
             fontSize = 26.sp,
             fontWeight = FontWeight.Bold,
-            color = NexoraOnBackground
+            color = MaterialTheme.colorScheme.onBackground
         )
         Text(
             text = "Request additional roles (optional — requires approval)",
             fontSize = 13.sp,
-            color = NexoraHint
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -95,7 +89,7 @@ fun RoleRequestStep(
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = "✅  ${form.pendingRoleRequests.size} role(s) selected — pending approval",
-                        color = NexoraSecondary,
+                        color = MaterialTheme.colorScheme.secondary,
                         fontSize = 12.sp
                     )
                 }
@@ -111,7 +105,7 @@ fun RoleRequestStep(
                     )
                     if (isLoading) {
                         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(color = NexoraPrimary, modifier = Modifier.size(32.dp))
+                            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(32.dp))
                         }
                     } else {
                         NexoraButton(
@@ -132,12 +126,12 @@ fun RoleCheckRow(role: RoleOption, selected: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .background(
-                color = if (selected) NexoraPrimary.copy(alpha = 0.1f) else Color.Transparent,
+                color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.1f) else Color.Transparent,
                 shape = RoundedCornerShape(12.dp)
             )
             .border(
                 width = 1.dp,
-                color = if (selected) NexoraPrimary.copy(alpha = 0.4f) else NexoraGlassBorder,
+                color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.4f) else MaterialTheme.colorScheme.outlineVariant,
                 shape = RoundedCornerShape(12.dp)
             )
             .clickable { onClick() }
@@ -151,18 +145,18 @@ fun RoleCheckRow(role: RoleOption, selected: Boolean, onClick: () -> Unit) {
                 text = role.label,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
-                color = NexoraOnBackground
+                color = MaterialTheme.colorScheme.onBackground
             )
             Text(
                 text = role.description,
                 fontSize = 11.sp,
-                color = NexoraHint
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         Icon(
             imageVector = if (selected) Icons.Filled.CheckCircle else Icons.Outlined.Circle,
             contentDescription = null,
-            tint = if (selected) NexoraPrimary else NexoraHint,
+            tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(22.dp)
         )
     }

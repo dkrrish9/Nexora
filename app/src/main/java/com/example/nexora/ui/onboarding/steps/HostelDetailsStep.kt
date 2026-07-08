@@ -14,6 +14,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
+import com.example.nexora.core.theme.NexoraTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,11 +28,6 @@ import com.example.nexora.ui.components.GlassCard
 import com.example.nexora.ui.components.NexoraButton
 import com.example.nexora.ui.components.NexoraTextField
 import com.example.nexora.ui.onboarding.OnboardingFormState
-import com.example.nexora.ui.theme.NexoraHint
-import com.example.nexora.ui.theme.NexoraOnBackground
-import com.example.nexora.ui.theme.NexoraPrimary
-import com.example.nexora.ui.theme.NexoraSecondary
-import com.example.nexora.ui.theme.NexoraTheme
 
 @Composable
 fun HostelDetailsStep(
@@ -45,9 +42,9 @@ fun HostelDetailsStep(
             text = "Hostel Details",
             fontSize = 26.sp,
             fontWeight = FontWeight.Bold,
-            color = NexoraOnBackground
+            color = MaterialTheme.colorScheme.onBackground
         )
-        Text(text = "Where do you stay?", fontSize = 14.sp, color = NexoraHint)
+        Text(text = "Where do you stay?", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
         Spacer(modifier = Modifier.height(20.dp))
 
@@ -64,22 +61,22 @@ fun HostelDetailsStep(
                             text = "Day Scholar",
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Medium,
-                            color = NexoraOnBackground
+                            color = MaterialTheme.colorScheme.onBackground
                         )
                         Text(
                             text = "I commute daily",
                             fontSize = 12.sp,
-                            color = NexoraHint
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     Switch(
                         checked = form.isDayScholar,
                         onCheckedChange = onDayScholarChange,
                         colors = SwitchDefaults.colors(
-                            checkedThumbColor = NexoraOnBackground,
-                            checkedTrackColor = NexoraPrimary,
-                            uncheckedThumbColor = NexoraHint,
-                            uncheckedTrackColor = NexoraHint.copy(alpha = 0.2f)
+                            checkedThumbColor = MaterialTheme.colorScheme.onBackground,
+                            checkedTrackColor = MaterialTheme.colorScheme.primary,
+                            uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            uncheckedTrackColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)
                         )
                     )
                 }
@@ -90,7 +87,7 @@ fun HostelDetailsStep(
                         value = form.hostelName,
                         onValueChange = onHostelNameChange,
                         label = "Hostel Name / Block",
-                        leadingIcon = { Icon(Icons.Default.Home, null, tint = NexoraHint) },
+                        leadingIcon = { Icon(Icons.Default.Home, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                         keyboardOptions = KeyboardOptions(
                             capitalization = KeyboardCapitalization.Words
                         )
@@ -100,7 +97,7 @@ fun HostelDetailsStep(
                 if (form.isDayScholar) {
                     Text(
                         text = "🏠  Registered as Day Scholar",
-                        color = NexoraSecondary,
+                        color = MaterialTheme.colorScheme.secondary,
                         fontSize = 13.sp
                     )
                 }

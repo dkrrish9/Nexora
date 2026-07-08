@@ -11,6 +11,8 @@ import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
+import com.example.nexora.core.theme.NexoraTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -22,9 +24,6 @@ import com.example.nexora.ui.components.GlassCard
 import com.example.nexora.ui.components.NexoraButton
 import com.example.nexora.ui.components.NexoraTextField
 import com.example.nexora.ui.onboarding.OnboardingFormState
-import com.example.nexora.ui.theme.NexoraHint
-import com.example.nexora.ui.theme.NexoraOnBackground
-import com.example.nexora.ui.theme.NexoraTheme
 
 @Composable
 fun PersonalDetailsStep(
@@ -38,12 +37,12 @@ fun PersonalDetailsStep(
             text = "Personal Details",
             fontSize = 26.sp,
             fontWeight = FontWeight.Bold,
-            color = NexoraOnBackground
+            color = MaterialTheme.colorScheme.onBackground
         )
         Text(
             text = "Tell us a bit about yourself",
             fontSize = 14.sp,
-            color = NexoraHint
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
         Spacer(modifier = Modifier.height(20.dp))
@@ -54,7 +53,7 @@ fun PersonalDetailsStep(
                     value = form.name,
                     onValueChange = onNameChange,
                     label = "Full Name",
-                    leadingIcon = { Icon(Icons.Default.Person, null, tint = NexoraHint) },
+                    leadingIcon = { Icon(Icons.Default.Person, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Words
                     )
@@ -64,7 +63,7 @@ fun PersonalDetailsStep(
                     value = form.rollNumber,
                     onValueChange = onRollNumberChange,
                     label = "Roll Number",
-                    leadingIcon = { Icon(Icons.Default.Badge, null, tint = NexoraHint) },
+                    leadingIcon = { Icon(Icons.Default.Badge, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Characters
                     )

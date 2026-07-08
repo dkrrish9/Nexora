@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
+import com.example.nexora.core.theme.NexoraTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -29,10 +31,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.nexora.ui.components.NexoraBackground
-import com.example.nexora.ui.theme.NexoraOnBackground
-import com.example.nexora.ui.theme.NexoraPrimary
-import com.example.nexora.ui.theme.NexoraSecondary
-import com.example.nexora.ui.theme.NexoraTheme
 
 @Composable
 fun SplashScreen(
@@ -84,7 +82,7 @@ fun SplashScreenContent() {
                 Text(
                     text = "✦",
                     fontSize = 72.sp,
-                    color = NexoraPrimary,
+                    color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.alpha(alpha)
                 )
                 Spacer(modifier = Modifier.height(16.dp))
@@ -92,19 +90,19 @@ fun SplashScreenContent() {
                     text = "NEXORA",
                     fontSize = 38.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = NexoraOnBackground,
+                    color = MaterialTheme.colorScheme.onBackground,
                     letterSpacing = 6.sp
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = "Your Campus, Connected",
                     fontSize = 14.sp,
-                    color = NexoraSecondary,
+                    color = MaterialTheme.colorScheme.secondary,
                     textAlign = TextAlign.Center
                 )
                 Spacer(modifier = Modifier.height(56.dp))
                 CircularProgressIndicator(
-                    color = NexoraPrimary,
+                    color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(28.dp),
                     strokeWidth = 2.dp
                 )

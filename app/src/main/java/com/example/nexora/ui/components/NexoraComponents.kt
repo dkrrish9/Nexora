@@ -24,17 +24,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.example.nexora.ui.theme.GradientEnd
-import com.example.nexora.ui.theme.GradientMid
-import com.example.nexora.ui.theme.GradientStart
-import com.example.nexora.ui.theme.NexoraGlass
-import com.example.nexora.ui.theme.NexoraGlassBorder
-import com.example.nexora.ui.theme.NexoraHint
-import com.example.nexora.ui.theme.NexoraOnPrimary
-import com.example.nexora.ui.theme.NexoraOnSurface
-import com.example.nexora.ui.theme.NexoraPrimary
-import com.example.nexora.ui.theme.NexoraPrimaryVariant
-import com.example.nexora.ui.theme.NexoraSecondary
+import com.example.nexora.core.theme.GradientEnd
+import com.example.nexora.core.theme.GradientMid
+import com.example.nexora.core.theme.GradientStart
+
+import androidx.compose.material3.MaterialTheme
 
 /** Full-screen gradient background */
 @Composable
@@ -42,13 +36,7 @@ fun NexoraBackground(content: @Composable () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.radialGradient(
-                    colors = listOf(GradientMid, GradientStart, GradientEnd),
-                    center = Offset(0.3f, 0.2f),
-                    radius = 1800f
-                )
-            )
+            .background(MaterialTheme.colorScheme.background)
     ) {
         content()
     }
@@ -63,14 +51,12 @@ fun GlassCard(
     Box(
         modifier = modifier
             .background(
-                color = NexoraGlass,
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
                 shape = RoundedCornerShape(24.dp)
             )
             .border(
                 width = 1.dp,
-                brush = Brush.linearGradient(
-                    colors = listOf(NexoraGlassBorder, Color.Transparent, NexoraGlassBorder)
-                ),
+                color = MaterialTheme.colorScheme.outlineVariant,
                 shape = RoundedCornerShape(24.dp)
             )
             .padding(24.dp)
@@ -96,7 +82,7 @@ fun NexoraTextField(
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        label = { Text(label, color = NexoraHint) },
+        label = { Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant) },
         leadingIcon = leadingIcon,
         trailingIcon = trailingIcon,
         visualTransformation = visualTransformation,
@@ -105,13 +91,13 @@ fun NexoraTextField(
         singleLine = singleLine,
         shape = RoundedCornerShape(14.dp),
         colors = OutlinedTextFieldDefaults.colors(
-            focusedTextColor = NexoraOnSurface,
-            unfocusedTextColor = NexoraOnSurface,
-            focusedBorderColor = NexoraPrimary,
-            unfocusedBorderColor = NexoraGlassBorder,
-            cursorColor = NexoraPrimary,
-            focusedContainerColor = NexoraGlass,
-            unfocusedContainerColor = NexoraGlass
+            focusedTextColor = MaterialTheme.colorScheme.onSurface,
+            unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+            focusedBorderColor = MaterialTheme.colorScheme.primary,
+            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+            cursorColor = MaterialTheme.colorScheme.primary,
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
         ),
         modifier = modifier.fillMaxWidth()
     )
@@ -134,15 +120,11 @@ fun NexoraButton(
             .fillMaxWidth()
             .height(52.dp)
             .background(
-                brush = if (enabled) Brush.horizontalGradient(
-                    colors = listOf(NexoraPrimary, NexoraPrimaryVariant)
-                ) else Brush.horizontalGradient(
-                    colors = listOf(Color.Gray, Color.DarkGray)
-                ),
+                color = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
                 shape = RoundedCornerShape(14.dp)
             )
     ) {
-        Text(text = text, color = NexoraOnPrimary)
+        Text(text = text, color = if (enabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -168,12 +150,12 @@ fun GlassCardPreview() {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(MaterialTheme.colorScheme.background)
             .padding(16.dp),
         contentAlignment = Alignment.Center
     ) {
         GlassCard {
-            Text("This is inside a GlassCard", color = NexoraOnSurface)
+            Text("This is inside a GlassCard", color = MaterialTheme.colorScheme.onSurface)
         }
     }
 }

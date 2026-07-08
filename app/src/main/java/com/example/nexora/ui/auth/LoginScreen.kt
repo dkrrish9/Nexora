@@ -27,6 +27,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
+import com.example.nexora.core.theme.NexoraTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -53,11 +55,6 @@ import com.example.nexora.ui.components.GlassCard
 import com.example.nexora.ui.components.NexoraBackground
 import com.example.nexora.ui.components.NexoraButton
 import com.example.nexora.ui.components.NexoraTextField
-import com.example.nexora.ui.theme.NexoraHint
-import com.example.nexora.ui.theme.NexoraOnBackground
-import com.example.nexora.ui.theme.NexoraPrimary
-import com.example.nexora.ui.theme.NexoraSecondary
-import com.example.nexora.ui.theme.NexoraTheme
 
 @Composable
 fun LoginScreen(
@@ -130,19 +127,19 @@ fun LoginScreenContent(
                 verticalArrangement = Arrangement.Center
             ) {
                 // Logo area
-                Text(text = "✦", fontSize = 52.sp, color = NexoraPrimary)
+                Text(text = "✦", fontSize = 52.sp, color = MaterialTheme.colorScheme.primary)
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = "NEXORA",
                     fontSize = 28.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = NexoraOnBackground,
+                    color = MaterialTheme.colorScheme.onBackground,
                     letterSpacing = 4.sp
                 )
                 Text(
                     text = "Your Campus, Connected",
                     fontSize = 13.sp,
-                    color = NexoraSecondary
+                    color = MaterialTheme.colorScheme.secondary
                 )
 
                 Spacer(modifier = Modifier.weight(1f))
@@ -153,12 +150,12 @@ fun LoginScreenContent(
                             text = "Welcome Back",
                             fontSize = 22.sp,
                             fontWeight = FontWeight.Bold,
-                            color = NexoraOnBackground
+                            color = MaterialTheme.colorScheme.onBackground
                         )
                         Text(
                             text = "Log in to continue",
                             fontSize = 13.sp,
-                            color = NexoraHint
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
                         Spacer(modifier = Modifier.height(4.dp))
@@ -167,7 +164,7 @@ fun LoginScreenContent(
                             value = email,
                             onValueChange = { email = it },
                             label = "Email Address",
-                            leadingIcon = { Icon(Icons.Default.Email, null, tint = NexoraHint) },
+                            leadingIcon = { Icon(Icons.Default.Email, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
                         )
 
@@ -175,13 +172,13 @@ fun LoginScreenContent(
                             value = password,
                             onValueChange = { password = it },
                             label = "Password",
-                            leadingIcon = { Icon(Icons.Default.Lock, null, tint = NexoraHint) },
+                            leadingIcon = { Icon(Icons.Default.Lock, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                             trailingIcon = {
                                 IconButton(onClick = { passwordVisible = !passwordVisible }) {
                                     Icon(
                                         if (passwordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
                                         contentDescription = null,
-                                        tint = NexoraHint
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             },
@@ -192,7 +189,7 @@ fun LoginScreenContent(
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                             Text(
                                 text = "Forgot Password?",
-                                color = NexoraPrimary,
+                                color = MaterialTheme.colorScheme.primary,
                                 fontSize = 13.sp,
                                 modifier = Modifier.clickable { onNavigateToForgotPassword() }
                             )
@@ -202,7 +199,7 @@ fun LoginScreenContent(
 
                         if (uiState is AuthUiState.Loading) {
                             Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                CircularProgressIndicator(color = NexoraPrimary, modifier = Modifier.size(36.dp))
+                                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(36.dp))
                             }
                         } else {
                             NexoraButton(
@@ -226,10 +223,10 @@ fun LoginScreenContent(
                 Spacer(modifier = Modifier.weight(1f))
 
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Don't have an account?", color = NexoraHint, fontSize = 14.sp)
+                    Text("Don't have an account?", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
                     Text(
                         text = "Register",
-                        color = NexoraPrimary,
+                        color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 14.sp,
                         modifier = Modifier.clickable { onNavigateToRegister() }

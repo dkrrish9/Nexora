@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import com.example.nexora.ui.auth.ForgotPasswordScreen
 import com.example.nexora.ui.auth.LoginScreen
 import com.example.nexora.ui.auth.RegisterScreen
@@ -18,6 +20,7 @@ object Routes {
     const val FORGOT_PASSWORD = "forgot_password"
     const val ONBOARDING = "onboarding"
     const val DASHBOARD = "dashboard"
+    const val SETTINGS = "settings"
 }
 
 @Composable
@@ -91,7 +94,21 @@ fun NexoraNavGraph(navController: NavHostController) {
                     navController.navigate(Routes.LOGIN) {
                         popUpTo(Routes.DASHBOARD) { inclusive = true }
                     }
+                },
+                onNavigateToSettings = {
+                    navController.navigate(Routes.SETTINGS)
                 }
+            )
+        }
+        
+        composable(Routes.SETTINGS) {
+            val themeViewModel: com.example.nexora.core.theme.ThemeViewModel = androidx.hilt.navigation.compose.hiltViewModel()
+            val themeMode by themeViewModel.themeMode.collectAsState()
+            
+            com.example.nexora.ui.settings.SettingsScreen(
+                currentTheme = themeMode,
+                onThemeSelected = { themeViewModel.setThemeMode(it) },
+                onNavigateBack = { navController.popBackStack() }
             )
         }
     }

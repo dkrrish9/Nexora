@@ -58,6 +58,8 @@ dependencies {
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)
+    // DataStore
+    implementation(libs.androidx.datastore.preferences)
     
     // Navigation
     implementation(libs.androidx.navigation.compose)

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,14 +22,13 @@ import com.example.nexora.ui.auth.AuthViewModel
 import com.example.nexora.ui.components.GlassCard
 import com.example.nexora.ui.components.NexoraBackground
 import com.example.nexora.ui.components.NexoraButton
-import com.example.nexora.ui.theme.NexoraHint
-import com.example.nexora.ui.theme.NexoraOnBackground
-import com.example.nexora.ui.theme.NexoraPrimary
-import com.example.nexora.ui.theme.NexoraSecondary
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
 
 @Composable
 fun DashboardScreen(
     onLogout: () -> Unit,
+    onNavigateToSettings: () -> Unit = {},
     viewModel: AuthViewModel = hiltViewModel()
 ) {
     NexoraBackground {
@@ -42,20 +42,29 @@ fun DashboardScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopEnd) {
+                    androidx.compose.material3.IconButton(onClick = onNavigateToSettings) {
+                        androidx.compose.material3.Icon(
+                            imageVector = Icons.Default.Settings,
+                            contentDescription = "Settings",
+                            tint = MaterialTheme.colorScheme.onBackground
+                        )
+                    }
+                }
                 Text(text = "🎉", fontSize = 64.sp)
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
                     text = "Welcome to Nexora!",
                     fontSize = 28.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = NexoraOnBackground,
+                    color = MaterialTheme.colorScheme.onBackground,
                     textAlign = TextAlign.Center
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = "Your profile is set up.\nDashboard coming in the next phase.",
                     fontSize = 14.sp,
-                    color = NexoraHint,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                     lineHeight = 22.sp
                 )
@@ -71,12 +80,12 @@ fun DashboardScreen(
                             text = "✦  Phase 2 Complete",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
-                            color = NexoraPrimary
+                            color = MaterialTheme.colorScheme.primary
                         )
                         Text(
                             text = "Auth ✓  •  Onboarding ✓  •  Firestore ✓  •  Room ✓",
                             fontSize = 12.sp,
-                            color = NexoraSecondary,
+                            color = MaterialTheme.colorScheme.secondary,
                             textAlign = TextAlign.Center
                         )
                         NexoraButton(

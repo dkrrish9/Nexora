@@ -18,6 +18,8 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
+import com.example.nexora.core.theme.NexoraTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -35,13 +37,8 @@ import com.example.nexora.ui.onboarding.steps.ClubSelectionStep
 import com.example.nexora.ui.onboarding.steps.HostelDetailsStep
 import com.example.nexora.ui.onboarding.steps.PersonalDetailsStep
 import com.example.nexora.ui.onboarding.steps.RoleRequestStep
-import com.example.nexora.ui.theme.NexoraHint
-import com.example.nexora.ui.theme.NexoraOnBackground
-import com.example.nexora.ui.theme.NexoraPrimary
-import com.example.nexora.ui.theme.NexoraSecondary
 
 import androidx.compose.ui.tooling.preview.Preview
-import com.example.nexora.ui.theme.NexoraTheme
 
 @Composable
 fun OnboardingScreen(
@@ -127,14 +124,14 @@ fun OnboardingScreenContent(
                     text = "✦ NEXORA",
                     fontSize = 18.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = NexoraPrimary,
+                    color = MaterialTheme.colorScheme.primary,
                     letterSpacing = 3.sp
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = "Step $currentStep of $totalSteps",
                     fontSize = 12.sp,
-                    color = NexoraHint
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(10.dp))
 
@@ -144,8 +141,8 @@ fun OnboardingScreenContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(4.dp),
-                    color = NexoraPrimary,
-                    trackColor = NexoraHint.copy(alpha = 0.2f)
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)
                 )
 
                 Spacer(modifier = Modifier.height(28.dp))

@@ -18,6 +18,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
+import com.example.nexora.core.theme.NexoraTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,13 +33,6 @@ import androidx.compose.ui.unit.sp
 import com.example.nexora.ui.components.GlassCard
 import com.example.nexora.ui.components.NexoraButton
 import com.example.nexora.ui.onboarding.OnboardingFormState
-import com.example.nexora.ui.theme.NexoraGlass
-import com.example.nexora.ui.theme.NexoraGlassBorder
-import com.example.nexora.ui.theme.NexoraHint
-import com.example.nexora.ui.theme.NexoraOnBackground
-import com.example.nexora.ui.theme.NexoraPrimary
-import com.example.nexora.ui.theme.NexoraPrimaryVariant
-import com.example.nexora.ui.theme.NexoraTheme
 
 private val BRANCHES = listOf(
     "CS",
@@ -70,16 +65,16 @@ fun AcademicDetailsStep(
             text = "Academic Details",
             fontSize = 26.sp,
             fontWeight = FontWeight.Bold,
-            color = NexoraOnBackground
+            color = MaterialTheme.colorScheme.onBackground
         )
-        Text(text = "Your academic information", fontSize = 14.sp, color = NexoraHint)
+        Text(text = "Your academic information", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
         Spacer(modifier = Modifier.height(20.dp))
 
         GlassCard(modifier = Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 // Branch
-                Text("Branch", fontSize = 13.sp, color = NexoraHint, fontWeight = FontWeight.Medium)
+                Text("Branch", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Medium)
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(2),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -96,7 +91,7 @@ fun AcademicDetailsStep(
                 }
 
                 // Year
-                Text("Year", fontSize = 13.sp, color = NexoraHint, fontWeight = FontWeight.Medium)
+                Text("Year", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Medium)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     YEARS.forEach { year ->
                         SelectionChip(
@@ -109,7 +104,7 @@ fun AcademicDetailsStep(
                 }
 
                 // Section
-                Text("Section", fontSize = 13.sp, color = NexoraHint, fontWeight = FontWeight.Medium)
+                Text("Section", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Medium)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SECTIONS.forEach { section ->
                         SelectionChip(
@@ -127,7 +122,7 @@ fun AcademicDetailsStep(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(
-                                brush = Brush.horizontalGradient(listOf(NexoraPrimary.copy(0.15f), NexoraPrimaryVariant.copy(0.15f))),
+                                brush = Brush.horizontalGradient(listOf(MaterialTheme.colorScheme.primary.copy(0.15f), MaterialTheme.colorScheme.primaryContainer.copy(0.15f))),
                                 shape = RoundedCornerShape(10.dp)
                             )
                             .padding(12.dp),
@@ -135,7 +130,7 @@ fun AcademicDetailsStep(
                     ) {
                         Text(
                             text = "Batch ID: $batchPreview",
-                            color = NexoraPrimary,
+                            color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp
                         )
@@ -170,16 +165,16 @@ fun SelectionChip(
     modifier: Modifier = Modifier
 ) {
     val bgBrush = if (selected)
-        Brush.horizontalGradient(listOf(NexoraPrimary, NexoraPrimaryVariant))
+        Brush.horizontalGradient(listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.primaryContainer))
     else
-        Brush.horizontalGradient(listOf(NexoraGlass, NexoraGlass))
+        Brush.horizontalGradient(listOf(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f), MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)))
 
     Box(
         modifier = modifier
             .background(bgBrush, RoundedCornerShape(10.dp))
             .border(
                 width = 1.dp,
-                color = if (selected) NexoraPrimary else NexoraGlassBorder,
+                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
                 shape = RoundedCornerShape(10.dp)
             )
             .clickable { onClick() }
@@ -188,7 +183,7 @@ fun SelectionChip(
     ) {
         Text(
             text = label,
-            color = if (selected) Color.White else NexoraOnBackground,
+            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onBackground,
             fontSize = 12.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
             textAlign = TextAlign.Center

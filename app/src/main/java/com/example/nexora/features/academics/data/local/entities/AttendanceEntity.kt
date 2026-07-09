@@ -10,7 +10,8 @@ data class AttendanceEntity(
     val subjectName: String,
     val classesAttended: Int,
     val totalClasses: Int,
-    val batchId: String,
+    val branch: String,
+    val semester: Int,
     val studentId: String
 ) {
     fun toDomain() = AttendanceRecord(
@@ -18,7 +19,8 @@ data class AttendanceEntity(
         subjectName = subjectName,
         classesAttended = classesAttended,
         totalClasses = totalClasses,
-        batchId = batchId,
+        branch = branch,
+        semester = semester,
         studentId = studentId
     )
 }
@@ -28,6 +30,7 @@ fun AttendanceRecord.toEntity() = AttendanceEntity(
     subjectName = subjectName,
     classesAttended = classesAttended,
     totalClasses = totalClasses,
-    batchId = batchId,
+    branch = branch,
+    semester = semester,
     studentId = studentId
 )

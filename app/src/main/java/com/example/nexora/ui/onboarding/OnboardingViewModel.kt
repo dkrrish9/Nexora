@@ -20,6 +20,7 @@ data class OnboardingFormState(
     // Step 2 — Academic
     val branch: String = "",
     val year: String = "",
+    val semester: String = "",
     // Step 3 — Hostel
     val isDayScholar: Boolean = false,
     val hostelName: String = "",
@@ -40,6 +41,8 @@ data class OnboardingFormState(
         }
         val branchCode = when (branch.uppercase()) {
             "INFORMATION TECHNOLOGY", "IT" -> "IT"
+            "CSAI" -> "CI"
+            "CSB" -> "CB"
             "COMPUTER SCIENCE", "CSE", "CS" -> "CS"
             "ELECTRONICS", "ECE" -> "EC"
             "MECHANICAL", "ME" -> "ME"
@@ -84,6 +87,7 @@ class OnboardingViewModel @Inject constructor(
     fun updateRollNumber(value: String) = _form.update { it.copy(rollNumber = value) }
     fun updateBranch(value: String) = _form.update { it.copy(branch = value) }
     fun updateYear(value: String) = _form.update { it.copy(year = value) }
+    fun updateSemester(value: String) = _form.update { it.copy(semester = value) }
     fun updateIsDayScholar(value: Boolean) = _form.update { it.copy(isDayScholar = value) }
     fun updateHostelName(value: String) = _form.update { it.copy(hostelName = value) }
 
@@ -130,6 +134,7 @@ class OnboardingViewModel @Inject constructor(
             rollNumber = state.rollNumber.trim(),
             branch = state.branch,
             year = state.year,
+            semester = state.semester.toIntOrNull() ?: 1,
             hostelStatus = state.hostelStatus,
             batchId = state.generateBatchId(),
             joinedClubIds = state.selectedClubIds.toList(),

@@ -15,7 +15,8 @@ data class SubjectEntity(
     val courseDescription: String,
     val syllabusUrl: String,
     val referenceBooks: List<String>,
-    val batchId: String
+    val branch: String,
+    val semester: Int
 ) {
     fun toDomain() = Subject(
         id = id,
@@ -27,7 +28,8 @@ data class SubjectEntity(
         courseDescription = courseDescription,
         syllabusUrl = syllabusUrl,
         referenceBooks = referenceBooks,
-        batchId = batchId
+        branch = branch,
+        semester = semester
     )
 }
 
@@ -41,5 +43,6 @@ fun Subject.toEntity() = SubjectEntity(
     courseDescription = courseDescription,
     syllabusUrl = syllabusUrl,
     referenceBooks = referenceBooks,
-    batchId = batchId
+    branch = branch,
+    semester = semester
 )

@@ -72,6 +72,7 @@ fun OnboardingScreen(
         onRollNumberChange = viewModel::updateRollNumber,
         onBranchChange = viewModel::updateBranch,
         onYearChange = viewModel::updateYear,
+        onSemesterChange = viewModel::updateSemester,
         onDayScholarChange = viewModel::updateIsDayScholar,
         onHostelNameChange = viewModel::updateHostelName,
         onToggleClub = viewModel::toggleClub,
@@ -92,6 +93,7 @@ fun OnboardingScreenContent(
     onRollNumberChange: (String) -> Unit,
     onBranchChange: (String) -> Unit,
     onYearChange: (String) -> Unit,
+    onSemesterChange: (String) -> Unit,
     onDayScholarChange: (Boolean) -> Unit,
     onHostelNameChange: (String) -> Unit,
     onToggleClub: (String) -> Unit,
@@ -170,6 +172,7 @@ fun OnboardingScreenContent(
                             form = form,
                             onBranchChange = onBranchChange,
                             onYearChange = onYearChange,
+                            onSemesterChange = onSemesterChange,
                             onNext = onNext,
                             onBack = onBack
                         )
@@ -224,6 +227,7 @@ fun OnboardingScreenPreview() {
             onRollNumberChange = {},
             onBranchChange = {},
             onYearChange = {},
+            onSemesterChange = {},
             onDayScholarChange = {},
             onHostelNameChange = {},
             onToggleClub = {},

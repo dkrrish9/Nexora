@@ -20,7 +20,11 @@ data class TimetableState(
     val isLoading: Boolean = true,
     val canEdit: Boolean = false,
     val error: String? = null,
-    val batchId: String? = null
+    val branch: String? = null,
+    val semester: Int? = null,
+    val targetBranch: String = "",
+    val targetSemester: Int = 1,
+    val availableSubjects: List<com.example.nexora.features.academics.domain.model.Subject> = emptyList()
 )
 
 @HiltViewModel
@@ -48,19 +52,20 @@ class TimetableViewModel @Inject constructor(
                 }
                 
                 val user = userRepository.getUser(firebaseUser.uid)
-                if (user == null || user.batchId.isEmpty()) {
-                    _state.value = _state.value.copy(error = "User batch not found", isLoading = false)
+                if (user == null || user.branch.isEmpty() || user.semester == 0) {
+                    _state.value = _state.value.copy(error = "User class details not found", isLoading = false)
                     return@launch
                 }
 
                 val canEdit = permissionManager.canEditTimetable(user)
                 _state.value = _state.value.copy(
-                    batchId = user.batchId,
+                    branch = user.branch,
+                    semester = user.semester,
                     canEdit = canEdit
                 )
 
-                // Observe timetable for this batch or globally
-                academicsRepository.observeTimetable(user.batchId, isGlobal = canEdit).collect { entries ->
+                // Observe timetable for this class or globally
+                academicsRepository.observeTimetable(user.branch, user.semester, isGlobal = canEdit).collect { entries ->
                     _state.value = _state.value.copy(
                         entries = entries,
                         isLoading = false
@@ -72,6 +77,20 @@ class TimetableViewModel @Inject constructor(
         }
     }
 
+    private var subjectsJob: kotlinx.coroutines.Job? = null
+
+    fun onTargetClassSelected(branch: String, semester: Int) {
+        _state.value = _state.value.copy(targetBranch = branch, targetSemester = semester, availableSubjects = emptyList())
+        subjectsJob?.cancel()
+        if (branch.isNotBlank() && semester > 0) {
+            subjectsJob = viewModelScope.launch {
+                academicsRepository.observeSubjects(branch, semester).collect { list ->
+                    _state.value = _state.value.copy(availableSubjects = list)
+                }
+            }
+        }
+    }
+
     fun addTimetableEntry(
         subjectName: String,
         facultyName: String,
@@ -79,10 +98,12 @@ class TimetableViewModel @Inject constructor(
         dayOfWeek: Int,
         startTime: String,
         endTime: String,
-        isLab: Boolean,
-        targetBatch: String
+        isLab: Boolean
     ) {
         if (!_state.value.canEdit) return
+        
+        val targetBranch = _state.value.targetBranch
+        val targetSemester = _state.value.targetSemester
 
         viewModelScope.launch {
             val newEntry = TimetableEntry(
@@ -94,7 +115,8 @@ class TimetableViewModel @Inject constructor(
                 startTime = startTime,
                 endTime = endTime,
                 isLab = isLab,
-                batchId = targetBatch.ifEmpty { _state.value.batchId ?: "" }
+                branch = targetBranch.ifEmpty { _state.value.branch ?: "" },
+                semester = if (targetBranch.isNotEmpty()) targetSemester else (_state.value.semester ?: 1)
             )
             academicsRepository.addTimetableEntry(newEntry)
         }

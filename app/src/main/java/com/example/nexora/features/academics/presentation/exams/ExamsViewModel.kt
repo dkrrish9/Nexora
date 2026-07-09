@@ -43,12 +43,12 @@ class ExamsViewModel @Inject constructor(
                 }
                 
                 val user = userRepository.getUser(firebaseUser.uid)
-                if (user == null || user.batchId.isEmpty()) {
-                    _state.value = _state.value.copy(error = "User batch not found", isLoading = false)
+                if (user == null || user.branch.isEmpty() || user.semester == 0) {
+                    _state.value = _state.value.copy(error = "User class details not found", isLoading = false)
                     return@launch
                 }
 
-                academicsRepository.observeExamSchedules(user.batchId).collect { list ->
+                academicsRepository.observeExamSchedules(user.branch, user.semester).collect { list ->
                     _state.value = _state.value.copy(
                         exams = list,
                         isLoading = false

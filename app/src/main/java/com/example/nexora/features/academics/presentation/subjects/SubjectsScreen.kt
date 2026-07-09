@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -16,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.nexora.features.academics.domain.model.Subject
+import com.example.nexora.features.academics.presentation.components.TargetClassSelector
 
 @Composable
 fun SubjectsScreen(
@@ -23,12 +25,23 @@ fun SubjectsScreen(
     onNavigateBack: () -> Unit
 ) {
     val state by viewModel.state.collectAsState()
-    SubjectsContent(state = state)
+    SubjectsContent(
+        state = state,
+        onAddSubject = { viewModel.addSubject(it) },
+        onClassChange = { branch, semester -> viewModel.setTargetClass(branch, semester) }
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SubjectsContent(state: SubjectsState) {
+fun SubjectsContent(
+    state: SubjectsState,
+    onAddSubject: (Subject) -> Unit = {},
+    onClassChange: (String, Int) -> Unit = { _, _ -> }
+) {
+    var showAddDialog by remember { mutableStateOf(false) }
+    val canManage = state.userRole in listOf("cr", "developer", "faculty")
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -38,6 +51,13 @@ fun SubjectsContent(state: SubjectsState) {
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             )
+        },
+        floatingActionButton = {
+            if (canManage) {
+                FloatingActionButton(onClick = { showAddDialog = true }) {
+                    Icon(Icons.Default.Add, contentDescription = "Add Subject")
+                }
+            }
         }
     ) { paddingValues ->
         Box(
@@ -45,32 +65,62 @@ fun SubjectsContent(state: SubjectsState) {
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            if (state.isLoading) {
-                CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-            } else if (state.error != null) {
-                Text(
-                    text = state.error ?: "Unknown error",
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.align(Alignment.Center)
-                )
-            } else if (state.subjects.isEmpty()) {
-                Text(
-                    text = "No subjects found for your batch.",
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.align(Alignment.Center)
-                )
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    items(state.subjects) { subject ->
-                        SubjectCard(subject = subject)
+            Column(modifier = Modifier.fillMaxSize()) {
+                if (canManage) {
+                    TargetClassSelector(
+                        selectedBranch = state.selectedBranch,
+                        selectedSemester = state.selectedSemester.takeIf { it > 0 },
+                        onBranchChange = { branch ->
+                            onClassChange(branch, state.selectedSemester)
+                        },
+                        onSemesterChange = { semester ->
+                            if (semester != null) {
+                                onClassChange(state.selectedBranch, semester)
+                            }
+                        },
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+
+                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    if (state.isLoading) {
+                        CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                    } else if (state.error != null) {
+                        Text(
+                            text = state.error ?: "Unknown error",
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.align(Alignment.Center)
+                        )
+                    } else if (state.subjects.isEmpty()) {
+                        Text(
+                            text = "No subjects found for your class.",
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.align(Alignment.Center)
+                        )
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            items(state.subjects) { subject ->
+                                SubjectCard(subject = subject)
+                            }
+                        }
                     }
                 }
             }
+
+        if (showAddDialog) {
+            AddSubjectDialog(
+                onDismiss = { showAddDialog = false },
+                onAdd = {
+                    onAddSubject(it)
+                    showAddDialog = false
+                }
+            )
         }
+    }
     }
 }
 
@@ -79,8 +129,8 @@ fun SubjectsContent(state: SubjectsState) {
 fun SubjectsScreenPreview() {
     MaterialTheme {
         val sampleSubjects = listOf(
-            Subject("1", "CS101", "Data Structures", 4, "Dr. Smith", "Core concepts of data organization.", "url", "batch1"),
-            Subject("2", "CS102", "Algorithms", 3, "Prof. Johnson", "", "", "batch1")
+            Subject(id = "1", subjectName = "Data Structures", facultyName = "Dr. Smith", credits = 4, classroom = "Room 101", branch = "IT", semester = 3),
+            Subject(id = "2", subjectName = "Algorithms", facultyName = "Prof. Johnson", credits = 3, classroom = "Room 102", branch = "IT", semester = 3)
         )
         SubjectsContent(state = SubjectsState(subjects = sampleSubjects, isLoading = false))
     }
@@ -139,4 +189,127 @@ fun SubjectCard(subject: Subject) {
             }
         }
     }
+}
+
+@Composable
+fun AddSubjectDialog(
+    onDismiss: () -> Unit,
+    onAdd: (Subject) -> Unit
+) {
+    var subjectName by remember { mutableStateOf("") }
+    var facultyName by remember { mutableStateOf("") }
+    var credits by remember { mutableStateOf("") }
+    
+    var selectedBranch by remember { mutableStateOf("") }
+    var selectedSemester by remember { mutableStateOf<Int?>(null) }
+    var expandedYear by remember { mutableStateOf(false) }
+    var expandedSemester by remember { mutableStateOf(false) }
+    var expandedBranch by remember { mutableStateOf(false) }
+    
+    var internalYear by remember { mutableStateOf(selectedSemester?.let { (it + 1) / 2 }?.toString() ?: "") }
+    
+    LaunchedEffect(selectedSemester) {
+        if (selectedSemester != null) {
+            internalYear = ((selectedSemester!! + 1) / 2).toString()
+        }
+    }
+    
+    val years = listOf("1", "2", "3", "4")
+    val availableSemesters = if (internalYear.isNotEmpty()) {
+        val y = internalYear.toIntOrNull() ?: 1
+        listOf(y * 2 - 1, y * 2)
+    } else emptyList()
+    val branches = listOf("CS", "CSAI", "CSB", "IT")
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Add Subject") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = subjectName,
+                    onValueChange = { subjectName = it },
+                    label = { Text("Subject Name (e.g. CS101)") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = facultyName,
+                    onValueChange = { facultyName = it },
+                    label = { Text("Faculty Name") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = credits,
+                    onValueChange = { credits = it },
+                    label = { Text("Credits") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                
+                Text("Target Class", style = MaterialTheme.typography.labelMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(modifier = Modifier.weight(1f)) {
+                        Button(onClick = { expandedYear = true }, modifier = Modifier.fillMaxWidth()) {
+                            Text(if (internalYear.isEmpty()) "Year" else internalYear)
+                        }
+                        DropdownMenu(expanded = expandedYear, onDismissRequest = { expandedYear = false }) {
+                            years.forEach { y ->
+                                DropdownMenuItem(text = { Text(y) }, onClick = { 
+                                    expandedYear = false
+                                    internalYear = y
+                                    selectedSemester = null // Reset semester when year changes
+                                })
+                            }
+                        }
+                    }
+                    Box(modifier = Modifier.weight(1f)) {
+                        Button(onClick = { expandedSemester = true }, modifier = Modifier.fillMaxWidth(), enabled = availableSemesters.isNotEmpty()) {
+                            Text(if (selectedSemester == null) "Sem" else selectedSemester.toString())
+                        }
+                        DropdownMenu(expanded = expandedSemester, onDismissRequest = { expandedSemester = false }) {
+                            availableSemesters.forEach { s ->
+                                DropdownMenuItem(text = { Text(s.toString()) }, onClick = { 
+                                    selectedSemester = s
+                                    expandedSemester = false
+                                })
+                            }
+                        }
+                    }
+                    Box(modifier = Modifier.weight(1f)) {
+                        Button(onClick = { expandedBranch = true }, modifier = Modifier.fillMaxWidth()) {
+                            Text(if (selectedBranch.isEmpty()) "Branch" else selectedBranch)
+                        }
+                        DropdownMenu(expanded = expandedBranch, onDismissRequest = { expandedBranch = false }) {
+                            branches.forEach { b ->
+                                DropdownMenuItem(text = { Text(b) }, onClick = { 
+                                    selectedBranch = b
+                                    expandedBranch = false
+                                })
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    if (subjectName.isNotBlank() && selectedBranch.isNotBlank() && selectedSemester != null) {
+                        onAdd(Subject(
+                            id = java.util.UUID.randomUUID().toString(),
+                            subjectName = subjectName,
+                            facultyName = facultyName,
+                            credits = credits.toIntOrNull() ?: 0,
+                            branch = selectedBranch,
+                            semester = selectedSemester!!
+                        ))
+                    }
+                }
+            ) {
+                Text("Add")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
 }

@@ -14,7 +14,8 @@ data class TimetableEntity(
     val startTime: String,
     val endTime: String,
     val isLab: Boolean,
-    val batchId: String
+    val branch: String,
+    val semester: Int
 ) {
     fun toDomain() = TimetableEntry(
         id = id,
@@ -25,7 +26,8 @@ data class TimetableEntity(
         startTime = startTime,
         endTime = endTime,
         isLab = isLab,
-        batchId = batchId
+        branch = branch,
+        semester = semester
     )
 }
 
@@ -38,5 +40,6 @@ fun TimetableEntry.toEntity() = TimetableEntity(
     startTime = startTime,
     endTime = endTime,
     isLab = isLab,
-    batchId = batchId
+    branch = branch,
+    semester = semester
 )

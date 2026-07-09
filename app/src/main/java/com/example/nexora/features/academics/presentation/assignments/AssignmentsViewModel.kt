@@ -22,7 +22,11 @@ data class AssignmentsState(
     val isUploading: Boolean = false,
     val canUpload: Boolean = false,
     val error: String? = null,
-    val batchId: String? = null
+    val branch: String? = null,
+    val semester: Int? = null,
+    val targetBranch: String = "",
+    val targetSemester: Int = 1,
+    val availableSubjects: List<com.example.nexora.features.academics.domain.model.Subject> = emptyList()
 )
 
 @HiltViewModel
@@ -50,18 +54,19 @@ class AssignmentsViewModel @Inject constructor(
                 }
                 
                 val user = userRepository.getUser(firebaseUser.uid)
-                if (user == null || user.batchId.isEmpty()) {
-                    _state.value = _state.value.copy(error = "User batch not found", isLoading = false)
+                if (user == null || user.branch.isEmpty() || user.semester == 0) {
+                    _state.value = _state.value.copy(error = "User class details not found", isLoading = false)
                     return@launch
                 }
 
                 val canUpload = permissionManager.canUploadAssignments(user)
                 _state.value = _state.value.copy(
-                    batchId = user.batchId,
+                    branch = user.branch,
+                    semester = user.semester,
                     canUpload = canUpload
                 )
 
-                academicsRepository.observeAssignments(user.batchId, isGlobal = canUpload).collect { list ->
+                academicsRepository.observeAssignments(user.branch, user.semester, isGlobal = canUpload).collect { list ->
                     _state.value = _state.value.copy(
                         assignments = list,
                         isLoading = false
@@ -73,16 +78,32 @@ class AssignmentsViewModel @Inject constructor(
         }
     }
 
+    private var subjectsJob: kotlinx.coroutines.Job? = null
+
+    fun onTargetClassSelected(branch: String, semester: Int) {
+        _state.value = _state.value.copy(targetBranch = branch, targetSemester = semester, availableSubjects = emptyList())
+        subjectsJob?.cancel()
+        if (branch.isNotBlank() && semester > 0) {
+            subjectsJob = viewModelScope.launch {
+                academicsRepository.observeSubjects(branch, semester).collect { list ->
+                    _state.value = _state.value.copy(availableSubjects = list)
+                }
+            }
+        }
+    }
+
     fun uploadAssignment(
         subjectName: String,
         title: String,
         description: String,
         dueDate: Long,
         priority: Int,
-        fileUri: Uri?,
-        targetBatch: String
+        fileUri: Uri?
     ) {
         if (!_state.value.canUpload) return
+        
+        val targetBranch = _state.value.targetBranch
+        val targetSemester = _state.value.targetSemester
 
         _state.value = _state.value.copy(isUploading = true, error = null)
         
@@ -97,7 +118,8 @@ class AssignmentsViewModel @Inject constructor(
                 priority = priority,
                 uploadedBy = user?.displayName ?: "Unknown",
                 fileUrl = "", // will be set by repository if uri is present
-                batchId = targetBatch.ifEmpty { _state.value.batchId ?: "" }
+                branch = targetBranch.ifEmpty { _state.value.branch ?: "" },
+                semester = if (targetBranch.isNotEmpty()) targetSemester else (_state.value.semester ?: 1)
             )
             
             val result = academicsRepository.uploadAssignment(assignment, fileUri)

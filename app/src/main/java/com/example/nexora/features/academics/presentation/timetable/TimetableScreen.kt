@@ -15,6 +15,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.nexora.features.academics.domain.model.TimetableEntry
+import com.example.nexora.features.academics.presentation.components.SubjectSelector
+import com.example.nexora.features.academics.presentation.components.TargetClassSelector
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
@@ -26,10 +28,11 @@ fun TimetableScreen(
     val state by viewModel.state.collectAsState()
     TimetableContent(
         state = state,
-        onAddTimetableEntry = { subject, faculty, room, day, start, end, isLab, targetBatch ->
-            viewModel.addTimetableEntry(subject, faculty, room, day, start, end, isLab, targetBatch)
+        onAddTimetableEntry = { subject, faculty, room, day, start, end, isLab, _ ->
+            viewModel.addTimetableEntry(subject, faculty, room, day, start, end, isLab)
         },
-        onDeleteTimetableEntry = { id -> viewModel.deleteTimetableEntry(id) }
+        onDeleteTimetableEntry = { id -> viewModel.deleteTimetableEntry(id) },
+        onTargetClassSelected = { branch, semester -> viewModel.onTargetClassSelected(branch, semester) }
     )
 }
 
@@ -38,7 +41,8 @@ fun TimetableScreen(
 fun TimetableContent(
     state: TimetableState,
     onAddTimetableEntry: (String, String, String, Int, String, String, Boolean, String) -> Unit,
-    onDeleteTimetableEntry: (String) -> Unit
+    onDeleteTimetableEntry: (String) -> Unit,
+    onTargetClassSelected: (String, Int) -> Unit
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
 
@@ -111,9 +115,11 @@ fun TimetableContent(
         
         if (showAddDialog) {
             AddTimetableDialog(
+                availableSubjects = state.availableSubjects,
+                onTargetClassSelected = onTargetClassSelected,
                 onDismiss = { showAddDialog = false },
-                onAdd = { subject, faculty, room, day, start, end, isLab, targetBatch ->
-                    onAddTimetableEntry(subject, faculty, room, day, start, end, isLab, targetBatch)
+                onAdd = { subject, faculty, room, day, start, end, isLab ->
+                    onAddTimetableEntry(subject, faculty, room, day, start, end, isLab, "")
                     showAddDialog = false
                 }
             )
@@ -132,7 +138,8 @@ fun TimetableScreenPreview() {
         TimetableContent(
             state = TimetableState(entries = sampleEntries, isLoading = false, canEdit = true),
             onAddTimetableEntry = { _, _, _, _, _, _, _, _ -> },
-            onDeleteTimetableEntry = {}
+            onDeleteTimetableEntry = {},
+            onTargetClassSelected = { _, _ -> }
         )
     }
 }
@@ -208,10 +215,13 @@ fun TimetableEntryCard(
     }
 }
 
+
 @Composable
 fun AddTimetableDialog(
+    availableSubjects: List<com.example.nexora.features.academics.domain.model.Subject>,
+    onTargetClassSelected: (String, Int) -> Unit,
     onDismiss: () -> Unit,
-    onAdd: (String, String, String, Int, String, String, Boolean, String) -> Unit
+    onAdd: (String, String, String, Int, String, String, Boolean) -> Unit
 ) {
     var subject by remember { mutableStateOf("") }
     var faculty by remember { mutableStateOf("") }
@@ -220,23 +230,60 @@ fun AddTimetableDialog(
     var start by remember { mutableStateOf("09:00") }
     var end by remember { mutableStateOf("10:00") }
     var isLab by remember { mutableStateOf(false) }
-    var targetBatch by remember { mutableStateOf("") }
+    var selectedBranch by remember { mutableStateOf("") }
+    var selectedSemester by remember { mutableStateOf<Int?>(null) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Add Class") },
         text = {
             Column {
-                OutlinedTextField(value = subject, onValueChange = { subject = it }, label = { Text("Subject") })
-                OutlinedTextField(value = targetBatch, onValueChange = { targetBatch = it }, label = { Text("Target Batch (e.g. 2026-IT-A)") })
-                OutlinedTextField(value = faculty, onValueChange = { faculty = it }, label = { Text("Faculty") })
-                OutlinedTextField(value = room, onValueChange = { room = it }, label = { Text("Room") })
-                OutlinedTextField(value = start, onValueChange = { start = it }, label = { Text("Start Time (HH:MM)") })
-                OutlinedTextField(value = end, onValueChange = { end = it }, label = { Text("End Time (HH:MM)") })
+                Text("Target Class", style = MaterialTheme.typography.labelMedium)
+                TargetClassSelector(
+                    selectedBranch = selectedBranch,
+                    selectedSemester = selectedSemester,
+                    onBranchChange = { branch ->
+                        selectedBranch = branch
+                        if (selectedSemester != null) {
+                            onTargetClassSelected(branch, selectedSemester!!)
+                        }
+                    },
+                    onSemesterChange = { semester ->
+                        selectedSemester = semester
+                        if (semester != null && selectedBranch.isNotEmpty()) {
+                            onTargetClassSelected(selectedBranch, semester)
+                        }
+                    }
+                )
+                
+                Spacer(modifier = Modifier.height(4.dp))
+                SubjectSelector(
+                    subjects = availableSubjects,
+                    selectedSubject = subject,
+                    onSubjectChange = { subjectName ->
+                        subject = subjectName
+                        val foundSubject = availableSubjects.find { it.subjectName == subjectName }
+                        if (foundSubject != null) {
+                            faculty = foundSubject.facultyName
+                            room = foundSubject.classroom
+                        }
+                    },
+                    enabled = selectedBranch.isNotBlank() && selectedSemester != null
+                )
+                
+                Spacer(modifier = Modifier.height(4.dp))
+                OutlinedTextField(value = faculty, onValueChange = { faculty = it }, label = { Text("Faculty") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = room, onValueChange = { room = it }, label = { Text("Room") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = start, onValueChange = { start = it }, label = { Text("Start Time (HH:MM)") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = end, onValueChange = { end = it }, label = { Text("End Time (HH:MM)") }, modifier = Modifier.fillMaxWidth())
             }
         },
         confirmButton = {
-            TextButton(onClick = { onAdd(subject, faculty, room, day, start, end, isLab, targetBatch) }) {
+            TextButton(onClick = { 
+                if (subject.isNotBlank()) {
+                    onAdd(subject, faculty, room, day, start, end, isLab) 
+                }
+            }) {
                 Text("Add")
             }
         },

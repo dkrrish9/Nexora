@@ -9,5 +9,6 @@ data class TimetableEntry(
     val startTime: String = "", // e.g. "09:00"
     val endTime: String = "",   // e.g. "10:00"
     val isLab: Boolean = false,
-    val batchId: String = ""
+    val branch: String = "",
+    val semester: Int = 1
 )

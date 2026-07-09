@@ -10,5 +10,6 @@ data class Subject(
     val courseDescription: String = "",
     val syllabusUrl: String = "",
     val referenceBooks: List<String> = emptyList(),
-    val batchId: String = ""
+    val branch: String = "",
+    val semester: Int = 1
 )

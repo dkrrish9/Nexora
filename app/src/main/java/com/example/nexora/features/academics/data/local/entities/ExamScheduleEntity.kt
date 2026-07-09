@@ -15,7 +15,8 @@ data class ExamScheduleEntity(
     val time: String,
     val room: String,
     val faculty: String,
-    val batchId: String
+    val branch: String,
+    val semester: Int
 ) {
     fun toDomain() = ExamSchedule(
         id = id,
@@ -26,7 +27,8 @@ data class ExamScheduleEntity(
         time = time,
         room = room,
         faculty = faculty,
-        batchId = batchId
+        branch = branch,
+        semester = semester
     )
 }
 
@@ -39,5 +41,6 @@ fun ExamSchedule.toEntity() = ExamScheduleEntity(
     time = time,
     room = room,
     faculty = faculty,
-    batchId = batchId
+    branch = branch,
+    semester = semester
 )

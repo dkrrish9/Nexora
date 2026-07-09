@@ -15,8 +15,8 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface AcademicsDao {
     // Timetable
-    @Query("SELECT * FROM timetable_entries WHERE batchId = :batchId")
-    fun getTimetableForBatch(batchId: String): Flow<List<TimetableEntity>>
+    @Query("SELECT * FROM timetable_entries WHERE branch = :branch AND semester = :semester")
+    fun getTimetableForClass(branch: String, semester: Int): Flow<List<TimetableEntity>>
     
     @Query("SELECT * FROM timetable_entries")
     fun getAllTimetables(): Flow<List<TimetableEntity>>
@@ -27,15 +27,15 @@ interface AcademicsDao {
     @Query("DELETE FROM timetable_entries WHERE id = :id")
     suspend fun deleteTimetableEntry(id: String)
     
-    @Query("DELETE FROM timetable_entries WHERE batchId = :batchId")
-    suspend fun clearTimetableForBatch(batchId: String)
+    @Query("DELETE FROM timetable_entries WHERE branch = :branch AND semester = :semester")
+    suspend fun clearTimetableForClass(branch: String, semester: Int)
     
     @Query("DELETE FROM timetable_entries")
     suspend fun clearAllTimetables()
 
     // Attendance
-    @Query("SELECT * FROM attendance_records WHERE batchId = :batchId")
-    fun getAttendanceForBatch(batchId: String): Flow<List<AttendanceEntity>>
+    @Query("SELECT * FROM attendance_records WHERE branch = :branch AND semester = :semester")
+    fun getAttendanceForClass(branch: String, semester: Int): Flow<List<AttendanceEntity>>
     
     @Query("SELECT * FROM attendance_records")
     fun getAllAttendance(): Flow<List<AttendanceEntity>>
@@ -43,15 +43,15 @@ interface AcademicsDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAttendanceRecords(records: List<AttendanceEntity>)
     
-    @Query("DELETE FROM attendance_records WHERE batchId = :batchId")
-    suspend fun clearAttendanceForBatch(batchId: String)
+    @Query("DELETE FROM attendance_records WHERE branch = :branch AND semester = :semester")
+    suspend fun clearAttendanceForClass(branch: String, semester: Int)
     
     @Query("DELETE FROM attendance_records")
     suspend fun clearAllAttendance()
 
     // Assignments
-    @Query("SELECT * FROM assignments WHERE batchId = :batchId")
-    fun getAssignmentsForBatch(batchId: String): Flow<List<AssignmentEntity>>
+    @Query("SELECT * FROM assignments WHERE branch = :branch AND semester = :semester")
+    fun getAssignmentsForClass(branch: String, semester: Int): Flow<List<AssignmentEntity>>
     
     @Query("SELECT * FROM assignments")
     fun getAllAssignments(): Flow<List<AssignmentEntity>>
@@ -62,22 +62,22 @@ interface AcademicsDao {
     @Query("DELETE FROM assignments WHERE id = :id")
     suspend fun deleteAssignment(id: String)
     
-    @Query("DELETE FROM assignments WHERE batchId = :batchId")
-    suspend fun clearAssignmentsForBatch(batchId: String)
+    @Query("DELETE FROM assignments WHERE branch = :branch AND semester = :semester")
+    suspend fun clearAssignmentsForClass(branch: String, semester: Int)
     
     @Query("DELETE FROM assignments")
     suspend fun clearAllAssignments()
 
     // Subjects
-    @Query("SELECT * FROM subjects WHERE batchId = :batchId")
-    fun getSubjectsForBatch(batchId: String): Flow<List<SubjectEntity>>
+    @Query("SELECT * FROM subjects WHERE branch = :branch AND semester = :semester")
+    fun getSubjectsForClass(branch: String, semester: Int): Flow<List<SubjectEntity>>
     
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertSubjects(subjects: List<SubjectEntity>)
 
     // Exams
-    @Query("SELECT * FROM exam_schedules WHERE batchId = :batchId ORDER BY date ASC")
-    fun getExamSchedulesForBatch(batchId: String): Flow<List<ExamScheduleEntity>>
+    @Query("SELECT * FROM exam_schedules WHERE branch = :branch AND semester = :semester ORDER BY date ASC")
+    fun getExamSchedulesForClass(branch: String, semester: Int): Flow<List<ExamScheduleEntity>>
     
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertExamSchedules(exams: List<ExamScheduleEntity>)

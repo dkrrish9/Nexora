@@ -21,19 +21,24 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.nexora.core.theme.NexoraTheme
 import com.example.nexora.features.academics.domain.model.AttendanceRecord
+import com.example.nexora.features.academics.presentation.components.SubjectSelector
+import com.example.nexora.features.academics.presentation.components.TargetClassSelector
 import kotlin.math.ceil
 
 @Composable
 fun AttendanceScreen(
     viewModel: AttendanceViewModel = hiltViewModel(),
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onNavigateToMarkAttendance: () -> Unit
 ) {
     val state by viewModel.state.collectAsState()
     
     AttendanceScreenContent(
         state = state,
         onNavigateBack = onNavigateBack,
-        onMarkAttendance = viewModel::markAttendance
+        onNavigateToMarkAttendance = onNavigateToMarkAttendance,
+        onTargetClassSelected = { branch, semester -> viewModel.onTargetClassSelected(branch, semester) },
+        onSubjectSelected = { subject -> viewModel.onSubjectSelected(subject) }
     )
 }
 
@@ -42,9 +47,12 @@ fun AttendanceScreen(
 fun AttendanceScreenContent(
     state: AttendanceState,
     onNavigateBack: () -> Unit,
-    onMarkAttendance: (String, Int, Int, String, String) -> Unit
+    onNavigateToMarkAttendance: () -> Unit,
+    onTargetClassSelected: (String, Int) -> Unit = { _, _ -> },
+    onSubjectSelected: (String) -> Unit = {}
 ) {
-    var showAddDialog by remember { mutableStateOf(false) }
+    var selectedTabIndex by remember { mutableStateOf(0) }
+    val tabs = if (state.canManage) listOf("My Attendance", "Master Record") else listOf("My Attendance")
 
     Scaffold(
         topBar = {
@@ -58,7 +66,7 @@ fun AttendanceScreenContent(
         },
         floatingActionButton = {
             if (state.canManage) {
-                FloatingActionButton(onClick = { showAddDialog = true }) {
+                FloatingActionButton(onClick = onNavigateToMarkAttendance) {
                     Icon(Icons.Default.Add, contentDescription = "Manage Attendance")
                 }
             }
@@ -69,41 +77,90 @@ fun AttendanceScreenContent(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            if (state.isLoading) {
-                CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-            } else if (state.error != null) {
-                Text(
-                    text = state.error,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.align(Alignment.Center)
-                )
-            } else if (state.records.isEmpty()) {
-                Text(
-                    text = "No attendance records found.",
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.align(Alignment.Center)
-                )
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    items(state.records) { record ->
-                        AttendanceCard(record = record)
+            Column(modifier = Modifier.fillMaxSize()) {
+                if (state.canManage) {
+                    TabRow(selectedTabIndex = selectedTabIndex) {
+                        tabs.forEachIndexed { index, title ->
+                            Tab(
+                                selected = selectedTabIndex == index,
+                                onClick = { selectedTabIndex = index },
+                                text = { Text(title) }
+                            )
+                        }
+                    }
+                }
+
+                if (selectedTabIndex == 0) {
+                    // My Attendance
+                    if (state.isLoading) {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator()
+                        }
+                    } else if (state.error != null) {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text(text = state.error, color = MaterialTheme.colorScheme.error)
+                        }
+                    } else if (state.records.isEmpty()) {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text(text = "No attendance records found.", style = MaterialTheme.typography.titleMedium)
+                        }
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            items(state.records) { record ->
+                                AttendanceCard(record = record)
+                            }
+                        }
+                    }
+                } else {
+                    // Master Record
+                    Column(
+                        modifier = Modifier.fillMaxSize().padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Text("Select Target Class", style = MaterialTheme.typography.titleMedium)
+                        TargetClassSelector(
+                            selectedBranch = state.targetBranch,
+                            selectedSemester = state.targetSemester,
+                            onBranchChange = { branch -> onTargetClassSelected(branch, state.targetSemester) },
+                            onSemesterChange = { semester -> 
+                                if (semester != null) {
+                                    onTargetClassSelected(state.targetBranch, semester)
+                                }
+                            }
+                        )
+
+                        SubjectSelector(
+                            subjects = state.availableSubjects,
+                            selectedSubject = state.selectedSubject,
+                            onSubjectChange = { onSubjectSelected(it) },
+                            enabled = state.targetBranch.isNotBlank() && state.targetSemester > 0
+                        )
+
+                        Spacer(modifier = Modifier.height(8.dp))
+                        
+                        if (state.targetBranch.isNotBlank() && state.selectedSubject.isNotBlank()) {
+                            if (state.masterRecords.isEmpty()) {
+                                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    Text("No records found for this subject.")
+                                }
+                            } else {
+                                LazyColumn(
+                                    modifier = Modifier.fillMaxSize(),
+                                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                                ) {
+                                    items(state.masterRecords.sortedBy { it.studentId }) { record ->
+                                        AttendanceCard(record = record)
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
-        }
-        
-        if (showAddDialog) {
-            AddAttendanceDialog(
-                onDismiss = { showAddDialog = false },
-                onAdd = { subject, attended, total, studentId, targetBatch ->
-                    onMarkAttendance(subject, attended, total, studentId, targetBatch)
-                    showAddDialog = false
-                }
-            )
         }
     }
 }
@@ -212,43 +269,7 @@ fun AttendanceCard(record: AttendanceRecord) {
     }
 }
 
-@Composable
-fun AddAttendanceDialog(
-    onDismiss: () -> Unit,
-    onAdd: (String, Int, Int, String, String) -> Unit
-) {
-    var subject by remember { mutableStateOf("") }
-    var attended by remember { mutableStateOf("") }
-    var total by remember { mutableStateOf("") }
-    var studentId by remember { mutableStateOf("") }
-    var targetBatch by remember { mutableStateOf("") }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Manage Attendance") },
-        text = {
-            Column {
-                OutlinedTextField(value = subject, onValueChange = { subject = it }, label = { Text("Subject") })
-                OutlinedTextField(value = studentId, onValueChange = { studentId = it }, label = { Text("Student ID (Roll No)") })
-                OutlinedTextField(value = targetBatch, onValueChange = { targetBatch = it }, label = { Text("Target Batch (e.g. 2026-IT-A)") })
-                OutlinedTextField(value = attended, onValueChange = { attended = it }, label = { Text("Classes Attended") })
-                OutlinedTextField(value = total, onValueChange = { total = it }, label = { Text("Total Classes") })
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { 
-                val a = attended.toIntOrNull() ?: 0
-                val t = total.toIntOrNull() ?: 0
-                onAdd(subject, a, t, studentId, targetBatch) 
-            }) {
-                Text("Add/Update")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
-        }
-    )
-}
 
 @Preview(showBackground = true)
 @Composable
@@ -257,15 +278,15 @@ fun AttendanceScreenPreview() {
         AttendanceScreenContent(
             state = AttendanceState(
                 records = listOf(
-                    AttendanceRecord("1", "Mathematics", 12, 15, "2026-IT-A", "21IT001"),
-                    AttendanceRecord("2", "Physics", 10, 15, "2026-IT-A", "21IT001"),
-                    AttendanceRecord("3", "Computer Science", 15, 15, "2026-IT-A", "21IT001")
+                    AttendanceRecord("1", "Mathematics", 12, 15, "IT", 3, "21IT001"),
+                    AttendanceRecord("2", "Physics", 10, 15, "IT", 3, "21IT001"),
+                    AttendanceRecord("3", "Computer Science", 15, 15, "IT", 3, "21IT001")
                 ),
                 isLoading = false,
                 canManage = true
             ),
             onNavigateBack = {},
-            onMarkAttendance = { _, _, _, _, _ -> }
+            onNavigateToMarkAttendance = {}
         )
     }
 }

@@ -98,7 +98,8 @@ fun ExamsScreenPreview() {
                 time = "10:00 AM - 12:00 PM",
                 room = "Room 101",
                 faculty = "Dr. Smith",
-                batchId = "batch1"
+                branch = "IT",
+                semester = 3
             ),
             ExamSchedule(
                 id = "2",
@@ -109,7 +110,8 @@ fun ExamsScreenPreview() {
                 time = "02:00 PM - 05:00 PM",
                 room = "Hall A",
                 faculty = "Prof. Johnson",
-                batchId = "batch1"
+                branch = "IT",
+                semester = 3
             )
         )
         ExamsContent(state = ExamsState(exams = sampleExams, isLoading = false))

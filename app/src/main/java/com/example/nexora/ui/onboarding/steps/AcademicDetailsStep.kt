@@ -41,13 +41,15 @@ private val BRANCHES = listOf(
     "IT"
 )
 
-private val YEARS = listOf("1", "2", "3", "4", "5")
+private val YEARS = listOf("1", "2", "3", "4")
+private val SEMESTERS = listOf("1", "2", "3", "4", "5", "6", "7", "8")
 
 @Composable
 fun AcademicDetailsStep(
     form: OnboardingFormState,
     onBranchChange: (String) -> Unit,
     onYearChange: (String) -> Unit,
+    onSemesterChange: (String) -> Unit,
     onNext: () -> Unit,
     onBack: () -> Unit
 ) {
@@ -121,6 +123,23 @@ fun AcademicDetailsStep(
                         )
                     }
                 }
+                
+                // Semester
+                Text("Semester", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Medium)
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(4),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.height(100.dp)
+                ) {
+                    items(SEMESTERS) { sem ->
+                        SelectionChip(
+                            label = sem,
+                            selected = form.semester == sem,
+                            onClick = { onSemesterChange(sem) }
+                        )
+                    }
+                }
 
                 Spacer(modifier = Modifier.height(4.dp))
 
@@ -133,7 +152,7 @@ fun AcademicDetailsStep(
                     NexoraButton(
                         text = "Continue →",
                         onClick = onNext,
-                        enabled = form.branch.isNotBlank() && form.year.isNotBlank(),
+                        enabled = form.branch.isNotBlank() && form.year.isNotBlank() && form.semester.isNotBlank(),
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -181,9 +200,10 @@ fun SelectionChip(
 fun AcademicDetailsStepPreview() {
     NexoraTheme {
         AcademicDetailsStep(
-            form = OnboardingFormState(branch = "IT", year = "2"),
+            form = OnboardingFormState(branch = "IT", year = "2", semester = "3"),
             onBranchChange = {},
             onYearChange = {},
+            onSemesterChange = {},
             onNext = {},
             onBack = {}
         )

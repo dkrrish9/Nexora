@@ -14,7 +14,8 @@ data class AssignmentEntity(
     val priority: Int,
     val uploadedBy: String,
     val fileUrl: String,
-    val batchId: String
+    val branch: String,
+    val semester: Int
 ) {
     fun toDomain() = Assignment(
         id = id,
@@ -25,7 +26,8 @@ data class AssignmentEntity(
         priority = priority,
         uploadedBy = uploadedBy,
         fileUrl = fileUrl,
-        batchId = batchId
+        branch = branch,
+        semester = semester
     )
 }
 
@@ -38,5 +40,6 @@ fun Assignment.toEntity() = AssignmentEntity(
     priority = priority,
     uploadedBy = uploadedBy,
     fileUrl = fileUrl,
-    batchId = batchId
+    branch = branch,
+    semester = semester
 )

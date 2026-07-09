@@ -16,7 +16,10 @@ import javax.inject.Inject
 data class SubjectsState(
     val subjects: List<Subject> = emptyList(),
     val isLoading: Boolean = true,
-    val error: String? = null
+    val error: String? = null,
+    val userRole: String = "student",
+    val selectedBranch: String = "",
+    val selectedSemester: Int = 1
 )
 
 @HiltViewModel
@@ -33,6 +36,18 @@ class SubjectsViewModel @Inject constructor(
         loadSubjects()
     }
 
+    fun setTargetClass(branch: String, semester: Int) {
+        viewModelScope.launch {
+            _state.value = _state.value.copy(selectedBranch = branch, selectedSemester = semester, isLoading = true)
+            academicsRepository.observeSubjects(branch, semester).collect { list ->
+                _state.value = _state.value.copy(
+                    subjects = list,
+                    isLoading = false
+                )
+            }
+        }
+    }
+
     private fun loadSubjects() {
         viewModelScope.launch {
             try {
@@ -43,12 +58,20 @@ class SubjectsViewModel @Inject constructor(
                 }
                 
                 val user = userRepository.getUser(firebaseUser.uid)
-                if (user == null || user.batchId.isEmpty()) {
-                    _state.value = _state.value.copy(error = "User batch not found", isLoading = false)
+                if (user == null || user.branch.isEmpty() || user.semester == 0) {
+                    _state.value = _state.value.copy(error = "User class details not found", isLoading = false)
                     return@launch
                 }
+                
+                val userRole = user.roles.firstOrNull { it.lowercase() in listOf("developer", "faculty", "cr") }?.lowercase() ?: "student"
 
-                academicsRepository.observeSubjects(user.batchId).collect { list ->
+                _state.value = _state.value.copy(
+                    userRole = userRole,
+                    selectedBranch = user.branch,
+                    selectedSemester = user.semester
+                )
+
+                academicsRepository.observeSubjects(user.branch, user.semester).collect { list ->
                     _state.value = _state.value.copy(
                         subjects = list,
                         isLoading = false
@@ -57,6 +80,12 @@ class SubjectsViewModel @Inject constructor(
             } catch (e: Exception) {
                 _state.value = _state.value.copy(error = e.message, isLoading = false)
             }
+        }
+    }
+
+    fun addSubject(subject: Subject) {
+        viewModelScope.launch {
+            academicsRepository.addSubject(subject)
         }
     }
 }

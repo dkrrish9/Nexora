@@ -14,42 +14,42 @@ class FirestoreAcademicsDataSource @Inject constructor(
     // This class handles direct Firestore/Storage writes and deletes.
     // Reading will be handled via SnapshotListeners in the Repository.
 
-    suspend fun addTimetableEntry(batchId: String, entryData: Map<String, Any>): Result<Unit> = runCatching {
+    suspend fun addTimetableEntry(entryData: Map<String, Any>): Result<Unit> = runCatching {
         firestore.collection("timetables")
             .document(entryData["id"] as String)
             .set(entryData)
             .await()
     }
 
-    suspend fun deleteTimetableEntry(batchId: String, entryId: String): Result<Unit> = runCatching {
+    suspend fun deleteTimetableEntry(entryId: String): Result<Unit> = runCatching {
         firestore.collection("timetables")
             .document(entryId)
             .delete()
             .await()
     }
 
-    suspend fun markAttendance(batchId: String, recordData: Map<String, Any>): Result<Unit> = runCatching {
+    suspend fun markAttendance(recordData: Map<String, Any>): Result<Unit> = runCatching {
         firestore.collection("attendance")
             .document(recordData["id"] as String)
             .set(recordData)
             .await()
     }
 
-    suspend fun uploadAssignmentPdf(batchId: String, fileUri: Uri): Result<String> = runCatching {
+    suspend fun uploadAssignmentPdf(branch: String, semester: Int, fileUri: Uri): Result<String> = runCatching {
         val fileName = UUID.randomUUID().toString() + ".pdf"
-        val storageRef = storage.reference.child("assignments/$batchId/$fileName")
+        val storageRef = storage.reference.child("assignments/${branch}_${semester}/$fileName")
         storageRef.putFile(fileUri).await()
         return@runCatching storageRef.downloadUrl.await().toString()
     }
 
-    suspend fun addAssignment(batchId: String, assignmentData: Map<String, Any>): Result<Unit> = runCatching {
+    suspend fun addAssignment(assignmentData: Map<String, Any>): Result<Unit> = runCatching {
         firestore.collection("assignments")
             .document(assignmentData["id"] as String)
             .set(assignmentData)
             .await()
     }
 
-    suspend fun deleteAssignment(batchId: String, assignmentId: String, fileUrl: String?): Result<Unit> = runCatching {
+    suspend fun deleteAssignment(assignmentId: String, fileUrl: String?): Result<Unit> = runCatching {
         // Delete from Firestore
         firestore.collection("assignments")
             .document(assignmentId)
@@ -65,5 +65,27 @@ class FirestoreAcademicsDataSource @Inject constructor(
                 // Ignore storage deletion errors for now (e.g., file not found)
             }
         }
+    }
+
+    suspend fun submitBulkAttendance(sessionData: Map<String, Any>, recordsData: List<Map<String, Any>>): Result<Unit> = runCatching {
+        val batch = firestore.batch()
+        
+        // 1. Save the attendance session
+        val sessionRef = firestore.collection("attendance_sessions").document(sessionData["id"] as String)
+        batch.set(sessionRef, sessionData)
+        
+        // 2. Update all individual records
+        for (recordData in recordsData) {
+            val docRef = firestore.collection("attendance").document(recordData["id"] as String)
+            batch.set(docRef, recordData)
+        }
+        batch.commit().await()
+    }
+
+    suspend fun addSubject(subjectData: Map<String, Any>): Result<Unit> = runCatching {
+        firestore.collection("subjects")
+            .document(subjectData["id"] as String)
+            .set(subjectData)
+            .await()
     }
 }

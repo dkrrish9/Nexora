@@ -14,6 +14,7 @@ data class UserEntity(
     val rollNumber: String,
     val branch: String,
     val year: String,
+    val semester: Int,
     val hostelStatus: String,
     val batchId: String,
     val joinedClubIds: List<String>,

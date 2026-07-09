@@ -17,10 +17,16 @@ import javax.inject.Inject
 
 data class AttendanceState(
     val records: List<AttendanceRecord> = emptyList(),
+    val masterRecords: List<AttendanceRecord> = emptyList(),
     val isLoading: Boolean = true,
     val canManage: Boolean = false,
     val error: String? = null,
-    val batchId: String? = null
+    val branch: String? = null,
+    val semester: Int? = null,
+    val targetBranch: String = "",
+    val targetSemester: Int = 1,
+    val availableSubjects: List<com.example.nexora.features.academics.domain.model.Subject> = emptyList(),
+    val selectedSubject: String = ""
 )
 
 @HiltViewModel
@@ -48,18 +54,19 @@ class AttendanceViewModel @Inject constructor(
                 }
                 
                 val user = userRepository.getUser(firebaseUser.uid)
-                if (user == null || user.batchId.isEmpty()) {
-                    _state.value = _state.value.copy(error = "User batch not found", isLoading = false)
+                if (user == null || user.branch.isEmpty() || user.semester == 0) {
+                    _state.value = _state.value.copy(error = "User class details not found", isLoading = false)
                     return@launch
                 }
 
                 val canManage = permissionManager.canManageAttendance(user)
                 _state.value = _state.value.copy(
-                    batchId = user.batchId,
+                    branch = user.branch,
+                    semester = user.semester,
                     canManage = canManage
                 )
 
-                academicsRepository.observeAttendance(user.rollNumber, isGlobal = canManage).collect { records ->
+                academicsRepository.observeAttendance(user.rollNumber, isGlobal = false).collect { records ->
                     _state.value = _state.value.copy(
                         records = records,
                         isLoading = false
@@ -71,25 +78,37 @@ class AttendanceViewModel @Inject constructor(
         }
     }
 
-    fun markAttendance(
-        subjectName: String,
-        classesAttended: Int,
-        totalClasses: Int,
-        studentId: String,
-        targetBatch: String
-    ) {
-        if (!_state.value.canManage) return
+    private var subjectsJob: kotlinx.coroutines.Job? = null
 
-        viewModelScope.launch {
-            val record = AttendanceRecord(
-                id = UUID.randomUUID().toString(), // Or some composite key
-                subjectName = subjectName,
-                classesAttended = classesAttended,
-                totalClasses = totalClasses,
-                batchId = targetBatch.ifEmpty { _state.value.batchId ?: "" },
-                studentId = studentId
-            )
-            academicsRepository.markAttendance(record)
+    fun onTargetClassSelected(branch: String, semester: Int) {
+        _state.value = _state.value.copy(targetBranch = branch, targetSemester = semester, availableSubjects = emptyList(), selectedSubject = "", masterRecords = emptyList())
+        subjectsJob?.cancel()
+        if (branch.isNotBlank() && semester > 0) {
+            subjectsJob = viewModelScope.launch {
+                academicsRepository.observeSubjects(branch, semester).collect { list ->
+                    _state.value = _state.value.copy(availableSubjects = list)
+                }
+            }
+        }
+    }
+
+    fun onSubjectSelected(subject: String) {
+        _state.value = _state.value.copy(selectedSubject = subject)
+        loadMasterAttendance()
+    }
+
+    private fun loadMasterAttendance() {
+        val branch = _state.value.targetBranch
+        val semester = _state.value.targetSemester
+        val subject = _state.value.selectedSubject
+
+        if (branch.isNotBlank() && semester > 0 && subject.isNotBlank()) {
+            viewModelScope.launch {
+                val result = academicsRepository.getAttendanceForClassAndSubject(branch, semester, subject)
+                if (result.isSuccess) {
+                    _state.value = _state.value.copy(masterRecords = result.getOrNull() ?: emptyList())
+                }
+            }
         }
     }
 }

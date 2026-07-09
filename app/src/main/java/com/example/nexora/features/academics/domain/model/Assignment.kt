@@ -9,5 +9,6 @@ data class Assignment(
     val priority: Int = 0, // 0 = Low, 1 = Normal, 2 = High
     val uploadedBy: String = "",
     val fileUrl: String = "",
-    val batchId: String = ""
+    val branch: String = "",
+    val semester: Int = 1
 )

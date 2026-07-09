@@ -23,6 +23,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.nexora.features.academics.domain.model.Assignment
+import com.example.nexora.features.academics.presentation.components.SubjectSelector
+import com.example.nexora.features.academics.presentation.components.TargetClassSelector
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -34,10 +36,11 @@ fun AssignmentsScreen(
     val state by viewModel.state.collectAsState()
     AssignmentsContent(
         state = state,
-        onUploadAssignment = { subject, title, desc, due, prio, uri, targetBatch -> 
-            viewModel.uploadAssignment(subject, title, desc, due, prio, uri, targetBatch)
+        onUploadAssignment = { subject, title, desc, due, prio, uri, _ -> 
+            viewModel.uploadAssignment(subject, title, desc, due, prio, uri)
         },
-        onDeleteAssignment = { id, url -> viewModel.deleteAssignment(id, url) }
+        onDeleteAssignment = { id, url -> viewModel.deleteAssignment(id, url) },
+        onTargetClassSelected = { branch, semester -> viewModel.onTargetClassSelected(branch, semester) }
     )
 }
 
@@ -46,7 +49,8 @@ fun AssignmentsScreen(
 fun AssignmentsContent(
     state: AssignmentsState,
     onUploadAssignment: (String, String, String, Long, Int, Uri?, String) -> Unit,
-    onDeleteAssignment: (String, String?) -> Unit
+    onDeleteAssignment: (String, String?) -> Unit,
+    onTargetClassSelected: (String, Int) -> Unit
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
 
@@ -121,9 +125,11 @@ fun AssignmentsContent(
         
         if (showAddDialog) {
             AddAssignmentDialog(
+                availableSubjects = state.availableSubjects,
+                onTargetClassSelected = onTargetClassSelected,
                 onDismiss = { showAddDialog = false },
-                onAdd = { subject, title, desc, due, prio, uri, targetBatch ->
-                    onUploadAssignment(subject, title, desc, due, prio, uri, targetBatch)
+                onAdd = { subject, title, desc, due, prio, uri ->
+                    onUploadAssignment(subject, title, desc, due, prio, uri, "")
                     showAddDialog = false
                 }
             )
@@ -142,7 +148,8 @@ fun AssignmentsScreenPreview() {
         AssignmentsContent(
             state = AssignmentsState(assignments = sampleAssignments, isLoading = false, canUpload = true),
             onUploadAssignment = { _, _, _, _, _, _, _ -> },
-            onDeleteAssignment = { _, _ -> }
+            onDeleteAssignment = { _, _ -> },
+            onTargetClassSelected = { _, _ -> }
         )
     }
 }
@@ -231,15 +238,19 @@ fun AssignmentCard(
     }
 }
 
+
 @Composable
 fun AddAssignmentDialog(
+    availableSubjects: List<com.example.nexora.features.academics.domain.model.Subject>,
+    onTargetClassSelected: (String, Int) -> Unit,
     onDismiss: () -> Unit,
-    onAdd: (String, String, String, Long, Int, Uri?, String) -> Unit
+    onAdd: (String, String, String, Long, Int, Uri?) -> Unit
 ) {
     var subject by remember { mutableStateOf("") }
     var title by remember { mutableStateOf("") }
     var desc by remember { mutableStateOf("") }
-    var targetBatch by remember { mutableStateOf("") }
+    var selectedBranch by remember { mutableStateOf("") }
+    var selectedSemester by remember { mutableStateOf<Int?>(null) }
     var selectedUri by remember { mutableStateOf<Uri?>(null) }
     
     val launcher = rememberLauncherForActivityResult(
@@ -253,12 +264,36 @@ fun AddAssignmentDialog(
         title = { Text("Upload Assignment") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(value = subject, onValueChange = { subject = it }, label = { Text("Subject") })
-                OutlinedTextField(value = targetBatch, onValueChange = { targetBatch = it }, label = { Text("Target Batch (e.g. 2026-IT-B)") })
-                OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Title") })
-                OutlinedTextField(value = desc, onValueChange = { desc = it }, label = { Text("Description") })
+                Text("Target Class", style = MaterialTheme.typography.labelMedium)
+                TargetClassSelector(
+                    selectedBranch = selectedBranch,
+                    selectedSemester = selectedSemester,
+                    onBranchChange = { branch ->
+                        selectedBranch = branch
+                        if (selectedSemester != null) {
+                            onTargetClassSelected(branch, selectedSemester!!)
+                        }
+                    },
+                    onSemesterChange = { semester ->
+                        selectedSemester = semester
+                        if (semester != null && selectedBranch.isNotEmpty()) {
+                            onTargetClassSelected(selectedBranch, semester)
+                        }
+                    }
+                )
                 
-                Button(onClick = { launcher.launch("application/pdf") }) {
+                Spacer(modifier = Modifier.height(4.dp))
+                SubjectSelector(
+                    subjects = availableSubjects,
+                    selectedSubject = subject,
+                    onSubjectChange = { subject = it },
+                    enabled = selectedBranch.isNotBlank() && selectedSemester != null
+                )
+                
+                OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Title") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = desc, onValueChange = { desc = it }, label = { Text("Description") }, modifier = Modifier.fillMaxWidth())
+                
+                Button(onClick = { launcher.launch("application/pdf") }, modifier = Modifier.fillMaxWidth()) {
                     Text(if (selectedUri != null) "PDF Selected" else "Select PDF")
                 }
             }
@@ -267,7 +302,9 @@ fun AddAssignmentDialog(
             TextButton(onClick = { 
                 // Defaulting to +7 days for demo if DatePicker is absent
                 val due = System.currentTimeMillis() + (7L * 24 * 60 * 60 * 1000)
-                onAdd(subject, title, desc, due, 1, selectedUri, targetBatch) 
+                if (subject.isNotBlank()) {
+                    onAdd(subject, title, desc, due, 1, selectedUri) 
+                }
             }) {
                 Text("Upload")
             }

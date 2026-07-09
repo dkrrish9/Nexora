@@ -51,6 +51,7 @@ fun AcademicsDashboardContent(onNavigate: (String) -> Unit) {
             )
         }
     ) { paddingValues ->
+
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
             modifier = Modifier

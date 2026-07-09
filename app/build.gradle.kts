@@ -94,6 +94,11 @@ dependencies {
     // Material Icons Extended (for outlined icons)
     implementation(libs.androidx.compose.material.icons.extended)
 
+    // Resources Module dependencies
+    implementation(libs.okhttp)
+    implementation(libs.coil.compose)
+    implementation(libs.androidx.browser)
+
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

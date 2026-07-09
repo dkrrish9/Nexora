@@ -23,9 +23,12 @@ import com.example.nexora.features.academics.data.local.AcademicsDao
         GradeEntity::class,
         com.example.nexora.features.document.data.local.DocumentEntity::class,
         com.example.nexora.features.academics.data.local.entities.PersonalActivityEntity::class,
-        com.example.nexora.features.academics.data.local.entities.PersonalAttendanceRecordEntity::class
+        com.example.nexora.features.academics.data.local.entities.PersonalAttendanceRecordEntity::class,
+        com.example.nexora.features.resources.data.local.ResourceEntity::class,
+        com.example.nexora.features.resources.data.local.DownloadEntity::class,
+        com.example.nexora.features.resources.data.local.FavoriteEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 @TypeConverters(StringListConverter::class)
@@ -34,4 +37,5 @@ abstract class NexoraDatabase : RoomDatabase() {
     abstract fun academicsDao(): AcademicsDao
     abstract fun documentDao(): com.example.nexora.features.document.data.local.DocumentDao
     abstract fun personalAttendanceDao(): com.example.nexora.features.academics.data.local.PersonalAttendanceDao
+    abstract fun resourceDao(): com.example.nexora.features.resources.data.local.ResourceDao
 }

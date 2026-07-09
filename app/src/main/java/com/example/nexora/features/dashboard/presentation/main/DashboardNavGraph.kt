@@ -24,7 +24,9 @@ fun DashboardNavGraph(
             com.example.nexora.features.academics.presentation.dashboard.AcademicsDashboardScreen(navController = rootNavController)
         }
         composable(BottomNavItem.Resources.route) {
-            PlaceholderScreen(title = BottomNavItem.Resources.title)
+            // We will point this to ResourcesScreen once it's created
+            // For now, it will be a placeholder that we replace soon.
+            com.example.nexora.features.resources.presentation.resources.ResourcesScreen(navController = rootNavController)
         }
         composable(BottomNavItem.Events.route) {
             PlaceholderScreen(title = BottomNavItem.Events.title)

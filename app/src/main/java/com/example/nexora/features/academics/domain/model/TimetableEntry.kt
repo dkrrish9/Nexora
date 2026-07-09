@@ -5,7 +5,7 @@ data class TimetableEntry(
     val subjectName: String = "",
     val facultyName: String = "",
     val roomNumber: String = "",
-    val dayOfWeek: Int = 1, // 1 = Monday, 5 = Friday
+    val date: Long = 0L, // Epoch milliseconds for the scheduled date
     val startTime: String = "", // e.g. "09:00"
     val endTime: String = "",   // e.g. "10:00"
     val isLab: Boolean = false,

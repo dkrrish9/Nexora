@@ -15,6 +15,7 @@ import com.example.nexora.ui.onboarding.OnboardingScreen
 import com.example.nexora.features.dashboard.presentation.main.DashboardMainScreen
 import com.example.nexora.features.academics.presentation.navigation.academicsNavGraph
 import com.example.nexora.features.resources.presentation.navigation.resourcesNavGraph
+import com.example.nexora.features.mess.navigation.messNavGraph
 
 object Routes {
     const val SPLASH = "splash"
@@ -129,5 +130,8 @@ fun NexoraNavGraph(navController: NavHostController) {
 
         // Add Resources Nav Graph
         resourcesNavGraph(navController)
+        
+        // Add Mess Nav Graph
+        messNavGraph(navController)
     }
 }

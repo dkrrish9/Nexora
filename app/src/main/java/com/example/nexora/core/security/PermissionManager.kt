@@ -51,4 +51,8 @@ class PermissionManager @Inject constructor() {
     fun canDeleteResource(user: User?): Boolean {
         return isDeveloper(user) || isFaculty(user) || isLibrarian(user)
     }
+
+    fun isMessCommittee(user: User?): Boolean {
+        return isDeveloper(user) || user?.roles?.contains("mess_committee") == true
+    }
 }

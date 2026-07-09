@@ -121,7 +121,7 @@ fun QuickActionsSection(onNavigateToRoute: (String) -> Unit = {}) {
         Pair("Attendance", Icons.Default.CheckCircle to com.example.nexora.features.academics.presentation.navigation.AcademicsDestinations.ATTENDANCE),
         Pair("Timetable", Icons.Default.DateRange to com.example.nexora.features.academics.presentation.navigation.AcademicsDestinations.TIMETABLE),
         Pair("Resources", Icons.Default.MenuBook to "resources"), // Placeholders for undefined ones
-        Pair("Mess", Icons.Default.RestaurantMenu to "mess"),
+        Pair("Mess", Icons.Default.RestaurantMenu to com.example.nexora.features.mess.navigation.MessRoutes.MESS_ROOT),
         Pair("Events", Icons.Default.Event to "events"),
         Pair("Settings", Icons.Default.Settings to com.example.nexora.ui.navigation.Routes.SETTINGS)
     )

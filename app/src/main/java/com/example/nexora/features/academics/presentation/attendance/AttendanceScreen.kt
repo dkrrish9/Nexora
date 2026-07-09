@@ -8,7 +8,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
+import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,6 +23,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.nexora.core.theme.NexoraTheme
 import com.example.nexora.features.academics.domain.model.AttendanceRecord
+import com.example.nexora.features.academics.domain.model.PersonalActivity
+import com.example.nexora.features.academics.domain.model.PersonalAttendanceRecord
 import com.example.nexora.features.academics.presentation.components.SubjectSelector
 import com.example.nexora.features.academics.presentation.components.TargetClassSelector
 import kotlin.math.ceil
@@ -38,7 +42,12 @@ fun AttendanceScreen(
         onNavigateBack = onNavigateBack,
         onNavigateToMarkAttendance = onNavigateToMarkAttendance,
         onTargetClassSelected = { branch, semester -> viewModel.onTargetClassSelected(branch, semester) },
-        onSubjectSelected = { subject -> viewModel.onSubjectSelected(subject) }
+        onSubjectSelected = { subject -> viewModel.onSubjectSelected(subject) },
+        onAddPersonalActivity = { name -> viewModel.addPersonalActivity(name) },
+        onDeletePersonalActivity = { id -> viewModel.deletePersonalActivity(id) },
+        onSelectPersonalActivity = { id -> viewModel.selectPersonalActivity(id) },
+        onAddPersonalRecord = { activityId, date, isPresent, remarks -> viewModel.addPersonalAttendanceRecord(activityId, date, isPresent, remarks) },
+        onDeletePersonalRecord = { activityId, recordId -> viewModel.deletePersonalAttendanceRecord(activityId, recordId) }
     )
 }
 
@@ -49,10 +58,18 @@ fun AttendanceScreenContent(
     onNavigateBack: () -> Unit,
     onNavigateToMarkAttendance: () -> Unit,
     onTargetClassSelected: (String, Int) -> Unit = { _, _ -> },
-    onSubjectSelected: (String) -> Unit = {}
+    onSubjectSelected: (String) -> Unit = {},
+    onAddPersonalActivity: (String) -> Unit = {},
+    onDeletePersonalActivity: (String) -> Unit = {},
+    onSelectPersonalActivity: (String) -> Unit = {},
+    onAddPersonalRecord: (String, Long, Boolean, String) -> Unit = { _, _, _, _ -> },
+    onDeletePersonalRecord: (String, String) -> Unit = { _, _ -> }
 ) {
     var selectedTabIndex by remember { mutableStateOf(0) }
-    val tabs = if (state.canManage) listOf("My Attendance", "Master Record") else listOf("My Attendance")
+    val tabs = if (state.canManage) listOf("My Attendance", "Master Record", "Personal Tracker") else listOf("My Attendance", "Personal Tracker")
+
+    var showAddActivityDialog by remember { mutableStateOf(false) }
+    var showAddRecordDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -78,15 +95,13 @@ fun AttendanceScreenContent(
                 .padding(paddingValues)
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
-                if (state.canManage) {
-                    TabRow(selectedTabIndex = selectedTabIndex) {
-                        tabs.forEachIndexed { index, title ->
-                            Tab(
-                                selected = selectedTabIndex == index,
-                                onClick = { selectedTabIndex = index },
-                                text = { Text(title) }
-                            )
-                        }
+                TabRow(selectedTabIndex = selectedTabIndex) {
+                    tabs.forEachIndexed { index, title ->
+                        Tab(
+                            selected = selectedTabIndex == index,
+                            onClick = { selectedTabIndex = index },
+                            text = { Text(title) }
+                        )
                     }
                 }
 
@@ -115,7 +130,7 @@ fun AttendanceScreenContent(
                             }
                         }
                     }
-                } else {
+                } else if (selectedTabIndex == 1 && state.canManage) {
                     // Master Record
                     Column(
                         modifier = Modifier.fillMaxSize().padding(16.dp),
@@ -159,10 +174,222 @@ fun AttendanceScreenContent(
                             }
                         }
                     }
+                } else {
+                    // Personal Tracker Tab
+                    Column(
+                        modifier = Modifier.fillMaxSize().padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text("Personal Activities", style = MaterialTheme.typography.titleMedium)
+                            TextButton(onClick = { showAddActivityDialog = true }) {
+                                Text("Add Activity")
+                            }
+                        }
+                        
+                        if (state.personalActivities.isEmpty()) {
+                            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                Text("No personal activities added yet.")
+                            }
+                        } else {
+                            // Activity Tabs
+                            val index = state.personalActivities.indexOfFirst { it.id == state.selectedPersonalActivityId }
+                            val safeIndex = if (index >= 0 && index < state.personalActivities.size) index else 0
+                            
+                            ScrollableTabRow(
+                                selectedTabIndex = safeIndex,
+                                edgePadding = 0.dp,
+                                indicator = { tabPositions ->
+                                    if (safeIndex < tabPositions.size) {
+                                        TabRowDefaults.Indicator(
+                                            Modifier.tabIndicatorOffset(tabPositions[safeIndex])
+                                        )
+                                    }
+                                }
+                            ) {
+                                state.personalActivities.forEach { activity ->
+                                    Tab(
+                                        selected = activity.id == state.selectedPersonalActivityId,
+                                        onClick = { onSelectPersonalActivity(activity.id) },
+                                        text = { Text(activity.activityName) }
+                                    )
+                                }
+                            }
+                            
+                            Spacer(modifier = Modifier.height(8.dp))
+                            
+                            if (state.selectedPersonalActivityId.isNotBlank()) {
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    OutlinedButton(onClick = { onDeletePersonalActivity(state.selectedPersonalActivityId) }) {
+                                        Text("Delete Activity")
+                                    }
+                                    Button(onClick = { showAddRecordDialog = true }) {
+                                        Text("Mark Attendance")
+                                    }
+                                }
+                                
+                                val records = state.personalRecords
+                                val total = records.size
+                                val attended = records.count { it.isPresent }
+                                val percentage = if (total > 0) (attended.toFloat() / total) * 100 else 0f
+                                
+                                Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+                                    Row(modifier = Modifier.padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                        Column {
+                                            Text("Overall Attendance", style = MaterialTheme.typography.titleMedium)
+                                            Text("Attended: $attended / $total", style = MaterialTheme.typography.bodyMedium)
+                                        }
+                                        Text("${percentage.toInt()}%", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                    }
+                                }
+
+                                if (records.isEmpty()) {
+                                    Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                        Text("No attendance marked for this activity.")
+                                    }
+                                } else {
+                                    LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        items(records) { record ->
+                                            PersonalRecordCard(record = record, onDelete = { onDeletePersonalRecord(state.selectedPersonalActivityId, record.id) })
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            
+            if (showAddActivityDialog) {
+                AddActivityDialog(
+                    onDismiss = { showAddActivityDialog = false },
+                    onAdd = { name -> 
+                        onAddPersonalActivity(name)
+                        showAddActivityDialog = false
+                    }
+                )
+            }
+            
+            if (showAddRecordDialog) {
+                AddPersonalRecordDialog(
+                    onDismiss = { showAddRecordDialog = false },
+                    onAdd = { date, isPresent, remarks ->
+                        onAddPersonalRecord(state.selectedPersonalActivityId, date, isPresent, remarks)
+                        showAddRecordDialog = false
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun PersonalRecordCard(record: PersonalAttendanceRecord, onDelete: () -> Unit) {
+    val dateStr = java.text.SimpleDateFormat("dd MMM yyyy", java.util.Locale.getDefault()).format(java.util.Date(record.date))
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Row(modifier = Modifier.padding(16.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Column {
+                Text(dateStr, style = MaterialTheme.typography.titleMedium)
+                if (record.remarks.isNotBlank()) {
+                    Text(record.remarks, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = if (record.isPresent) "Present" else "Absent",
+                    color = if (record.isPresent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.labelLarge
+                )
+                Spacer(modifier = Modifier.width(16.dp))
+                IconButton(onClick = onDelete) {
+                    Icon(androidx.compose.material.icons.Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error)
                 }
             }
         }
     }
+}
+
+@Composable
+fun AddActivityDialog(onDismiss: () -> Unit, onAdd: (String) -> Unit) {
+    var name by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("New Personal Activity") },
+        text = {
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = { Text("Activity Name (e.g. Sports, Yoga)") }
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { if (name.isNotBlank()) onAdd(name) }) { Text("Add") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AddPersonalRecordDialog(onDismiss: () -> Unit, onAdd: (Long, Boolean, String) -> Unit) {
+    var isPresent by remember { mutableStateOf(true) }
+    var remarks by remember { mutableStateOf("") }
+    
+    var showDatePicker by remember { mutableStateOf(false) }
+    val datePickerState = rememberDatePickerState(initialSelectedDateMillis = System.currentTimeMillis())
+    val selectedDateMillis = datePickerState.selectedDateMillis ?: System.currentTimeMillis()
+    val dateStr = java.text.SimpleDateFormat("dd MMM yyyy", java.util.Locale.getDefault()).format(java.util.Date(selectedDateMillis))
+    
+    if (showDatePicker) {
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(onClick = { showDatePicker = false }) { Text("OK") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) { Text("Cancel") }
+            }
+        ) {
+            DatePicker(state = datePickerState)
+        }
+    }
+    
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Mark Personal Attendance") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Date:")
+                    Spacer(modifier = Modifier.width(8.dp))
+                    TextButton(onClick = { showDatePicker = true }) {
+                        Text(dateStr)
+                    }
+                }
+                
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Status:")
+                    Spacer(modifier = Modifier.width(8.dp))
+                    FilterChip(selected = isPresent, onClick = { isPresent = true }, label = { Text("Present") })
+                    Spacer(modifier = Modifier.width(8.dp))
+                    FilterChip(selected = !isPresent, onClick = { isPresent = false }, label = { Text("Absent") })
+                }
+                OutlinedTextField(
+                    value = remarks,
+                    onValueChange = { remarks = it },
+                    label = { Text("Remarks (Optional)") }
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onAdd(selectedDateMillis, isPresent, remarks) }) { Text("Save") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
 }
 
 @Composable

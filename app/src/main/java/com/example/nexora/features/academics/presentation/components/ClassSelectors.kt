@@ -37,10 +37,14 @@ fun TargetClassSelector(
         listOf(y * 2 - 1, y * 2)
     } else emptyList()
 
-    Row(
+    Column(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
         // Year Dropdown
         ExposedDropdownMenuBox(
             expanded = expandedYear,
@@ -54,7 +58,7 @@ fun TargetClassSelector(
                 label = { Text("Year") },
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedYear) },
                 colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
-                modifier = Modifier.menuAnchor()
+                modifier = Modifier.menuAnchor().fillMaxWidth()
             )
             ExposedDropdownMenu(
                 expanded = expandedYear,
@@ -88,7 +92,7 @@ fun TargetClassSelector(
                 enabled = availableSemesters.isNotEmpty(),
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedSemester) },
                 colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
-                modifier = Modifier.menuAnchor()
+                modifier = Modifier.menuAnchor().fillMaxWidth()
             )
             ExposedDropdownMenu(
                 expanded = expandedSemester,
@@ -106,11 +110,13 @@ fun TargetClassSelector(
             }
         }
 
+        }
+
         // Branch Dropdown
         ExposedDropdownMenuBox(
             expanded = expandedBranch,
             onExpandedChange = { expandedBranch = !expandedBranch },
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.fillMaxWidth()
         ) {
             OutlinedTextField(
                 value = selectedBranch,
@@ -119,7 +125,7 @@ fun TargetClassSelector(
                 label = { Text("Branch") },
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedBranch) },
                 colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
-                modifier = Modifier.menuAnchor()
+                modifier = Modifier.menuAnchor().fillMaxWidth()
             )
             ExposedDropdownMenu(
                 expanded = expandedBranch,

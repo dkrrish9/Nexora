@@ -68,6 +68,12 @@ dependencies {
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services.auth)
     implementation(libs.googleid)
+    implementation(libs.play.services.auth)
+    
+    // REST API (Google Classroom)
+    implementation(libs.retrofit2)
+    implementation(libs.retrofit2.converter.moshi)
+    implementation(libs.moshi.kotlin)
     
     // Firebase
     implementation(platform(libs.firebase.bom))

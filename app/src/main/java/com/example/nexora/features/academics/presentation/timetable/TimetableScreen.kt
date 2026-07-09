@@ -18,6 +18,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.nexora.features.academics.domain.model.TimetableEntry
 import com.example.nexora.features.academics.presentation.components.SubjectSelector
 import com.example.nexora.features.academics.presentation.components.TargetClassSelector
+import com.example.nexora.features.document.presentation.components.DocumentCard
+import com.example.nexora.features.document.presentation.components.LinkSubmissionDialog
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -35,7 +37,9 @@ fun TimetableScreen(
             viewModel.addTimetableEntry(subject, faculty, room, date, start, end, isLab)
         },
         onDeleteTimetableEntry = { id -> viewModel.deleteTimetableEntry(id) },
-        onTargetClassSelected = { branch, semester -> viewModel.onTargetClassSelected(branch, semester) }
+        onTargetClassSelected = { branch, semester -> viewModel.onTargetClassSelected(branch, semester) },
+        onUploadTimetablePdf = { title, url -> viewModel.uploadTimetablePdf(title, url) },
+        onDeleteTimetablePdf = { id -> viewModel.deleteTimetablePdf(id) }
     )
 }
 
@@ -45,9 +49,12 @@ fun TimetableContent(
     state: TimetableState,
     onAddTimetableEntry: (String, String, String, Long, String, String, Boolean) -> Unit,
     onDeleteTimetableEntry: (String) -> Unit,
-    onTargetClassSelected: (String, Int) -> Unit
+    onTargetClassSelected: (String, Int) -> Unit,
+    onUploadTimetablePdf: (String, String) -> Unit,
+    onDeleteTimetablePdf: (String) -> Unit
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
+    var showUploadPdfDialog by remember { mutableStateOf(false) }
     
     val calendar = Calendar.getInstance()
     calendar.firstDayOfWeek = Calendar.MONDAY
@@ -105,6 +112,33 @@ fun TimetableContent(
                         onBranchChange = { b -> onTargetClassSelected(b, state.targetSemester) },
                         onSemesterChange = { s -> if (s != null) onTargetClassSelected(state.targetBranch, s) }
                     )
+                }
+                HorizontalDivider()
+            }
+            
+            // Timetable PDF Section
+            val isTargetSelected = !isFacultyOrDev || state.targetBranch.isNotEmpty()
+            if (isTargetSelected && !state.isLoading) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("Official Timetable Document", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 8.dp))
+                    if (state.timetablePdf != null) {
+                        DocumentCard(
+                            document = state.timetablePdf,
+                            canEdit = state.canEdit,
+                            onDelete = onDeleteTimetablePdf
+                        )
+                    } else {
+                        if (state.canEdit) {
+                            OutlinedButton(
+                                onClick = { showUploadPdfDialog = true },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Upload Official Timetable PDF Link")
+                            }
+                        } else {
+                            Text("No official timetable uploaded yet.", style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
                 }
                 HorizontalDivider()
             }
@@ -189,6 +223,17 @@ fun TimetableContent(
                 onAdd = { subject, faculty, room, date, start, end, isLab ->
                     onAddTimetableEntry(subject, faculty, room, date, start, end, isLab)
                     showAddDialog = false
+                }
+            )
+        }
+        
+        if (showUploadPdfDialog) {
+            LinkSubmissionDialog(
+                title = "Upload Timetable PDF Link",
+                onDismiss = { showUploadPdfDialog = false },
+                onSubmit = { title, url ->
+                    onUploadTimetablePdf(title, url)
+                    showUploadPdfDialog = false
                 }
             )
         }

@@ -1,7 +1,9 @@
 package com.example.nexora.di
 
 import com.example.nexora.features.academics.data.repository.AcademicsRepositoryImpl
+import com.example.nexora.features.academics.data.repository.GoogleClassroomRepositoryImpl
 import com.example.nexora.features.academics.domain.repository.AcademicsRepository
+import com.example.nexora.features.academics.domain.repository.GoogleClassroomRepository
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -15,4 +17,9 @@ abstract class AcademicsModule {
     abstract fun bindAcademicsRepository(
         academicsRepositoryImpl: AcademicsRepositoryImpl
     ): AcademicsRepository
+
+    @Binds
+    abstract fun bindGoogleClassroomRepository(
+        googleClassroomRepositoryImpl: GoogleClassroomRepositoryImpl
+    ): GoogleClassroomRepository
 }

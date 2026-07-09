@@ -1,5 +1,6 @@
 package com.example.nexora.features.academics.presentation.assignments
 
+import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -7,69 +8,60 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Assignment
+import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.example.nexora.features.academics.domain.model.Assignment
-import com.example.nexora.features.academics.presentation.components.SubjectSelector
-import com.example.nexora.features.academics.presentation.components.TargetClassSelector
-import java.text.SimpleDateFormat
-import java.util.*
+import com.example.nexora.features.academics.domain.model.GoogleClassroomAssignment
+import com.example.nexora.features.academics.domain.model.GoogleClassroomCourse
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AssignmentsScreen(
     viewModel: AssignmentsViewModel = hiltViewModel(),
     onNavigateBack: () -> Unit
 ) {
     val state by viewModel.state.collectAsState()
-    AssignmentsContent(
-        state = state,
-        onUploadAssignment = { subject, title, desc, due, prio, uri, _ -> 
-            viewModel.uploadAssignment(subject, title, desc, due, prio, uri)
-        },
-        onDeleteAssignment = { id, url -> viewModel.deleteAssignment(id, url) },
-        onTargetClassSelected = { branch, semester -> viewModel.onTargetClassSelected(branch, semester) }
-    )
-}
+    val context = LocalContext.current
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun AssignmentsContent(
-    state: AssignmentsState,
-    onUploadAssignment: (String, String, String, Long, Int, Uri?, String) -> Unit,
-    onDeleteAssignment: (String, String?) -> Unit,
-    onTargetClassSelected: (String, Int) -> Unit
-) {
-    var showAddDialog by remember { mutableStateOf(false) }
+    val authLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        viewModel.onAuthResult(context, result.resultCode == Activity.RESULT_OK)
+    }
+
+    LaunchedEffect(Unit) {
+        viewModel.initialize(context)
+    }
+
+    LaunchedEffect(state.authIntent) {
+        state.authIntent?.let { intent ->
+            authLauncher.launch(intent)
+        }
+    }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Assignments") },
+                title = { Text("Google Classroom Assignments") },
+                navigationIcon = {
+                    IconButton(onClick = onNavigateBack) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             )
-        },
-        floatingActionButton = {
-            if (state.canUpload) {
-                FloatingActionButton(onClick = { showAddDialog = true }) {
-                    Icon(Icons.Default.Add, contentDescription = "Add Assignment")
-                }
-            }
         }
     ) { paddingValues ->
         Box(
@@ -77,240 +69,138 @@ fun AssignmentsContent(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            if (state.isLoading) {
-                CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-            } else if (state.error != null) {
-                Text(
-                    text = state.error ?: "Unknown error",
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.align(Alignment.Center)
-                )
-            } else if (state.assignments.isEmpty()) {
-                Text(
-                    text = "No assignments right now.",
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.align(Alignment.Center)
-                )
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(state.assignments.sortedBy { it.dueDate }) { assignment ->
-                        AssignmentCard(
-                            assignment = assignment,
-                            canDelete = state.canUpload,
-                            onDelete = { onDeleteAssignment(assignment.id, assignment.fileUrl) }
-                        )
+            when {
+                state.isLoading -> {
+                    CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                }
+                state.error != null -> {
+                    Column(
+                        modifier = Modifier.align(Alignment.Center).padding(16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(text = state.error!!, color = MaterialTheme.colorScheme.error, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Button(onClick = { viewModel.initialize(context) }) {
+                            Text("Retry")
+                        }
+                    }
+                }
+                !state.isAuthenticated -> {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text("Authenticating with Google Classroom...")
+                    }
+                }
+                else -> {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        // Courses Row
+                        if (state.courses.isNotEmpty()) {
+                            Text(
+                                "Your Courses",
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.padding(16.dp, 16.dp, 16.dp, 8.dp)
+                            )
+                            LazyRow(
+                                modifier = Modifier.fillMaxWidth(),
+                                contentPadding = PaddingValues(horizontal = 16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                items(state.courses) { course ->
+                                    FilterChip(
+                                        selected = course.id == state.selectedCourseId,
+                                        onClick = { viewModel.selectCourse(course.id) },
+                                        label = { Text(course.name) }
+                                    )
+                                }
+                            }
+                        } else {
+                            Text(
+                                "No courses found.",
+                                modifier = Modifier.padding(16.dp)
+                            )
+                        }
+
+                        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+
+                        // Assignments List
+                        if (state.selectedCourseId != null) {
+                            if (state.assignments.isEmpty()) {
+                                Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                                    Text("No assignments found for this course.")
+                                }
+                            } else {
+                                LazyColumn(
+                                    modifier = Modifier.fillMaxWidth().weight(1f),
+                                    contentPadding = PaddingValues(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                                ) {
+                                    items(state.assignments) { assignment ->
+                                        AssignmentCard(assignment = assignment)
+                                    }
+                                }
+                            }
+                        } else {
+                            Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                                Text("Select a course to view assignments.")
+                            }
+                        }
                     }
                 }
             }
-            
-            if (state.isUploading) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(paddingValues),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
-                        modifier = Modifier.fillMaxSize()
-                    ) {}
-                    CircularProgressIndicator()
-                }
-            }
-        }
-        
-        if (showAddDialog) {
-            AddAssignmentDialog(
-                availableSubjects = state.availableSubjects,
-                onTargetClassSelected = onTargetClassSelected,
-                onDismiss = { showAddDialog = false },
-                onAdd = { subject, title, desc, due, prio, uri ->
-                    onUploadAssignment(subject, title, desc, due, prio, uri, "")
-                    showAddDialog = false
-                }
-            )
         }
     }
 }
 
-@androidx.compose.ui.tooling.preview.Preview(showBackground = true)
 @Composable
-fun AssignmentsScreenPreview() {
-    MaterialTheme {
-        val sampleAssignments = listOf(
-            Assignment("1", "Data Structures", "Linked Lists", "Implement linked list operations", System.currentTimeMillis() + 86400000, 2, "Dr. Smith", "url", "batch1"),
-            Assignment("2", "Algorithms", "Sorting", "Analysis of sorting algos", System.currentTimeMillis() + 172800000, 1, "Prof. Johnson", "", "batch1")
-        )
-        AssignmentsContent(
-            state = AssignmentsState(assignments = sampleAssignments, isLoading = false, canUpload = true),
-            onUploadAssignment = { _, _, _, _, _, _, _ -> },
-            onDeleteAssignment = { _, _ -> },
-            onTargetClassSelected = { _, _ -> }
-        )
-    }
-}
-
-@Composable
-fun AssignmentCard(
-    assignment: Assignment,
-    canDelete: Boolean,
-    onDelete: () -> Unit
-) {
+fun AssignmentCard(assignment: GoogleClassroomAssignment) {
     val context = LocalContext.current
-    val sdf = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault())
-    val dueDateStr = sdf.format(Date(assignment.dueDate))
-
-    val priorityColor = when (assignment.priority) {
-        2 -> MaterialTheme.colorScheme.error
-        1 -> MaterialTheme.colorScheme.primary
-        else -> MaterialTheme.colorScheme.secondary
-    }
-
     Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable {
-                if (assignment.fileUrl.isNotEmpty()) {
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(assignment.fileUrl))
-                    context.startActivity(intent)
-                }
-            },
+        modifier = Modifier.fillMaxWidth(),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = assignment.subjectName,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                if (canDelete) {
-                    IconButton(onClick = onDelete, modifier = Modifier.size(24.dp)) {
-                        Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error)
-                    }
-                }
-            }
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = assignment.title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = assignment.description,
-                style = MaterialTheme.typography.bodyMedium,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(modifier = Modifier.height(8.dp))
+        Column(
+            modifier = Modifier.padding(16.dp)
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Default.PictureAsPdf,
-                    contentDescription = "PDF",
-                    tint = if (assignment.fileUrl.isNotEmpty()) MaterialTheme.colorScheme.primary else Color.Gray,
-                    modifier = Modifier.size(20.dp)
-                )
+                Icon(Icons.Default.Assignment, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(modifier = Modifier.width(8.dp))
-                Column {
-                    Text(
-                        text = "Due: $dueDateStr",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = priorityColor,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = "By ${assignment.uploadedBy}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                Text(
+                    text = assignment.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            
+            Spacer(modifier = Modifier.height(8.dp))
+            
+            if (assignment.description != null) {
+                Text(
+                    text = assignment.description,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 3,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+            
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                val dueText = assignment.dueDate?.let { "Due: $it" } ?: "No due date"
+                Text(
+                    text = dueText,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.secondary
+                )
+                
+                TextButton(onClick = {
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(assignment.alternateLink))
+                    context.startActivity(intent)
+                }) {
+                    Text("View in Classroom")
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Icon(Icons.Default.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
                 }
             }
         }
     }
-}
-
-
-@Composable
-fun AddAssignmentDialog(
-    availableSubjects: List<com.example.nexora.features.academics.domain.model.Subject>,
-    onTargetClassSelected: (String, Int) -> Unit,
-    onDismiss: () -> Unit,
-    onAdd: (String, String, String, Long, Int, Uri?) -> Unit
-) {
-    var subject by remember { mutableStateOf("") }
-    var title by remember { mutableStateOf("") }
-    var desc by remember { mutableStateOf("") }
-    var selectedBranch by remember { mutableStateOf("") }
-    var selectedSemester by remember { mutableStateOf<Int?>(null) }
-    var selectedUri by remember { mutableStateOf<Uri?>(null) }
-    
-    val launcher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
-    ) { uri: Uri? ->
-        selectedUri = uri
-    }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Upload Assignment") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Target Class", style = MaterialTheme.typography.labelMedium)
-                TargetClassSelector(
-                    selectedBranch = selectedBranch,
-                    selectedSemester = selectedSemester,
-                    onBranchChange = { branch ->
-                        selectedBranch = branch
-                        if (selectedSemester != null) {
-                            onTargetClassSelected(branch, selectedSemester!!)
-                        }
-                    },
-                    onSemesterChange = { semester ->
-                        selectedSemester = semester
-                        if (semester != null && selectedBranch.isNotEmpty()) {
-                            onTargetClassSelected(selectedBranch, semester)
-                        }
-                    }
-                )
-                
-                Spacer(modifier = Modifier.height(4.dp))
-                SubjectSelector(
-                    subjects = availableSubjects,
-                    selectedSubject = subject,
-                    onSubjectChange = { subject = it },
-                    enabled = selectedBranch.isNotBlank() && selectedSemester != null
-                )
-                
-                OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Title") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = desc, onValueChange = { desc = it }, label = { Text("Description") }, modifier = Modifier.fillMaxWidth())
-                
-                Button(onClick = { launcher.launch("application/pdf") }, modifier = Modifier.fillMaxWidth()) {
-                    Text(if (selectedUri != null) "PDF Selected" else "Select PDF")
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { 
-                // Defaulting to +7 days for demo if DatePicker is absent
-                val due = System.currentTimeMillis() + (7L * 24 * 60 * 60 * 1000)
-                if (subject.isNotBlank()) {
-                    onAdd(subject, title, desc, due, 1, selectedUri) 
-                }
-            }) {
-                Text("Upload")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
-        }
-    )
 }

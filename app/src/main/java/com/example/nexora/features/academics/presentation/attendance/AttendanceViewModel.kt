@@ -6,7 +6,10 @@ import com.example.nexora.core.security.PermissionManager
 import com.example.nexora.data.repository.AuthRepository
 import com.example.nexora.data.repository.UserRepository
 import com.example.nexora.features.academics.domain.model.AttendanceRecord
+import com.example.nexora.features.academics.domain.model.PersonalActivity
+import com.example.nexora.features.academics.domain.model.PersonalAttendanceRecord
 import com.example.nexora.features.academics.domain.repository.AcademicsRepository
+import com.example.nexora.features.academics.domain.repository.PersonalAttendanceRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,12 +29,16 @@ data class AttendanceState(
     val targetBranch: String = "",
     val targetSemester: Int = 1,
     val availableSubjects: List<com.example.nexora.features.academics.domain.model.Subject> = emptyList(),
-    val selectedSubject: String = ""
+    val selectedSubject: String = "",
+    val personalActivities: List<PersonalActivity> = emptyList(),
+    val personalRecords: List<PersonalAttendanceRecord> = emptyList(),
+    val selectedPersonalActivityId: String = ""
 )
 
 @HiltViewModel
 class AttendanceViewModel @Inject constructor(
     private val academicsRepository: AcademicsRepository,
+    private val personalAttendanceRepository: PersonalAttendanceRepository,
     private val authRepository: AuthRepository,
     private val userRepository: UserRepository,
     private val permissionManager: PermissionManager
@@ -76,6 +83,24 @@ class AttendanceViewModel @Inject constructor(
                 _state.value = _state.value.copy(error = e.message, isLoading = false)
             }
         }
+        
+        viewModelScope.launch {
+            val uid = authRepository.getCurrentUser()?.uid ?: return@launch
+            var hasInitializedDefaults = false
+            personalAttendanceRepository.observeActivities(uid).collect { activities ->
+                if (activities.isEmpty() && !hasInitializedDefaults) {
+                    hasInitializedDefaults = true
+                    addPersonalActivity("Sports")
+                    addPersonalActivity("Yoga")
+                } else {
+                    hasInitializedDefaults = true
+                    _state.value = _state.value.copy(personalActivities = activities)
+                    if (_state.value.selectedPersonalActivityId.isEmpty() && activities.isNotEmpty()) {
+                        selectPersonalActivity(activities.first().id)
+                    }
+                }
+            }
+        }
     }
 
     private var subjectsJob: kotlinx.coroutines.Job? = null
@@ -109,6 +134,55 @@ class AttendanceViewModel @Inject constructor(
                     _state.value = _state.value.copy(masterRecords = result.getOrNull() ?: emptyList())
                 }
             }
+        }
+    }
+    
+    private var personalRecordsJob: kotlinx.coroutines.Job? = null
+
+    fun selectPersonalActivity(activityId: String) {
+        _state.value = _state.value.copy(selectedPersonalActivityId = activityId, personalRecords = emptyList())
+        personalRecordsJob?.cancel()
+        if (activityId.isNotBlank()) {
+            personalRecordsJob = viewModelScope.launch {
+                val uid = authRepository.getCurrentUser()?.uid ?: return@launch
+                personalAttendanceRepository.observeAttendanceRecords(uid, activityId).collect { records ->
+                    _state.value = _state.value.copy(personalRecords = records)
+                }
+            }
+        }
+    }
+
+    fun addPersonalActivity(activityName: String) {
+        viewModelScope.launch {
+            val uid = authRepository.getCurrentUser()?.uid ?: return@launch
+            val activity = PersonalActivity(id = UUID.randomUUID().toString(), activityName = activityName)
+            personalAttendanceRepository.addActivity(uid, activity)
+            selectPersonalActivity(activity.id)
+        }
+    }
+
+    fun deletePersonalActivity(activityId: String) {
+        viewModelScope.launch {
+            val uid = authRepository.getCurrentUser()?.uid ?: return@launch
+            personalAttendanceRepository.deleteActivity(uid, activityId)
+            if (_state.value.selectedPersonalActivityId == activityId) {
+                selectPersonalActivity("")
+            }
+        }
+    }
+
+    fun addPersonalAttendanceRecord(activityId: String, date: Long, isPresent: Boolean, remarks: String) {
+        viewModelScope.launch {
+            val uid = authRepository.getCurrentUser()?.uid ?: return@launch
+            val record = PersonalAttendanceRecord(id = UUID.randomUUID().toString(), activityId = activityId, date = date, isPresent = isPresent, remarks = remarks)
+            personalAttendanceRepository.addAttendanceRecord(uid, record)
+        }
+    }
+
+    fun deletePersonalAttendanceRecord(activityId: String, recordId: String) {
+        viewModelScope.launch {
+            val uid = authRepository.getCurrentUser()?.uid ?: return@launch
+            personalAttendanceRepository.deleteAttendanceRecord(uid, activityId, recordId)
         }
     }
 }

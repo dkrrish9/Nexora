@@ -20,13 +20,18 @@ import com.example.nexora.features.academics.data.local.AcademicsDao
         AssignmentEntity::class,
         SubjectEntity::class,
         ExamScheduleEntity::class,
-        GradeEntity::class
+        GradeEntity::class,
+        com.example.nexora.features.document.data.local.DocumentEntity::class,
+        com.example.nexora.features.academics.data.local.entities.PersonalActivityEntity::class,
+        com.example.nexora.features.academics.data.local.entities.PersonalAttendanceRecordEntity::class
     ],
-    version = 2,
+    version = 4,
     exportSchema = false
 )
 @TypeConverters(StringListConverter::class)
 abstract class NexoraDatabase : RoomDatabase() {
     abstract fun userDao(): UserDao
     abstract fun academicsDao(): AcademicsDao
+    abstract fun documentDao(): com.example.nexora.features.document.data.local.DocumentDao
+    abstract fun personalAttendanceDao(): com.example.nexora.features.academics.data.local.PersonalAttendanceDao
 }

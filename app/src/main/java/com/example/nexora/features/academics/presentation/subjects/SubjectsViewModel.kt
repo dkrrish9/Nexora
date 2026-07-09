@@ -6,11 +6,16 @@ import com.example.nexora.data.repository.AuthRepository
 import com.example.nexora.data.repository.UserRepository
 import com.example.nexora.features.academics.domain.model.Subject
 import com.example.nexora.features.academics.domain.repository.AcademicsRepository
+import com.example.nexora.features.document.domain.model.Document
+import com.example.nexora.features.document.domain.model.DocumentType
+import com.example.nexora.features.document.domain.model.DocumentVisibility
+import com.example.nexora.features.document.domain.repository.DocumentRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.util.UUID
 import javax.inject.Inject
 
 data class SubjectsState(
@@ -19,12 +24,14 @@ data class SubjectsState(
     val error: String? = null,
     val userRole: String = "student",
     val selectedBranch: String = "",
-    val selectedSemester: Int = 1
+    val selectedSemester: Int = 1,
+    val syllabusPdfs: Map<String, Document> = emptyMap()
 )
 
 @HiltViewModel
 class SubjectsViewModel @Inject constructor(
     private val academicsRepository: AcademicsRepository,
+    private val documentRepository: DocumentRepository,
     private val authRepository: AuthRepository,
     private val userRepository: UserRepository
 ) : ViewModel() {
@@ -36,14 +43,31 @@ class SubjectsViewModel @Inject constructor(
         loadSubjects()
     }
 
+    private var subjectsJob: kotlinx.coroutines.Job? = null
+    private var docsJob: kotlinx.coroutines.Job? = null
+
     fun setTargetClass(branch: String, semester: Int) {
-        viewModelScope.launch {
-            _state.value = _state.value.copy(selectedBranch = branch, selectedSemester = semester, isLoading = true)
+        _state.value = _state.value.copy(selectedBranch = branch, selectedSemester = semester, isLoading = true, syllabusPdfs = emptyMap())
+        observeData(branch, semester)
+    }
+    
+    private fun observeData(branch: String, semester: Int) {
+        subjectsJob?.cancel()
+        docsJob?.cancel()
+        
+        subjectsJob = viewModelScope.launch {
             academicsRepository.observeSubjects(branch, semester).collect { list ->
                 _state.value = _state.value.copy(
                     subjects = list,
                     isLoading = false
                 )
+            }
+        }
+        
+        docsJob = viewModelScope.launch {
+            documentRepository.observeDocuments(DocumentType.SYLLABUS, branch, semester).collect { docs ->
+                val map = docs.associateBy { it.subjectId }
+                _state.value = _state.value.copy(syllabusPdfs = map)
             }
         }
     }
@@ -71,12 +95,7 @@ class SubjectsViewModel @Inject constructor(
                     selectedSemester = user.semester
                 )
 
-                academicsRepository.observeSubjects(user.branch, user.semester).collect { list ->
-                    _state.value = _state.value.copy(
-                        subjects = list,
-                        isLoading = false
-                    )
-                }
+                observeData(user.branch, user.semester)
             } catch (e: Exception) {
                 _state.value = _state.value.copy(error = e.message, isLoading = false)
             }
@@ -86,6 +105,43 @@ class SubjectsViewModel @Inject constructor(
     fun addSubject(subject: Subject) {
         viewModelScope.launch {
             academicsRepository.addSubject(subject)
+        }
+    }
+    
+    fun uploadSyllabusPdf(subjectId: String, title: String, url: String) {
+        val role = _state.value.userRole
+        if (role != "faculty" && role != "developer") return
+        
+        val targetBranch = _state.value.selectedBranch.ifEmpty { return }
+        val targetSemester = _state.value.selectedSemester
+        
+        viewModelScope.launch {
+            val firebaseUser = authRepository.getCurrentUser() ?: return@launch
+            val userProfile = userRepository.getUser(firebaseUser.uid)
+            
+            val doc = Document(
+                id = UUID.randomUUID().toString(),
+                title = title,
+                documentType = DocumentType.SYLLABUS,
+                visibility = DocumentVisibility.SUBJECT_ONLY,
+                externalUrl = url,
+                branch = targetBranch,
+                semester = targetSemester,
+                subjectId = subjectId,
+                uploadedByUid = firebaseUser.uid,
+                uploadedByName = userProfile?.name ?: "Unknown",
+                uploadedAt = System.currentTimeMillis(),
+                updatedAt = System.currentTimeMillis()
+            )
+            documentRepository.saveDocument(doc)
+        }
+    }
+    
+    fun deleteSyllabusPdf(documentId: String) {
+        val role = _state.value.userRole
+        if (role != "faculty" && role != "developer") return
+        viewModelScope.launch {
+            documentRepository.deleteDocument(documentId)
         }
     }
 }

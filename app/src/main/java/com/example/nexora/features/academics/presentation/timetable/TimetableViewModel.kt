@@ -7,6 +7,10 @@ import com.example.nexora.data.repository.AuthRepository
 import com.example.nexora.data.repository.UserRepository
 import com.example.nexora.features.academics.domain.model.TimetableEntry
 import com.example.nexora.features.academics.domain.repository.AcademicsRepository
+import com.example.nexora.features.document.domain.model.Document
+import com.example.nexora.features.document.domain.model.DocumentType
+import com.example.nexora.features.document.domain.model.DocumentVisibility
+import com.example.nexora.features.document.domain.repository.DocumentRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,12 +29,14 @@ data class TimetableState(
     val targetBranch: String = "",
     val targetSemester: Int = 1,
     val availableSubjects: List<com.example.nexora.features.academics.domain.model.Subject> = emptyList(),
-    val userRole: String = "student"
+    val userRole: String = "student",
+    val timetablePdf: Document? = null
 )
 
 @HiltViewModel
 class TimetableViewModel @Inject constructor(
     private val academicsRepository: AcademicsRepository,
+    private val documentRepository: DocumentRepository,
     private val authRepository: AuthRepository,
     private val userRepository: UserRepository,
     private val permissionManager: PermissionManager
@@ -71,7 +77,6 @@ class TimetableViewModel @Inject constructor(
                 if (role == "faculty" || role == "developer") {
                     _state.value = _state.value.copy(isLoading = false)
                 } else {
-                    // For student and cr, directly observe their own class timetable
                     observeTimetable(user.branch, user.semester)
                 }
             } catch (e: Exception) {
@@ -81,16 +86,29 @@ class TimetableViewModel @Inject constructor(
     }
     
     private var timetableJob: kotlinx.coroutines.Job? = null
+    private var documentJob: kotlinx.coroutines.Job? = null
     
     private fun observeTimetable(branch: String, semester: Int) {
         timetableJob?.cancel()
-        _state.value = _state.value.copy(isLoading = true)
+        documentJob?.cancel()
+        _state.value = _state.value.copy(isLoading = true, timetablePdf = null)
+        
         timetableJob = viewModelScope.launch {
             academicsRepository.observeTimetable(branch, semester, isGlobal = false).collect { entries ->
                 _state.value = _state.value.copy(
                     entries = entries,
                     isLoading = false
                 )
+            }
+        }
+        
+        documentJob = viewModelScope.launch {
+            documentRepository.observeDocuments(
+                type = DocumentType.TIMETABLE,
+                branch = branch,
+                semester = semester
+            ).collect { docs ->
+                _state.value = _state.value.copy(timetablePdf = docs.firstOrNull())
             }
         }
     }
@@ -145,6 +163,40 @@ class TimetableViewModel @Inject constructor(
         if (!_state.value.canEdit) return
         viewModelScope.launch {
             academicsRepository.deleteTimetableEntry(entryId)
+        }
+    }
+    
+    fun uploadTimetablePdf(title: String, url: String) {
+        if (!_state.value.canEdit) return
+        
+        val targetBranch = _state.value.targetBranch.ifEmpty { _state.value.branch ?: return }
+        val targetSemester = if (_state.value.targetBranch.isNotEmpty()) _state.value.targetSemester else (_state.value.semester ?: return)
+        
+        viewModelScope.launch {
+            val firebaseUser = authRepository.getCurrentUser() ?: return@launch
+            val userProfile = userRepository.getUser(firebaseUser.uid)
+            
+            val doc = Document(
+                id = UUID.randomUUID().toString(),
+                title = title,
+                documentType = DocumentType.TIMETABLE,
+                visibility = DocumentVisibility.SEMESTER_ONLY,
+                externalUrl = url,
+                branch = targetBranch,
+                semester = targetSemester,
+                uploadedByUid = firebaseUser.uid,
+                uploadedByName = userProfile?.name ?: "Unknown",
+                uploadedAt = System.currentTimeMillis(),
+                updatedAt = System.currentTimeMillis()
+            )
+            documentRepository.saveDocument(doc)
+        }
+    }
+    
+    fun deleteTimetablePdf(documentId: String) {
+        if (!_state.value.canEdit) return
+        viewModelScope.launch {
+            documentRepository.deleteDocument(documentId)
         }
     }
 }

@@ -31,4 +31,12 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideAcademicsDao(database: NexoraDatabase) = database.academicsDao()
+
+    @Provides
+    @Singleton
+    fun provideDocumentDao(database: NexoraDatabase) = database.documentDao()
+
+    @Provides
+    @Singleton
+    fun providePersonalAttendanceDao(database: NexoraDatabase) = database.personalAttendanceDao()
 }

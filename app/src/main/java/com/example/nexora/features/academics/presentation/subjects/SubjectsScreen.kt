@@ -18,6 +18,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.nexora.features.academics.domain.model.Subject
 import com.example.nexora.features.academics.presentation.components.TargetClassSelector
+import com.example.nexora.features.document.domain.model.Document
+import com.example.nexora.features.document.presentation.components.DocumentCard
+import com.example.nexora.features.document.presentation.components.LinkSubmissionDialog
 
 @Composable
 fun SubjectsScreen(
@@ -28,7 +31,9 @@ fun SubjectsScreen(
     SubjectsContent(
         state = state,
         onAddSubject = { viewModel.addSubject(it) },
-        onClassChange = { branch, semester -> viewModel.setTargetClass(branch, semester) }
+        onClassChange = { branch, semester -> viewModel.setTargetClass(branch, semester) },
+        onUploadSyllabus = { id, title, url -> viewModel.uploadSyllabusPdf(id, title, url) },
+        onDeleteSyllabus = { docId -> viewModel.deleteSyllabusPdf(docId) }
     )
 }
 
@@ -37,9 +42,12 @@ fun SubjectsScreen(
 fun SubjectsContent(
     state: SubjectsState,
     onAddSubject: (Subject) -> Unit = {},
-    onClassChange: (String, Int) -> Unit = { _, _ -> }
+    onClassChange: (String, Int) -> Unit = { _, _ -> },
+    onUploadSyllabus: (String, String, String) -> Unit = { _, _, _ -> },
+    onDeleteSyllabus: (String) -> Unit = {}
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
+    var showUploadPdfDialog by remember { mutableStateOf<String?>(null) } // SubjectId
     val canManage = state.userRole in listOf("cr", "developer", "faculty")
 
     Scaffold(
@@ -104,7 +112,14 @@ fun SubjectsContent(
                             verticalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
                             items(state.subjects) { subject ->
-                                SubjectCard(subject = subject)
+                                val doc = state.syllabusPdfs[subject.id]
+                                SubjectCard(
+                                    subject = subject,
+                                    syllabusDocument = doc,
+                                    canManageSyllabus = state.userRole in listOf("developer", "faculty"),
+                                    onUploadClick = { showUploadPdfDialog = subject.id },
+                                    onDeleteSyllabus = { docId -> onDeleteSyllabus(docId) }
+                                )
                             }
                         }
                     }
@@ -117,6 +132,17 @@ fun SubjectsContent(
                 onAdd = {
                     onAddSubject(it)
                     showAddDialog = false
+                }
+            )
+        }
+        
+        if (showUploadPdfDialog != null) {
+            LinkSubmissionDialog(
+                title = "Upload Syllabus PDF Link",
+                onDismiss = { showUploadPdfDialog = null },
+                onSubmit = { title, url ->
+                    onUploadSyllabus(showUploadPdfDialog!!, title, url)
+                    showUploadPdfDialog = null
                 }
             )
         }
@@ -137,7 +163,13 @@ fun SubjectsScreenPreview() {
 }
 
 @Composable
-fun SubjectCard(subject: Subject) {
+fun SubjectCard(
+    subject: Subject,
+    syllabusDocument: Document? = null,
+    canManageSyllabus: Boolean = false,
+    onUploadClick: () -> Unit = {},
+    onDeleteSyllabus: (String) -> Unit = {}
+) {
     val context = LocalContext.current
     
     Card(
@@ -173,18 +205,23 @@ fun SubjectCard(subject: Subject) {
                 )
             }
             
-            if (subject.syllabusUrl.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(12.dp))
-                Button(
-                    onClick = {
-                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(subject.syllabusUrl))
-                        context.startActivity(intent)
-                    },
+            Spacer(modifier = Modifier.height(12.dp))
+            
+            if (syllabusDocument != null) {
+                Text("Syllabus", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(bottom = 4.dp))
+                DocumentCard(
+                    document = syllabusDocument,
+                    canEdit = canManageSyllabus,
+                    onDelete = onDeleteSyllabus
+                )
+            } else if (canManageSyllabus) {
+                OutlinedButton(
+                    onClick = onUploadClick,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Icon(Icons.Default.MenuBook, contentDescription = "Syllabus")
+                    Icon(Icons.Default.Add, contentDescription = "Upload Syllabus")
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("View Syllabus")
+                    Text("Upload Syllabus Link")
                 }
             }
         }

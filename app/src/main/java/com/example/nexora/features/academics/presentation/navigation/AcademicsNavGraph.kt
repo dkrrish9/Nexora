@@ -8,7 +8,7 @@ import com.example.nexora.features.academics.presentation.assignments.Assignment
 import com.example.nexora.features.academics.presentation.attendance.AttendanceScreen
 import com.example.nexora.features.academics.presentation.attendance.MarkAttendanceScreen
 import com.example.nexora.features.academics.presentation.cgpa.CgpaScreen
-import com.example.nexora.features.academics.presentation.exams.ExamsScreen
+import com.example.nexora.features.academics.presentation.examschedule.ExamScheduleScreen
 import com.example.nexora.features.academics.presentation.subjects.SubjectsScreen
 import com.example.nexora.features.academics.presentation.timetable.TimetableScreen
 
@@ -53,7 +53,7 @@ fun NavGraphBuilder.academicsNavGraph(navController: NavController) {
             CgpaScreen(onNavigateBack = { navController.popBackStack() })
         }
         composable(AcademicsDestinations.EXAMS) {
-            ExamsScreen(onNavigateBack = { navController.popBackStack() })
+            ExamScheduleScreen(onNavigateBack = { navController.popBackStack() })
         }
     }
 }

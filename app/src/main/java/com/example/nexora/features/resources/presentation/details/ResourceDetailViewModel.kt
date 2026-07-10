@@ -101,7 +101,7 @@ class ResourceDetailViewModel @Inject constructor(
     fun deleteDownloadedFile() {
         val resource = _uiState.value.resource ?: return
         viewModelScope.launch {
-            downloadRepository.cancelDownload(resource.resourceId)
+            downloadRepository.deleteDownloadedFile(resource.resourceId)
             loadResource()
         }
     }

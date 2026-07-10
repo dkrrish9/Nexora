@@ -121,31 +121,38 @@ class CloudinaryUploadService @Inject constructor(
             val md = java.security.MessageDigest.getInstance("SHA-1")
             val signature = md.digest(dataToSign.toByteArray()).joinToString("") { "%02x".format(it) }
             
-            val resourceType = "auto" // Auto might not work for destroy? Actually Cloudinary requires knowing the resource type for destroy.
-            // But wait! If we upload as 'auto', Cloudinary assigns it to image, video, or raw.
-            // For deletion, if we use the wrong type, it fails.
-            // So for deletion, we should try image first, and if it fails, try raw.
-            // Wait, we can't easily chain it here without knowing.
-            // But wait, the user's current delete logic uses `isImage`. We can keep `isImage` parameter for deleteFile, but we need to check if it's a PDF.
-            val resourceTypeForDelete = if (isImage) "image" else "raw"
+            // Try image first, if it fails, try raw, then try video.
+            val types = listOf("image", "raw", "video")
+            var success = false
             
-            val requestBody = MultipartBody.Builder()
-                .setType(MultipartBody.FORM)
-                .addFormDataPart("public_id", publicId)
-                .addFormDataPart("api_key", apiKey)
-                .addFormDataPart("timestamp", timestamp)
-                .addFormDataPart("signature", signature)
-                .build()
+            for (type in types) {
+                val requestBody = MultipartBody.Builder()
+                    .setType(MultipartBody.FORM)
+                    .addFormDataPart("public_id", publicId)
+                    .addFormDataPart("api_key", apiKey)
+                    .addFormDataPart("timestamp", timestamp)
+                    .addFormDataPart("signature", signature)
+                    .build()
+                    
+                val request = Request.Builder()
+                    .url("https://api.cloudinary.com/v1_1/$cloudName/$type/destroy")
+                    .post(requestBody)
+                    .build()
+                    
+                val response = client.newCall(request).execute()
                 
-            val request = Request.Builder()
-                .url("https://api.cloudinary.com/v1_1/$cloudName/$resourceTypeForDelete/destroy")
-                .post(requestBody)
-                .build()
-                
-            val response = client.newCall(request).execute()
+                if (response.isSuccessful) {
+                    val responseBody = response.body?.string() ?: ""
+                    val json = org.json.JSONObject(responseBody)
+                    if (json.optString("result") == "ok") {
+                        success = true
+                        break
+                    }
+                }
+            }
             
-            if (!response.isSuccessful) {
-                throw Exception("Failed to delete from Cloudinary: ${response.message}")
+            if (!success) {
+                throw Exception("Failed to delete from Cloudinary")
             }
             
             Result.success(Unit)

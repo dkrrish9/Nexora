@@ -72,13 +72,39 @@ class DownloadRepositoryImpl @Inject constructor(
     }
 
     override suspend fun cancelDownload(resourceId: String): Result<Unit> {
-        return Result.success(Unit)
+        return deleteDownloadedFile(resourceId)
     }
 
     override suspend fun deleteDownloadedFile(resourceId: String): Result<Unit> {
         val down = dao.getDownload(resourceId)
         if (down != null) {
-            down.localFilePath?.let { File(it).delete() }
+            down.localFilePath?.let { localPath ->
+                try {
+                    val query = DownloadManager.Query()
+                    val cursor = downloadManager.query(query)
+                    if (cursor != null) {
+                        while (cursor.moveToNext()) {
+                            val idIndex = cursor.getColumnIndex(DownloadManager.COLUMN_ID)
+                            val localUriIndex = cursor.getColumnIndex(DownloadManager.COLUMN_LOCAL_URI)
+                            if (idIndex != -1 && localUriIndex != -1) {
+                                val id = cursor.getLong(idIndex)
+                                val localUri = cursor.getString(localUriIndex)
+                                if (localUri != null && localUri.contains(File(localPath).name)) {
+                                    downloadManager.remove(id)
+                                }
+                            }
+                        }
+                        cursor.close()
+                    }
+                } catch (e: Exception) {
+                    // Ignore
+                }
+                
+                val file = File(localPath)
+                if (file.exists()) {
+                    file.delete()
+                }
+            }
             dao.deleteDownload(resourceId)
         }
         return Result.success(Unit)

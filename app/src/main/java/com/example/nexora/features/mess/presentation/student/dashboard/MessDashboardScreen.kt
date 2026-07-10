@@ -12,6 +12,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.nexora.features.mess.domain.model.MealType
 import com.example.nexora.features.mess.presentation.components.AnnouncementBanner
@@ -36,7 +38,17 @@ fun MessDashboardScreen(
                 title = { Text("Mess Menu", fontWeight = FontWeight.Bold) },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background
-                )
+                ),
+                actions = {
+                    if (uiState.isCommitteeMember) {
+                        IconButton(onClick = onNavigateToCommittee) {
+                            Icon(
+                                imageVector = androidx.compose.material.icons.Icons.Default.Edit,
+                                contentDescription = "Manage Menu"
+                            )
+                        }
+                    }
+                }
             )
         }
     ) { paddingValues ->

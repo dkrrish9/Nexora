@@ -20,13 +20,17 @@ data class MessDashboardUiState(
     val isLoading: Boolean = true,
     val todayMeals: List<Meal> = emptyList(),
     val announcements: List<Announcement> = emptyList(),
-    val error: String? = null
+    val error: String? = null,
+    val isCommitteeMember: Boolean = false
 )
 
 @HiltViewModel
 class MessDashboardViewModel @Inject constructor(
     private val observeTodayMenuUseCase: ObserveTodayMenuUseCase,
-    private val observeAnnouncementsUseCase: ObserveAnnouncementsUseCase
+    private val observeAnnouncementsUseCase: ObserveAnnouncementsUseCase,
+    private val userRepository: com.example.nexora.data.repository.UserRepository,
+    private val authRepository: com.example.nexora.data.repository.AuthRepository,
+    private val permissionManager: com.example.nexora.core.security.PermissionManager
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(MessDashboardUiState())
@@ -61,6 +65,15 @@ class MessDashboardViewModel @Inject constructor(
             launch {
                 observeAnnouncementsUseCase().collect { items ->
                     _uiState.update { it.copy(announcements = items) }
+                }
+            }
+            
+            // Check roles
+            launch {
+                val uid = authRepository.getCurrentUser()?.uid
+                if (uid != null) {
+                    val user = userRepository.getUser(uid)
+                    _uiState.update { it.copy(isCommitteeMember = permissionManager.isMessCommittee(user)) }
                 }
             }
         }

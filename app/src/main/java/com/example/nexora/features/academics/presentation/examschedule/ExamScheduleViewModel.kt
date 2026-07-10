@@ -1,5 +1,7 @@
 package com.example.nexora.features.academics.presentation.examschedule
 
+import android.net.Uri
+import com.example.nexora.features.resources.data.remote.CloudinaryUploadService
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.nexora.data.repository.AuthRepository
@@ -22,14 +24,16 @@ data class ExamScheduleState(
     val error: String? = null,
     val userRole: String = "student",
     val selectedBranch: String = "",
-    val selectedSemester: Int = 1
+    val selectedSemester: Int = 1,
+    val isUploading: Boolean = false
 )
 
 @HiltViewModel
 class ExamScheduleViewModel @Inject constructor(
     private val documentRepository: DocumentRepository,
     private val authRepository: AuthRepository,
-    private val userRepository: UserRepository
+    private val userRepository: UserRepository,
+    private val cloudinaryUploadService: CloudinaryUploadService
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ExamScheduleState())
@@ -85,39 +89,82 @@ class ExamScheduleViewModel @Inject constructor(
         }
     }
     
-    fun uploadExamSchedulePdf(title: String, url: String) {
+    fun uploadExamSchedulePdf(title: String, uri: Uri, onComplete: (Boolean) -> Unit) {
         val role = _state.value.userRole
-        if (role != "cr" && role != "developer") return
+        if (role != "cr" && role != "developer") {
+            onComplete(false)
+            return
+        }
         
-        val targetBranch = _state.value.selectedBranch.ifEmpty { return }
+        val targetBranch = _state.value.selectedBranch.ifEmpty { 
+            onComplete(false)
+            return 
+        }
         val targetSemester = _state.value.selectedSemester
         
         viewModelScope.launch {
-            val firebaseUser = authRepository.getCurrentUser() ?: return@launch
-            val userProfile = userRepository.getUser(firebaseUser.uid)
-            
-            val doc = Document(
-                id = UUID.randomUUID().toString(),
-                title = title,
-                documentType = DocumentType.EXAM_SCHEDULE,
-                visibility = DocumentVisibility.SEMESTER_ONLY,
-                externalUrl = url,
-                branch = targetBranch,
-                semester = targetSemester,
-                uploadedByUid = firebaseUser.uid,
-                uploadedByName = userProfile?.name ?: "Unknown",
-                uploadedAt = System.currentTimeMillis(),
-                updatedAt = System.currentTimeMillis()
-            )
-            documentRepository.saveDocument(doc)
+            _state.value = _state.value.copy(isUploading = true, error = null)
+            try {
+                val firebaseUser = authRepository.getCurrentUser() ?: throw Exception("Not logged in")
+                val userProfile = userRepository.getUser(firebaseUser.uid)
+                
+                val uploadResult = cloudinaryUploadService.uploadFile(uri).getOrNull()
+                
+                if (uploadResult != null && uploadResult.secureUrl.isNotEmpty()) {
+                    val visibilityToSave = if (role == "cr") DocumentVisibility.PUBLIC else DocumentVisibility.SEMESTER_ONLY
+                    val branchToSave = if (role == "cr") "" else targetBranch
+                    val semesterToSave = if (role == "cr") 0 else targetSemester
+                    
+                    val doc = Document(
+                        id = UUID.randomUUID().toString(),
+                        title = title,
+                        documentType = DocumentType.EXAM_SCHEDULE,
+                        visibility = visibilityToSave,
+                        externalUrl = uploadResult.secureUrl,
+                        branch = branchToSave,
+                        semester = semesterToSave,
+                        uploadedByUid = firebaseUser.uid,
+                        uploadedByName = userProfile?.name ?: "Unknown",
+                        uploadedAt = System.currentTimeMillis(),
+                        updatedAt = System.currentTimeMillis()
+                    )
+                    documentRepository.saveDocument(doc)
+                    onComplete(true)
+                } else {
+                    _state.value = _state.value.copy(error = "Upload to Cloudinary failed")
+                    onComplete(false)
+                }
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(error = e.message ?: "Upload failed")
+                onComplete(false)
+            } finally {
+                _state.value = _state.value.copy(isUploading = false)
+            }
         }
     }
     
-    fun deleteExamSchedulePdf(documentId: String) {
+    fun deleteExamSchedulePdf(document: Document) {
         val role = _state.value.userRole
         if (role != "cr" && role != "developer") return
         viewModelScope.launch {
-            documentRepository.deleteDocument(documentId)
+            try {
+                // Delete from Cloudinary first
+                val url = document.externalUrl
+                if (url.contains("cloudinary.com")) {
+                    val publicId = url.substringAfterLast("/").substringBeforeLast(".")
+                    if (publicId.isNotEmpty()) {
+                        // isImage = false because PDFs are usually uploaded as 'image' internally in Cloudinary, wait... 
+                        // Actually, my test showed Cloudinary rejects 'auto' for simple PDFs, but real PDFs get format='pdf' and resource_type='image'
+                        // So I will pass true to try deleting it as an image.
+                        cloudinaryUploadService.deleteFile(publicId, true)
+                    }
+                }
+                
+                // Then delete from Firestore
+                documentRepository.deleteDocument(document.id)
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(error = "Failed to delete: ${e.message}")
+            }
         }
     }
 }

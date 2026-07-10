@@ -169,9 +169,26 @@ fun ResourceDetailScreen(
                         Row(modifier = Modifier.fillMaxWidth()) {
                             Button(
                                 onClick = {
-                                    val uri = resource.localFilePath?.toUri() ?: resource.cloudinaryUrl.toUri()
+                                    val localPath = resource.localFilePath
+                                    val uri = if (localPath != null) {
+                                        try {
+                                            androidx.core.content.FileProvider.getUriForFile(
+                                                context,
+                                                "${context.packageName}.fileprovider",
+                                                java.io.File(localPath)
+                                            )
+                                        } catch (e: Exception) {
+                                            localPath.toUri()
+                                        }
+                                    } else {
+                                        resource.cloudinaryUrl.toUri()
+                                    }
+                                    
+                                    val extension = android.webkit.MimeTypeMap.getFileExtensionFromUrl(resource.cloudinaryUrl) ?: ""
+                                    val mimeType = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension.lowercase()) ?: "*/*"
+                                    
                                     val intent = android.content.Intent(android.content.Intent.ACTION_VIEW)
-                                    intent.setDataAndType(uri, "*/*")
+                                    intent.setDataAndType(uri, mimeType)
                                     intent.flags = android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
                                     try {
                                         context.startActivity(intent)
@@ -220,8 +237,19 @@ fun ResourceDetailScreen(
                     
                     OutlinedButton(
                         onClick = {
-                            val encodedUrl = java.net.URLEncoder.encode(resource.cloudinaryUrl, "UTF-8")
-                            val finalUrl = "https://docs.google.com/gview?embedded=true&url=$encodedUrl"
+                            val url = resource.cloudinaryUrl
+                            val isMedia = url.endsWith(".png", true) || url.endsWith(".jpg", true) || url.endsWith(".jpeg", true) || url.endsWith(".mp4", true) || url.endsWith(".gif", true) || resource.resourceType.name == "IMAGE" || resource.resourceType.name == "VIDEO"
+                            val isOfficeDoc = url.endsWith(".xls", true) || url.endsWith(".xlsx", true) || url.endsWith(".ppt", true) || url.endsWith(".pptx", true)
+                            
+                            val finalUrl = if (isMedia) {
+                                url
+                            } else if (isOfficeDoc) {
+                                val encodedUrl = java.net.URLEncoder.encode(url, "UTF-8")
+                                "https://view.officeapps.live.com/op/view.aspx?src=$encodedUrl"
+                            } else {
+                                val encodedUrl = java.net.URLEncoder.encode(url, "UTF-8")
+                                "https://docs.google.com/gview?embedded=true&url=$encodedUrl"
+                            }
                             
                             val intent = CustomTabsIntent.Builder().build()
                             intent.launchUrl(context, finalUrl.toUri())

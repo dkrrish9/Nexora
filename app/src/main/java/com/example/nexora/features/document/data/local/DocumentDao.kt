@@ -18,7 +18,7 @@ interface DocumentDao {
     @Query("SELECT * FROM documents WHERE documentType = :type")
     fun getDocumentsByType(type: String): Flow<List<DocumentEntity>>
 
-    @Query("SELECT * FROM documents WHERE documentType = :type AND branch = :branch AND semester = :semester")
+    @Query("SELECT * FROM documents WHERE documentType = :type AND (visibility = 'PUBLIC' OR (branch = :branch AND semester = :semester))")
     fun getDocumentsByBranchAndSemester(type: String, branch: String, semester: Int): Flow<List<DocumentEntity>>
 
     @Query("SELECT * FROM documents WHERE documentType = :type AND subjectId = :subjectId")

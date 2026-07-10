@@ -20,6 +20,9 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+import androidx.browser.customtabs.CustomTabsIntent
+import androidx.core.net.toUri
+
 @Composable
 fun DocumentCard(
     document: Document,
@@ -34,10 +37,26 @@ fun DocumentCard(
             .fillMaxWidth()
             .clickable {
                 try {
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(document.externalUrl))
-                    context.startActivity(intent)
+                    val url = document.externalUrl
+                    val isMedia = url.endsWith(".png", true) || url.endsWith(".jpg", true) || url.endsWith(".jpeg", true) || url.endsWith(".mp4", true) || url.endsWith(".gif", true)
+                    val isOfficeDoc = url.endsWith(".xls", true) || url.endsWith(".xlsx", true) || url.endsWith(".ppt", true) || url.endsWith(".pptx", true)
+                    
+                    val finalUrl = if (isMedia) {
+                        url
+                    } else if (isOfficeDoc) {
+                        val encodedUrl = java.net.URLEncoder.encode(url, "UTF-8")
+                        "https://view.officeapps.live.com/op/view.aspx?src=$encodedUrl"
+                    } else {
+                        val encodedUrl = java.net.URLEncoder.encode(url, "UTF-8")
+                        "https://docs.google.com/gview?embedded=true&url=$encodedUrl"
+                    }
+                    
+                    val intent = CustomTabsIntent.Builder().build()
+                    intent.launchUrl(context, finalUrl.toUri())
                 } catch (e: Exception) {
-                    // Handle invalid URL
+                    // Fallback to standard browser intent
+                    val fallbackIntent = Intent(Intent.ACTION_VIEW, Uri.parse(document.externalUrl))
+                    context.startActivity(fallbackIntent)
                 }
             },
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),

@@ -77,9 +77,19 @@ class DocumentRepositoryImpl @Inject constructor(
 
     private fun syncDocuments(type: DocumentType, branch: String?, semester: Int?, subjectId: String?) {
         var query = documentsCollection.whereEqualTo("documentType", type.name)
-        if (branch != null) query = query.whereEqualTo("branch", branch)
-        if (semester != null) query = query.whereEqualTo("semester", semester)
-        if (subjectId != null) query = query.whereEqualTo("subjectId", subjectId)
+        if (branch != null && semester != null) {
+            query = query.where(
+                com.google.firebase.firestore.Filter.or(
+                    com.google.firebase.firestore.Filter.equalTo("visibility", DocumentVisibility.PUBLIC.name),
+                    com.google.firebase.firestore.Filter.and(
+                        com.google.firebase.firestore.Filter.equalTo("branch", branch),
+                        com.google.firebase.firestore.Filter.equalTo("semester", semester)
+                    )
+                )
+            )
+        } else if (subjectId != null) {
+            query = query.whereEqualTo("subjectId", subjectId)
+        }
 
         query.addSnapshotListener { snapshot, error ->
             if (error != null || snapshot == null) return@addSnapshotListener

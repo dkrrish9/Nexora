@@ -28,7 +28,11 @@ data class CloudinaryUploadResult(
 class CloudinaryUploadService @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
-    private val client = OkHttpClient()
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(120, java.util.concurrent.TimeUnit.SECONDS)
+        .writeTimeout(120, java.util.concurrent.TimeUnit.SECONDS)
+        .readTimeout(120, java.util.concurrent.TimeUnit.SECONDS)
+        .build()
     private val cloudName = "oioxvdbm"
     private val uploadPreset = "nexora"
     

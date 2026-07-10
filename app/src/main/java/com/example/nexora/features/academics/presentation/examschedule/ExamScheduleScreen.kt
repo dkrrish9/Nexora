@@ -24,8 +24,15 @@ fun ExamScheduleScreen(
     ExamScheduleContent(
         state = state,
         onClassChange = { branch, semester -> viewModel.setTargetClass(branch, semester) },
-        onUploadPdf = { title, url -> viewModel.uploadExamSchedulePdf(title, url) },
-        onDeletePdf = { docId -> viewModel.deleteExamSchedulePdf(docId) }
+        onUploadPdf = { title, uri -> viewModel.uploadExamSchedulePdf(title, uri) { success -> 
+            if (success) {
+                // optional success handling
+            }
+        }},
+        onDeletePdf = { docId -> 
+            val doc = state.examSchedules.find { it.id == docId }
+            if (doc != null) viewModel.deleteExamSchedulePdf(doc)
+        }
     )
 }
 
@@ -34,13 +41,24 @@ fun ExamScheduleScreen(
 fun ExamScheduleContent(
     state: ExamScheduleState,
     onClassChange: (String, Int) -> Unit = { _, _ -> },
-    onUploadPdf: (String, String) -> Unit = { _, _ -> },
+    onUploadPdf: (String, android.net.Uri) -> Unit = { _, _ -> },
     onDeletePdf: (String) -> Unit = {}
 ) {
     var showUploadPdfDialog by remember { mutableStateOf(false) }
-    val canManage = state.userRole in listOf("cr", "developer")
+    var selectedUri by remember { mutableStateOf<android.net.Uri?>(null) }
+    var documentTitle by remember { mutableStateOf("") }
     
+    val canManage = state.userRole in listOf("cr", "developer")
     val isFacultyOrDev = state.userRole in listOf("developer", "faculty")
+    
+    val filePickerLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        contract = androidx.activity.result.contract.ActivityResultContracts.GetContent()
+    ) { uri: android.net.Uri? ->
+        if (uri != null) {
+            selectedUri = uri
+            showUploadPdfDialog = true
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -54,8 +72,15 @@ fun ExamScheduleContent(
         },
         floatingActionButton = {
             if (canManage) {
-                FloatingActionButton(onClick = { showUploadPdfDialog = true }) {
-                    Icon(Icons.Default.Add, contentDescription = "Upload Exam Schedule")
+                FloatingActionButton(onClick = { filePickerLauncher.launch("*/*") }) {
+                    if (state.isUploading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(24.dp),
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    } else {
+                        Icon(Icons.Default.Add, contentDescription = "Upload Exam Schedule")
+                    }
                 }
             }
         }
@@ -116,13 +141,45 @@ fun ExamScheduleContent(
                 }
             }
 
-            if (showUploadPdfDialog) {
-                LinkSubmissionDialog(
-                    title = "Upload Exam Schedule PDF Link",
-                    onDismiss = { showUploadPdfDialog = false },
-                    onSubmit = { title, url ->
-                        onUploadPdf(title, url)
+            if (showUploadPdfDialog && selectedUri != null) {
+                AlertDialog(
+                    onDismissRequest = { 
                         showUploadPdfDialog = false
+                        selectedUri = null 
+                        documentTitle = ""
+                    },
+                    title = { Text("Upload Exam Schedule") },
+                    text = {
+                        OutlinedTextField(
+                            value = documentTitle,
+                            onValueChange = { documentTitle = it },
+                            label = { Text("Title (e.g. Midterms 2026)") },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                if (documentTitle.isNotBlank()) {
+                                    onUploadPdf(documentTitle, selectedUri!!)
+                                    showUploadPdfDialog = false
+                                    selectedUri = null
+                                    documentTitle = ""
+                                }
+                            },
+                            enabled = documentTitle.isNotBlank()
+                        ) {
+                            Text("Upload")
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { 
+                            showUploadPdfDialog = false
+                            selectedUri = null
+                            documentTitle = ""
+                        }) {
+                            Text("Cancel")
+                        }
                     }
                 )
             }

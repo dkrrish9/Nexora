@@ -34,12 +34,28 @@ import com.example.nexora.ui.navigation.Routes
 @Composable
 fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
-    rootNavController: NavHostController? = null
+    rootNavController: NavHostController? = null,
+    innerNavController: NavHostController? = null
 ) {
     val uiState by viewModel.uiState.collectAsState()
     HomeScreenContent(
         uiState = uiState,
-        onNavigateToRoute = { route -> rootNavController?.navigate(route) }
+        onNavigateToRoute = { route ->
+            val bottomNavRoutes = listOf("home", "academics", "resources", "events", "profile")
+            if (bottomNavRoutes.contains(route)) {
+                innerNavController?.navigate(route) {
+                    innerNavController.graph.startDestinationRoute?.let { startDest ->
+                        popUpTo(startDest) {
+                            saveState = true
+                        }
+                    }
+                    launchSingleTop = true
+                    restoreState = true
+                }
+            } else {
+                rootNavController?.navigate(route)
+            }
+        }
     )
 }
 

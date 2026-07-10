@@ -18,7 +18,10 @@ fun DashboardNavGraph(
         startDestination = BottomNavItem.Home.route
     ) {
         composable(BottomNavItem.Home.route) {
-            HomeScreen(rootNavController = rootNavController)
+            HomeScreen(
+                rootNavController = rootNavController,
+                innerNavController = navController
+            )
         }
         composable(BottomNavItem.Academics.route) {
             com.example.nexora.features.academics.presentation.dashboard.AcademicsDashboardScreen(navController = rootNavController)

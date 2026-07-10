@@ -10,7 +10,6 @@ data class MealEntity(
     val day: String,
     val type: String,
     val foodItems: List<String>,
-    val timing: String,
     val isVeg: Boolean,
     // Flattened Nutrition
     val hasNutrition: Boolean,

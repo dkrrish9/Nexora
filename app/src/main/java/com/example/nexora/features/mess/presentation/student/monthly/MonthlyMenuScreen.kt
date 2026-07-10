@@ -76,9 +76,10 @@ fun MonthlyMenuScreen(
                                     modifier = Modifier.padding(bottom = 8.dp)
                                 )
                             }
-                            
                             items(mealsForDay) { meal ->
-                                MealCard(meal = meal, modifier = Modifier.padding(bottom = 8.dp))
+                                val timingObj = uiState.timings.find { it.mealType == meal.type }
+                                val timingStr = if (timingObj != null) "${timingObj.startTime} - ${timingObj.endTime}" else "Time TBA"
+                                MealCard(meal = meal, modifier = Modifier.padding(bottom = 8.dp), timingString = timingStr)
                             }
                         }
                     }

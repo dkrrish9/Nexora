@@ -17,6 +17,9 @@ interface MessRepository {
     // Feedback
     suspend fun submitFeedback(feedback: Feedback): Result<Unit>
     suspend fun getFeedbackForMeal(mealName: String): Result<List<Feedback>>
+    suspend fun getStudentFeedback(studentId: String): Result<List<Feedback>>
+    suspend fun getAllFeedback(): Result<List<Feedback>>
+    suspend fun deleteFeedback(feedbackId: String): Result<Unit>
 
     // Committee - Management (write to Firestore)
     suspend fun addMeal(meal: Meal): Result<Unit>

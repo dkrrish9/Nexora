@@ -80,6 +80,33 @@ class MessRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun getStudentFeedback(studentId: String): Result<List<Feedback>> {
+        return try {
+            val result = remoteDataSource.getStudentFeedback(studentId)
+            Result.success(result)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun getAllFeedback(): Result<List<Feedback>> {
+        return try {
+            val result = remoteDataSource.getAllFeedback()
+            Result.success(result)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun deleteFeedback(feedbackId: String): Result<Unit> {
+        return try {
+            remoteDataSource.deleteFeedback(feedbackId)
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     override suspend fun addMeal(meal: Meal): Result<Unit> {
         return try {
             remoteDataSource.addMeal(meal)

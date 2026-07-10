@@ -17,7 +17,6 @@ fun MealEntity.toDomain(): Meal {
         day = DayOfWeek.valueOf(day),
         type = MealType.valueOf(type),
         foodItems = foodItems,
-        timing = timing,
         isVeg = isVeg,
         nutrition = if (hasNutrition) {
             Nutrition(
@@ -39,7 +38,6 @@ fun Meal.toEntity(): MealEntity {
         day = day.name,
         type = type.name,
         foodItems = foodItems,
-        timing = timing,
         isVeg = isVeg,
         hasNutrition = nutrition != null,
         calories = nutrition?.calories,
@@ -58,7 +56,6 @@ fun Meal.toFirestoreMap(): Map<String, Any?> {
         "day" to day.name,
         "type" to type.name,
         "foodItems" to foodItems,
-        "timing" to timing,
         "isVeg" to isVeg,
         "hasNutrition" to (nutrition != null),
         "calories" to nutrition?.calories,
@@ -77,7 +74,6 @@ fun Map<String, Any?>.toMealEntity(): MealEntity {
         day = this["day"] as? String ?: DayOfWeek.MONDAY.name,
         type = this["type"] as? String ?: MealType.BREAKFAST.name,
         foodItems = (this["foodItems"] as? List<*>)?.mapNotNull { it?.toString() } ?: emptyList(),
-        timing = this["timing"] as? String ?: "",
         isVeg = this["isVeg"] as? Boolean ?: true,
         hasNutrition = this["hasNutrition"] as? Boolean ?: false,
         calories = (this["calories"] as? Number)?.toInt(),

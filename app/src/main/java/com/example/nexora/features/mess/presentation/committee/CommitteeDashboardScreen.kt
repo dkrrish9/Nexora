@@ -13,7 +13,10 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun CommitteeDashboardScreen(
     onNavigateBack: () -> Unit = {},
-    onNavigateToMenuEditor: () -> Unit = {}
+    onNavigateToMenuEditor: () -> Unit = {},
+    onNavigateToManageTimings: () -> Unit = {},
+    onNavigateToManageAnnouncements: () -> Unit = {},
+    onNavigateToFeedbackDashboard: () -> Unit = {}
 ) {
     Scaffold(
         topBar = {
@@ -40,15 +43,15 @@ fun CommitteeDashboardScreen(
                 Text("Manage Mess Menu")
             }
             
-            Button(onClick = { /* TODO: Navigate to Announcements */ }, modifier = Modifier.fillMaxWidth()) {
+            Button(onClick = onNavigateToManageAnnouncements, modifier = Modifier.fillMaxWidth()) {
                 Text("Post Announcement")
             }
             
-            Button(onClick = { /* TODO: Navigate to Timings Editor */ }, modifier = Modifier.fillMaxWidth()) {
+            Button(onClick = onNavigateToManageTimings, modifier = Modifier.fillMaxWidth()) {
                 Text("Manage Timings")
             }
             
-            Button(onClick = { /* TODO: Navigate to View Feedback */ }, modifier = Modifier.fillMaxWidth()) {
+            Button(onClick = onNavigateToFeedbackDashboard, modifier = Modifier.fillMaxWidth()) {
                 Text("View Student Feedback")
             }
         }

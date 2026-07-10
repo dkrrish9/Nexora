@@ -130,7 +130,6 @@ fun MealEditorDialog(
     var selectedDay by remember { mutableStateOf(initialMeal?.day ?: DayOfWeek.MONDAY) }
     var selectedType by remember { mutableStateOf(initialMeal?.type ?: MealType.BREAKFAST) }
     var foodItemsText by remember { mutableStateOf(initialMeal?.foodItems?.joinToString(", ") ?: "") }
-    var timing by remember { mutableStateOf(initialMeal?.timing ?: "08:00 AM - 10:00 AM") }
     var isVeg by remember { mutableStateOf(initialMeal?.isVeg ?: true) }
     
     var dayDropdownExpanded by remember { mutableStateOf(false) }
@@ -211,13 +210,6 @@ fun MealEditorDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                OutlinedTextField(
-                    value = timing,
-                    onValueChange = { timing = it },
-                    label = { Text("Timing (e.g. 12:00 PM - 2:00 PM)") },
-                    modifier = Modifier.fillMaxWidth()
-                )
-
                 Row(
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                 ) {
@@ -234,7 +226,6 @@ fun MealEditorDialog(
                         day = selectedDay,
                         type = selectedType,
                         foodItems = foodItemsText.split(",").map { it.trim() }.filter { it.isNotEmpty() },
-                        timing = timing,
                         isVeg = isVeg,
                         nutrition = initialMeal?.nutrition,
                         updatedBy = "committee",

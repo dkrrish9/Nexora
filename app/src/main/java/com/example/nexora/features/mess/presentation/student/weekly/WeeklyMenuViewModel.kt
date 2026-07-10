@@ -15,12 +15,14 @@ import javax.inject.Inject
 data class WeeklyMenuUiState(
     val isLoading: Boolean = true,
     val allMeals: List<Meal> = emptyList(),
+    val timings: List<com.example.nexora.features.mess.domain.model.MessTiming> = emptyList(),
     val error: String? = null
 )
 
 @HiltViewModel
 class WeeklyMenuViewModel @Inject constructor(
-    private val observeWeeklyMenuUseCase: ObserveWeeklyMenuUseCase
+    private val observeWeeklyMenuUseCase: ObserveWeeklyMenuUseCase,
+    private val observeTimingsUseCase: com.example.nexora.features.mess.domain.usecase.ObserveTimingsUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(WeeklyMenuUiState())
@@ -30,6 +32,11 @@ class WeeklyMenuViewModel @Inject constructor(
         viewModelScope.launch {
             observeWeeklyMenuUseCase().collect { meals ->
                 _uiState.update { it.copy(allMeals = meals, isLoading = false) }
+            }
+        }
+        viewModelScope.launch {
+            observeTimingsUseCase().collect { timings ->
+                _uiState.update { it.copy(timings = timings) }
             }
         }
     }

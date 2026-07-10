@@ -20,6 +20,7 @@ data class MessDashboardUiState(
     val isLoading: Boolean = true,
     val todayMeals: List<Meal> = emptyList(),
     val announcements: List<Announcement> = emptyList(),
+    val timings: List<com.example.nexora.features.mess.domain.model.MessTiming> = emptyList(),
     val error: String? = null,
     val isCommitteeMember: Boolean = false
 )
@@ -28,6 +29,7 @@ data class MessDashboardUiState(
 class MessDashboardViewModel @Inject constructor(
     private val observeTodayMenuUseCase: ObserveTodayMenuUseCase,
     private val observeAnnouncementsUseCase: ObserveAnnouncementsUseCase,
+    private val observeTimingsUseCase: com.example.nexora.features.mess.domain.usecase.ObserveTimingsUseCase,
     private val userRepository: com.example.nexora.data.repository.UserRepository,
     private val authRepository: com.example.nexora.data.repository.AuthRepository,
     private val permissionManager: com.example.nexora.core.security.PermissionManager
@@ -65,6 +67,13 @@ class MessDashboardViewModel @Inject constructor(
             launch {
                 observeAnnouncementsUseCase().collect { items ->
                     _uiState.update { it.copy(announcements = items) }
+                }
+            }
+            
+            // Observe Timings
+            launch {
+                observeTimingsUseCase().collect { items ->
+                    _uiState.update { it.copy(timings = items) }
                 }
             }
             

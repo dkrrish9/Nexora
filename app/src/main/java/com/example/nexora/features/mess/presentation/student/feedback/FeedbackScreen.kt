@@ -25,15 +25,24 @@ import javax.inject.Inject
 @HiltViewModel
 class FeedbackViewModel @Inject constructor(
     private val submitFeedbackUseCase: SubmitFeedbackUseCase,
-    private val auth: FirebaseAuth
+    private val auth: FirebaseAuth,
+    private val userRepository: com.example.nexora.data.repository.UserRepository
 ) : ViewModel() {
 
     fun submitFeedback(mealName: String, rating: Int, comment: String, onSuccess: () -> Unit, onError: (String) -> Unit) {
         viewModelScope.launch {
             val studentId = auth.currentUser?.uid ?: "anonymous"
+            val user = if (studentId != "anonymous") userRepository.getUser(studentId) else null
+            
             val feedback = Feedback(
                 feedbackId = UUID.randomUUID().toString(),
                 studentId = studentId,
+                studentName = user?.name ?: "Anonymous",
+                rollNumber = user?.rollNumber ?: "N/A",
+                branch = user?.branch ?: "N/A",
+                year = user?.year?.toIntOrNull() ?: 1,
+                section = "",
+                hostelStatus = user?.hostelStatus ?: "N/A",
                 mealName = mealName,
                 rating = rating,
                 comment = comment,

@@ -24,6 +24,7 @@ fun MealCard(
     meal: Meal,
     modifier: Modifier = Modifier,
     isCurrentMeal: Boolean = false,
+    timingString: String = "",
     onClick: (() -> Unit)? = null
 ) {
     var showNutrition by remember { mutableStateOf(false) }
@@ -54,7 +55,7 @@ fun MealCard(
                 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = meal.timing,
+                        text = timingString,
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

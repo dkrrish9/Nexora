@@ -119,6 +119,12 @@ class FirestoreMessDataSource @Inject constructor(
         val data = mapOf(
             "feedbackId" to feedback.feedbackId,
             "studentId" to feedback.studentId,
+            "studentName" to feedback.studentName,
+            "rollNumber" to feedback.rollNumber,
+            "branch" to feedback.branch,
+            "year" to feedback.year,
+            "section" to feedback.section,
+            "hostelStatus" to feedback.hostelStatus,
             "mealName" to feedback.mealName,
             "rating" to feedback.rating,
             "comment" to feedback.comment,
@@ -137,18 +143,56 @@ class FirestoreMessDataSource @Inject constructor(
             .await()
             
         return snapshot.documents.mapNotNull { doc ->
-            try {
-                Feedback(
-                    feedbackId = doc.getString("feedbackId") ?: "",
-                    studentId = doc.getString("studentId") ?: "",
-                    mealName = doc.getString("mealName") ?: "",
-                    rating = doc.getLong("rating")?.toInt() ?: 0,
-                    comment = doc.getString("comment") ?: "",
-                    createdAt = doc.getLong("createdAt") ?: 0L
-                )
-            } catch (e: Exception) {
-                null
-            }
+            parseFeedbackDocument(doc)
+        }
+    }
+
+    suspend fun getStudentFeedback(studentId: String): List<Feedback> {
+        val snapshot = firestore.collection("mess/feedback/items")
+            .whereEqualTo("studentId", studentId)
+            .get()
+            .await()
+            
+        return snapshot.documents.mapNotNull { doc ->
+            parseFeedbackDocument(doc)
+        }
+    }
+
+    suspend fun getAllFeedback(): List<Feedback> {
+        val snapshot = firestore.collection("mess/feedback/items")
+            .get()
+            .await()
+            
+        return snapshot.documents.mapNotNull { doc ->
+            parseFeedbackDocument(doc)
+        }
+    }
+
+    suspend fun deleteFeedback(feedbackId: String) {
+        firestore.collection("mess/feedback/items")
+            .document(feedbackId)
+            .delete()
+            .await()
+    }
+
+    private fun parseFeedbackDocument(doc: com.google.firebase.firestore.DocumentSnapshot): Feedback? {
+        return try {
+            Feedback(
+                feedbackId = doc.getString("feedbackId") ?: "",
+                studentId = doc.getString("studentId") ?: "",
+                studentName = doc.getString("studentName") ?: "",
+                rollNumber = doc.getString("rollNumber") ?: "",
+                branch = doc.getString("branch") ?: "",
+                year = doc.getLong("year")?.toInt() ?: 1,
+                section = doc.getString("section") ?: "",
+                hostelStatus = doc.getString("hostelStatus") ?: "",
+                mealName = doc.getString("mealName") ?: "",
+                rating = doc.getLong("rating")?.toInt() ?: 0,
+                comment = doc.getString("comment") ?: "",
+                createdAt = doc.getLong("createdAt") ?: 0L
+            )
+        } catch (e: Exception) {
+            null
         }
     }
 }

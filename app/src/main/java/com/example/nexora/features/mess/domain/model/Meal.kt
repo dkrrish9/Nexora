@@ -5,7 +5,6 @@ data class Meal(
     val day: DayOfWeek,
     val type: MealType,
     val foodItems: List<String>,
-    val timing: String,
     val isVeg: Boolean,
     val nutrition: Nutrition?,
     val updatedBy: String,

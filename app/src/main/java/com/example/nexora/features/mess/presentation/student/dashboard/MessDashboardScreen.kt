@@ -27,7 +27,8 @@ fun MessDashboardScreen(
     onNavigateToWeekly: () -> Unit = {},
     onNavigateToMonthly: () -> Unit = {},
     onNavigateToTimings: () -> Unit = {},
-    onNavigateToFeedback: () -> Unit = {},
+    onNavigateToMyFeedback: () -> Unit = {},
+    onNavigateToSubmitFeedback: () -> Unit = {},
     onNavigateToCommittee: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -80,14 +81,29 @@ fun MessDashboardScreen(
                             FilterChip(selected = false, onClick = onNavigateToWeekly, label = { Text("Weekly") })
                             FilterChip(selected = false, onClick = onNavigateToMonthly, label = { Text("Monthly") })
                             FilterChip(selected = false, onClick = onNavigateToTimings, label = { Text("Timings") })
-                            FilterChip(selected = false, onClick = onNavigateToFeedback, label = { Text("Feedback") })
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            FilterChip(selected = false, onClick = onNavigateToMyFeedback, label = { Text("My Feedback") })
+                            FilterChip(selected = false, onClick = onNavigateToSubmitFeedback, label = { Text("Submit Feedback") })
                         }
                     }
                     
-                    // Announcements Banner
+                    // Announcements
                     if (uiState.announcements.isNotEmpty()) {
                         item {
-                            AnnouncementBanner(announcement = uiState.announcements.first())
+                            Text(
+                                text = "📢 Announcements",
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(top = 8.dp, bottom = 8.dp)
+                            )
+                        }
+                        items(uiState.announcements) { announcement ->
+                            AnnouncementBanner(announcement = announcement)
                         }
                     }
 
@@ -104,7 +120,9 @@ fun MessDashboardScreen(
                             )
                         }
                         items(specialMeals) { meal ->
-                            MealCard(meal = meal)
+                            val timingObj = uiState.timings.find { it.mealType == meal.type }
+                            val timingStr = if (timingObj != null) "${timingObj.startTime} - ${timingObj.endTime}" else "Time TBA"
+                            MealCard(meal = meal, timingString = timingStr)
                         }
                     }
 
@@ -132,9 +150,12 @@ fun MessDashboardScreen(
                     
                     items(regularMeals) { meal ->
                         val isCurrent = meal.type == currentMealType
+                        val timingObj = uiState.timings.find { it.mealType == meal.type }
+                        val timingStr = if (timingObj != null) "${timingObj.startTime} - ${timingObj.endTime}" else "Time TBA"
                         MealCard(
                             meal = meal,
-                            isCurrentMeal = isCurrent
+                            isCurrentMeal = isCurrent,
+                            timingString = timingStr
                         )
                     }
                 }

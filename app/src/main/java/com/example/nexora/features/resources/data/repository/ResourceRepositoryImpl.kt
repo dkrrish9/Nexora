@@ -30,20 +30,18 @@ class ResourceRepositoryImpl @Inject constructor(
     private val scope = CoroutineScope(Dispatchers.IO)
 
     override fun observeResources(
-        branch: String,
-        semester: Int,
         filter: ResourceFilter,
         sortOrder: ResourceSortOrder
     ): Flow<List<Resource>> {
         // Trigger background sync
         scope.launch {
-            firestore.observeResourcesByClass(branch, semester).collect { remoteResources ->
+            firestore.observeAllResources().collect { remoteResources ->
                 dao.insertResources(remoteResources.map { it.toEntity() })
             }
         }
 
         return combine(
-            dao.observeAllResources(branch, semester),
+            dao.observeAllResources(),
             dao.observeFavorites(),
             dao.observeDownloads()
         ) { resources, favorites, downloads ->
@@ -78,9 +76,9 @@ class ResourceRepositoryImpl @Inject constructor(
         }
     }
 
-    override fun searchResources(branch: String, semester: Int, query: String): Flow<List<Resource>> {
+    override fun searchResources(query: String): Flow<List<Resource>> {
         return combine(
-            dao.searchResources(branch, semester, query),
+            dao.searchResources(query),
             dao.observeFavorites(),
             dao.observeDownloads()
         ) { resources, favorites, downloads ->
@@ -136,6 +134,12 @@ class ResourceRepositoryImpl @Inject constructor(
 
     override suspend fun deleteResource(id: String): Result<Unit> {
         return try {
+            val resource = getResourceById(id)
+            if (resource?.publicId != null) {
+                val isImage = resource.cloudinaryUrl.contains("/image/upload/", ignoreCase = true)
+                uploadService.deleteFile(resource.publicId, isImage)
+            }
+            
             firestore.deleteResource(id)
             dao.deleteResource(id)
             Result.success(Unit)

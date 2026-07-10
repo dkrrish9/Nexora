@@ -79,9 +79,9 @@ class ResourcesViewModel @Inject constructor(
                     Triple(filter, sort, query)
                 }.flatMapLatest { (filter, sort, query) ->
                     if (query.isNotBlank()) {
-                        searchResourcesUseCase(branch, semester, query)
+                        searchResourcesUseCase(query)
                     } else {
-                        getResourcesUseCase(branch, semester, filter, sort)
+                        getResourcesUseCase(filter, sort)
                     }
                 }
                 .catch { e ->

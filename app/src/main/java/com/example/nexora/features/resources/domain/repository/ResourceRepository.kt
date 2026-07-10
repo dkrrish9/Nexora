@@ -8,15 +8,11 @@ import kotlinx.coroutines.flow.Flow
 
 interface ResourceRepository {
     fun observeResources(
-        branch: String, 
-        semester: Int, 
         filter: ResourceFilter,
         sortOrder: ResourceSortOrder
     ): Flow<List<Resource>>
     
     fun searchResources(
-        branch: String, 
-        semester: Int, 
         query: String
     ): Flow<List<Resource>>
     

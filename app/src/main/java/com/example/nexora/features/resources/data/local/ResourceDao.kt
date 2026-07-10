@@ -17,11 +17,11 @@ interface ResourceDao {
     @Query("SELECT * FROM resources WHERE resourceId = :resourceId")
     suspend fun getResourceById(resourceId: String): ResourceEntity?
 
-    @Query("SELECT * FROM resources WHERE branch = :branch AND semester = :semester")
-    fun observeAllResources(branch: String, semester: Int): Flow<List<ResourceEntity>>
+    @Query("SELECT * FROM resources")
+    fun observeAllResources(): Flow<List<ResourceEntity>>
     
-    @Query("SELECT * FROM resources WHERE branch = :branch AND semester = :semester AND (title LIKE '%' || :query || '%' OR subject LIKE '%' || :query || '%' OR uploadedBy LIKE '%' || :query || '%')")
-    fun searchResources(branch: String, semester: Int, query: String): Flow<List<ResourceEntity>>
+    @Query("SELECT * FROM resources WHERE title LIKE '%' || :query || '%' OR subject LIKE '%' || :query || '%' OR uploadedBy LIKE '%' || :query || '%'")
+    fun searchResources(query: String): Flow<List<ResourceEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertDownload(download: DownloadEntity)

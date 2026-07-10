@@ -11,11 +11,9 @@ class GetResourcesUseCase @Inject constructor(
     private val repository: ResourceRepository
 ) {
     operator fun invoke(
-        branch: String,
-        semester: Int,
         filter: ResourceFilter,
         sortOrder: ResourceSortOrder
     ): Flow<List<Resource>> {
-        return repository.observeResources(branch, semester, filter, sortOrder)
+        return repository.observeResources(filter, sortOrder)
     }
 }

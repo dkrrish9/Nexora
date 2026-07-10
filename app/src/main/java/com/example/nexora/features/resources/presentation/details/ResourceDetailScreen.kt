@@ -41,7 +41,7 @@ fun ResourceDetailScreen(
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
             title = { Text("Delete Resource") },
-            text = { Text("Are you sure you want to delete this resource?") },
+            text = { Text("Are you sure you want to completely delete this resource? This will permanently erase the file from the database and Cloudinary servers for everyone.") },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -166,16 +166,39 @@ fun ResourceDetailScreen(
 
                     // Actions
                     if (resource.downloadStatus == DownloadStatus.DOWNLOADED) {
-                        Button(
-                            onClick = {
-                                val intent = CustomTabsIntent.Builder().build()
-                                intent.launchUrl(context, resource.cloudinaryUrl.toUri())
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Icon(Icons.Filled.OpenInBrowser, contentDescription = null)
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            Button(
+                                onClick = {
+                                    val uri = resource.localFilePath?.toUri() ?: resource.cloudinaryUrl.toUri()
+                                    val intent = android.content.Intent(android.content.Intent.ACTION_VIEW)
+                                    intent.setDataAndType(uri, "*/*")
+                                    intent.flags = android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                                    try {
+                                        context.startActivity(intent)
+                                    } catch (e: Exception) {
+                                        // Fallback to browser
+                                        val customTabsIntent = CustomTabsIntent.Builder().build()
+                                        customTabsIntent.launchUrl(context, resource.cloudinaryUrl.toUri())
+                                    }
+                                },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Filled.OpenInBrowser, contentDescription = null)
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Open")
+                            }
+                            
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Open Resource")
+                            
+                            OutlinedButton(
+                                onClick = viewModel::deleteDownloadedFile,
+                                modifier = Modifier.weight(1f),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                            ) {
+                                Icon(Icons.Filled.Delete, contentDescription = null)
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Delete Local")
+                            }
                         }
                     } else {
                         Button(
@@ -197,8 +220,11 @@ fun ResourceDetailScreen(
                     
                     OutlinedButton(
                         onClick = {
+                            val encodedUrl = java.net.URLEncoder.encode(resource.cloudinaryUrl, "UTF-8")
+                            val finalUrl = "https://docs.google.com/gview?embedded=true&url=$encodedUrl"
+                            
                             val intent = CustomTabsIntent.Builder().build()
-                            intent.launchUrl(context, resource.cloudinaryUrl.toUri())
+                            intent.launchUrl(context, finalUrl.toUri())
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {

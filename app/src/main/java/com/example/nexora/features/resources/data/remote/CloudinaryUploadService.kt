@@ -3,6 +3,7 @@ package com.example.nexora.features.resources.data.remote
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import com.example.nexora.BuildConfig
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -36,7 +37,8 @@ class CloudinaryUploadService @Inject constructor(
             // 1. Copy uri to temp file
             val tempFile = copyUriToTempFile(uri) ?: throw Exception("Failed to read file")
             
-            // 2. Prepare multipart request
+            val resourceType = "auto"
+            
             val requestBody = MultipartBody.Builder()
                 .setType(MultipartBody.FORM)
                 .addFormDataPart("upload_preset", uploadPreset)
@@ -48,7 +50,7 @@ class CloudinaryUploadService @Inject constructor(
                 .build()
                 
             val request = Request.Builder()
-                .url("https://api.cloudinary.com/v1_1/$cloudName/auto/upload")
+                .url("https://api.cloudinary.com/v1_1/$cloudName/$resourceType/upload")
                 .post(requestBody)
                 .build()
                 
@@ -98,6 +100,53 @@ class CloudinaryUploadService @Inject constructor(
             tempFile
         } catch (e: Exception) {
             null
+        }
+    }
+    
+    suspend fun deleteFile(publicId: String, isImage: Boolean): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            val timestamp = (System.currentTimeMillis() / 1000).toString()
+            val apiKey = BuildConfig.CLOUDINARY_API_KEY
+            val apiSecret = BuildConfig.CLOUDINARY_API_SECRET
+            
+            if (apiKey.isBlank() || apiSecret.isBlank()) {
+                throw Exception("Cloudinary API credentials missing. Deletion from Cloudinary skipped.")
+            }
+            
+            val dataToSign = "public_id=$publicId&timestamp=$timestamp$apiSecret"
+            val md = java.security.MessageDigest.getInstance("SHA-1")
+            val signature = md.digest(dataToSign.toByteArray()).joinToString("") { "%02x".format(it) }
+            
+            val resourceType = "auto" // Auto might not work for destroy? Actually Cloudinary requires knowing the resource type for destroy.
+            // But wait! If we upload as 'auto', Cloudinary assigns it to image, video, or raw.
+            // For deletion, if we use the wrong type, it fails.
+            // So for deletion, we should try image first, and if it fails, try raw.
+            // Wait, we can't easily chain it here without knowing.
+            // But wait, the user's current delete logic uses `isImage`. We can keep `isImage` parameter for deleteFile, but we need to check if it's a PDF.
+            val resourceTypeForDelete = if (isImage) "image" else "raw"
+            
+            val requestBody = MultipartBody.Builder()
+                .setType(MultipartBody.FORM)
+                .addFormDataPart("public_id", publicId)
+                .addFormDataPart("api_key", apiKey)
+                .addFormDataPart("timestamp", timestamp)
+                .addFormDataPart("signature", signature)
+                .build()
+                
+            val request = Request.Builder()
+                .url("https://api.cloudinary.com/v1_1/$cloudName/$resourceTypeForDelete/destroy")
+                .post(requestBody)
+                .build()
+                
+            val response = client.newCall(request).execute()
+            
+            if (!response.isSuccessful) {
+                throw Exception("Failed to delete from Cloudinary: ${response.message}")
+            }
+            
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
         }
     }
 }

@@ -30,10 +30,8 @@ class FirestoreResourceDataSource @Inject constructor(
         return if (snapshot.exists()) snapshot.toResource() else null
     }
 
-    fun observeResourcesByClass(branch: String, semester: Int): Flow<List<Resource>> = callbackFlow {
+    fun observeAllResources(): Flow<List<Resource>> = callbackFlow {
         val listener = collection
-            .whereEqualTo("branch", branch)
-            .whereEqualTo("semester", semester)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     close(error)

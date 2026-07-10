@@ -41,15 +41,15 @@ class PermissionManager @Inject constructor() {
     }
 
     fun canUploadResources(user: User?): Boolean {
-        return isDeveloper(user) || isFaculty(user) || isLibrarian(user)
+        return user != null // Allowing all logged-in students to upload
     }
 
     fun canEditResource(user: User?): Boolean {
-        return isDeveloper(user) || isFaculty(user) || isLibrarian(user)
+        return user != null // Allowing all logged-in students to edit
     }
 
     fun canDeleteResource(user: User?): Boolean {
-        return isDeveloper(user) || isFaculty(user) || isLibrarian(user)
+        return isDeveloper(user)
     }
 
     fun isMessCommittee(user: User?): Boolean {

@@ -10,6 +10,7 @@ import com.example.nexora.features.resources.domain.usecase.DeleteResourceUseCas
 import com.example.nexora.features.resources.domain.usecase.DownloadResourceUseCase
 import com.example.nexora.features.resources.domain.usecase.GetResourceByIdUseCase
 import com.example.nexora.features.resources.domain.usecase.ToggleFavoriteUseCase
+import com.example.nexora.features.resources.domain.repository.DownloadRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,7 +28,8 @@ class ResourceDetailViewModel @Inject constructor(
     private val toggleFavoriteUseCase: ToggleFavoriteUseCase,
     private val authRepository: AuthRepository,
     private val userRepository: UserRepository,
-    private val permissionManager: PermissionManager
+    private val permissionManager: PermissionManager,
+    private val downloadRepository: DownloadRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ResourceDetailUiState())
@@ -89,10 +91,18 @@ class ResourceDetailViewModel @Inject constructor(
                 _uiState.update { 
                     it.copy(
                         isLoading = false,
-                        error = result.exceptionOrNull()?.message ?: "Failed to delete"
+                        error = result.exceptionOrNull()?.message ?: "Failed to delete from database/Cloudinary"
                     )
                 }
             }
+        }
+    }
+
+    fun deleteDownloadedFile() {
+        val resource = _uiState.value.resource ?: return
+        viewModelScope.launch {
+            downloadRepository.cancelDownload(resource.resourceId)
+            loadResource()
         }
     }
 }

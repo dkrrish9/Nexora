@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -15,6 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.example.nexora.features.events.domain.model.Event
 import com.example.nexora.features.events.domain.model.EventCategory
 import com.example.nexora.features.events.presentation.components.EventCard
 
@@ -42,6 +44,15 @@ fun EventsHomeScreen(
                     }
                 }
             )
+        },
+        floatingActionButton = {
+            if (uiState.isOrganizer) {
+                ExtendedFloatingActionButton(
+                    text = { Text("Manage Events") },
+                    icon = { Icon(Icons.Default.Add, contentDescription = "Manage Events") },
+                    onClick = onNavigateToOrganizerDashboard
+                )
+            }
         }
     ) { paddingValues ->
         Column(
@@ -94,7 +105,28 @@ fun EventsHomeScreen(
                         (uiState.searchQuery.isBlank() || event.title.contains(uiState.searchQuery, ignoreCase = true))
                     }
 
-                    if (filteredEvents.isEmpty()) {
+                    val sdf = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
+                    val currentCalendar = java.util.Calendar.getInstance().apply {
+                        set(java.util.Calendar.HOUR_OF_DAY, 0)
+                        set(java.util.Calendar.MINUTE, 0)
+                        set(java.util.Calendar.SECOND, 0)
+                        set(java.util.Calendar.MILLISECOND, 0)
+                    }
+                    val todayDate = currentCalendar.time
+
+                    val (completedEvents, incompleteEvents) = filteredEvents.partition { event ->
+                        try {
+                            val eventDate = sdf.parse(event.date)
+                            eventDate != null && eventDate.before(todayDate)
+                        } catch (e: Exception) {
+                            false
+                        }
+                    }
+
+                    val sortedIncomplete = incompleteEvents.sortedWith(compareByDescending<Event> { it.date }.thenByDescending { it.startTime })
+                    val sortedCompleted = completedEvents.sortedWith(compareByDescending<Event> { it.date }.thenByDescending { it.startTime })
+
+                    if (sortedIncomplete.isEmpty() && sortedCompleted.isEmpty()) {
                         Text(
                             text = "No events found.",
                             modifier = Modifier.align(Alignment.Center),
@@ -106,20 +138,41 @@ fun EventsHomeScreen(
                             contentPadding = PaddingValues(16.dp),
                             verticalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
-                            item {
-                                Text(
-                                    text = "Upcoming Events",
-                                    fontSize = 20.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.padding(bottom = 8.dp)
-                                )
+                            if (sortedIncomplete.isNotEmpty()) {
+                                item {
+                                    Text(
+                                        text = "Upcoming & Ongoing Events",
+                                        fontSize = 20.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.padding(bottom = 8.dp)
+                                    )
+                                }
+                                items(sortedIncomplete) { event ->
+                                    EventCard(
+                                        event = event,
+                                        onClick = { onNavigateToDetails(event.eventId) }
+                                    )
+                                }
                             }
-                            items(filteredEvents) { event ->
-                                EventCard(
-                                    event = event,
-                                    onClick = { onNavigateToDetails(event.eventId) }
-                                )
+
+                            if (sortedCompleted.isNotEmpty()) {
+                                item {
+                                    Spacer(modifier = Modifier.height(16.dp))
+                                    Text(
+                                        text = "Past Events",
+                                        fontSize = 20.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(bottom = 8.dp)
+                                    )
+                                }
+                                items(sortedCompleted) { event ->
+                                    EventCard(
+                                        event = event,
+                                        onClick = { onNavigateToDetails(event.eventId) }
+                                    )
+                                }
                             }
                         }
                     }

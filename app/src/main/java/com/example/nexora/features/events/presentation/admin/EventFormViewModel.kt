@@ -151,7 +151,12 @@ class EventFormViewModel @Inject constructor(
                 category = state.category,
                 bannerUrl = finalBannerUrl,
                 organizer = state.organizer,
-                organizerRole = user.roles.firstOrNull { it in listOf("club_manager", "placement_cell", "super_admin") } ?: "organizer",
+                organizerRole = user.roles.firstOrNull { 
+                    it.equals("ClubManager", ignoreCase = true) || 
+                    it.equals("PlacementCell", ignoreCase = true) || 
+                    it.equals("SuperAdmin", ignoreCase = true) || 
+                    it.equals("super_admin", ignoreCase = true)
+                } ?: "organizer",
                 venue = state.venue,
                 date = state.date,
                 startTime = state.startTime,

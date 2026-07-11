@@ -40,7 +40,13 @@ class EventsViewModel @Inject constructor(
                 observeSavedEventIdsUseCase()
             ) { events, savedIds ->
                 val user = getLoggedInUserUseCase()
-                val isOrg = user?.roles?.any { it in listOf("club_manager", "placement_cell", "super_admin") } == true
+                val isOrg = user?.roles?.any { 
+                    it.equals("ClubManager", ignoreCase = true) || 
+                    it.equals("PlacementCell", ignoreCase = true) || 
+                    it.equals("SuperAdmin", ignoreCase = true) || 
+                    it.equals("super_admin", ignoreCase = true) ||
+                    it.equals("Developer", ignoreCase = true)
+                } == true
                 _uiState.update { 
                     it.copy(
                         allEvents = events, 

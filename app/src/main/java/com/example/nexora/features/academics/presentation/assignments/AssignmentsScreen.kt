@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.example.nexora.features.academics.domain.model.AssignmentStatus
 import com.example.nexora.features.academics.domain.model.GoogleClassroomAssignment
 import com.example.nexora.features.academics.domain.model.GoogleClassroomCourse
 
@@ -121,11 +122,47 @@ fun AssignmentsScreen(
 
                         HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
+                        if (state.selectedCourseId != null) {
+                            ScrollableTabRow(
+                                selectedTabIndex = if (state.selectedFilter == null) 0 else state.selectedFilter!!.ordinal + 1,
+                                edgePadding = 16.dp,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Tab(
+                                    selected = state.selectedFilter == null,
+                                    onClick = { viewModel.setFilter(null) },
+                                    text = { Text("All") }
+                                )
+                                AssignmentStatus.entries.filter { it != AssignmentStatus.UNKNOWN }.forEachIndexed { index, status ->
+                                    Tab(
+                                        selected = state.selectedFilter == status,
+                                        onClick = { viewModel.setFilter(status) },
+                                        text = { 
+                                            Text(when(status) {
+                                                AssignmentStatus.PENDING -> "Pending"
+                                                AssignmentStatus.COMPLETED -> "Completed"
+                                                AssignmentStatus.MISSED -> "Missed"
+                                                AssignmentStatus.TURNED_IN_LATE -> "Late"
+                                                AssignmentStatus.GRADED -> "Graded"
+                                                else -> ""
+                                            })
+                                        }
+                                    )
+                                }
+                            }
+                        }
+
+
                         // Assignments List
                         if (state.selectedCourseId != null) {
-                            if (state.assignments.isEmpty()) {
+                            val filteredAssignments = if (state.selectedFilter == null) {
+                                state.assignments
+                            } else {
+                                state.assignments.filter { it.status == state.selectedFilter }
+                            }
+                            if (filteredAssignments.isEmpty()) {
                                 Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                                    Text("No assignments found for this course.")
+                                    Text("No assignments found.")
                                 }
                             } else {
                                 LazyColumn(
@@ -133,7 +170,7 @@ fun AssignmentsScreen(
                                     contentPadding = PaddingValues(16.dp),
                                     verticalArrangement = Arrangement.spacedBy(16.dp)
                                 ) {
-                                    items(state.assignments) { assignment ->
+                                    items(filteredAssignments) { assignment ->
                                         AssignmentCard(assignment = assignment)
                                     }
                                 }
@@ -165,10 +202,40 @@ fun AssignmentCard(assignment: GoogleClassroomAssignment) {
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = assignment.title,
+                    modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f)
+                    fontWeight = FontWeight.Bold
                 )
+
+                Surface(
+                    shape = MaterialTheme.shapes.small,
+                    color = when(assignment.status) {
+                        AssignmentStatus.COMPLETED, AssignmentStatus.GRADED -> MaterialTheme.colorScheme.tertiaryContainer
+                        AssignmentStatus.MISSED -> MaterialTheme.colorScheme.errorContainer
+                        AssignmentStatus.TURNED_IN_LATE -> MaterialTheme.colorScheme.secondaryContainer
+                        else -> MaterialTheme.colorScheme.surfaceVariant
+                    }
+                ) {
+                    Text(
+                        text = when(assignment.status) {
+                            AssignmentStatus.PENDING -> "Pending"
+                            AssignmentStatus.COMPLETED -> "Completed"
+                            AssignmentStatus.MISSED -> "Missed"
+                            AssignmentStatus.TURNED_IN_LATE -> "Late"
+                            AssignmentStatus.GRADED -> "Graded"
+                            else -> "Unknown"
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        color = when(assignment.status) {
+                            AssignmentStatus.COMPLETED, AssignmentStatus.GRADED -> MaterialTheme.colorScheme.onTertiaryContainer
+                            AssignmentStatus.MISSED -> MaterialTheme.colorScheme.onErrorContainer
+                            AssignmentStatus.TURNED_IN_LATE -> MaterialTheme.colorScheme.onSecondaryContainer
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                    )
+                }
+
             }
             
             Spacer(modifier = Modifier.height(8.dp))

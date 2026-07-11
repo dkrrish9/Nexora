@@ -1,5 +1,15 @@
 package com.example.nexora.features.academics.domain.model
 
+
+enum class AssignmentStatus {
+    PENDING,
+    COMPLETED,
+    MISSED,
+    TURNED_IN_LATE,
+    GRADED,
+    UNKNOWN
+}
+
 data class GoogleClassroomCourse(
     val id: String,
     val name: String,
@@ -17,5 +27,7 @@ data class GoogleClassroomAssignment(
     val alternateLink: String,
     val creationTime: String,
     val updateTime: String,
-    val dueDate: String? = null // Formatting YYYY-MM-DD
+    val dueDate: String? = null,
+    val dueTime: String? = null,
+    val status: AssignmentStatus = AssignmentStatus.UNKNOWN
 )

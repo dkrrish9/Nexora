@@ -7,6 +7,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.nexora.data.repository.AuthRepository
+import com.example.nexora.features.academics.domain.model.AssignmentStatus
 import com.example.nexora.features.academics.domain.model.GoogleClassroomAssignment
 import com.example.nexora.features.academics.domain.model.GoogleClassroomCourse
 import com.example.nexora.features.academics.domain.repository.GoogleClassroomRepository
@@ -27,6 +28,7 @@ data class AssignmentsState(
     val isLoading: Boolean = false,
     val error: String? = null,
     val selectedCourseId: String? = null,
+    val selectedFilter: AssignmentStatus? = null,
     val authIntent: Intent? = null, // Intent to request scopes
     val isAuthenticated: Boolean = false
 )
@@ -105,6 +107,11 @@ class AssignmentsViewModel @Inject constructor(
                 )
             }
         }
+    }
+
+
+    fun setFilter(filter: AssignmentStatus?) {
+        _state.value = _state.value.copy(selectedFilter = filter)
     }
 
     fun selectCourse(courseId: String) {

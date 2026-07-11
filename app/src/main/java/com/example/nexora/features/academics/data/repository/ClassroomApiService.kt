@@ -17,6 +17,13 @@ interface ClassroomApiService {
         @Path("courseId") courseId: String,
         @Header("Authorization") authHeader: String
     ): CourseWorkResponse
+
+    @GET("v1/courses/{courseId}/courseWork/-/studentSubmissions")
+    suspend fun getStudentSubmissions(
+        @Path("courseId") courseId: String,
+        @Header("Authorization") authHeader: String,
+        @Query("userId") userId: String = "me"
+    ): StudentSubmissionsResponse
 }
 
 data class CoursesResponse(
@@ -44,11 +51,30 @@ data class CourseWorkDto(
     val alternateLink: String,
     val creationTime: String,
     val updateTime: String,
-    val dueDate: DueDateDto?
+    val dueDate: DueDateDto?,
+    val dueTime: DueTimeDto?
 )
 
 data class DueDateDto(
     val year: Int,
     val month: Int,
     val day: Int
+)
+
+data class DueTimeDto(
+    val hours: Int?,
+    val minutes: Int?,
+    val seconds: Int?,
+    val nanos: Int?
+)
+
+data class StudentSubmissionsResponse(
+    val studentSubmissions: List<StudentSubmissionDto>?
+)
+
+data class StudentSubmissionDto(
+    val id: String,
+    val courseWorkId: String,
+    val state: String,
+    val late: Boolean?
 )

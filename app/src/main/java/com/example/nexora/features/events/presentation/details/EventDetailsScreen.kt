@@ -18,6 +18,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.Date
+
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -85,11 +92,54 @@ fun EventDetailsScreen(
                         val remaining = event.maxParticipants - event.registeredCount
                         val isFull = event.maxParticipants != -1 && remaining <= 0
                         val isDeadlinePassed = System.currentTimeMillis() > event.registrationDeadline
+                        
+                        var isEventOver = false
+                        try {
+                            val sdf = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
+                            val dateTimeString = "${event.date} ${if (event.endTime.isNotBlank()) event.endTime else event.startTime}"
+                            val eventDate = sdf.parse(dateTimeString)
+                            if (eventDate != null && System.currentTimeMillis() > eventDate.time) {
+                                isEventOver = true
+                            }
+                        } catch (e: Exception) {
+                            // Ignored if parsing fails
+                        }
+
+                        var showDialog by remember { mutableStateOf(false) }
+                        var comments by remember { mutableStateOf("") }
+
+                        if (showDialog) {
+                            AlertDialog(
+                                onDismissRequest = { showDialog = false },
+                                title = { Text("Complete Registration") },
+                                text = {
+                                    Column {
+                                        Text("Are you sure you want to register for ${event.title}?")
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        OutlinedTextField(
+                                            value = comments,
+                                            onValueChange = { comments = it },
+                                            label = { Text("Additional Comments (Optional)") },
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    }
+                                },
+                                confirmButton = {
+                                    TextButton(onClick = {
+                                        showDialog = false
+                                        viewModel.registerForEvent(comments)
+                                    }) { Text("Register") }
+                                },
+                                dismissButton = {
+                                    TextButton(onClick = { showDialog = false }) { Text("Cancel") }
+                                }
+                            )
+                        }
 
                         Button(
-                            onClick = { viewModel.registerForEvent() },
+                            onClick = { showDialog = true },
                             modifier = Modifier.fillMaxWidth(),
-                            enabled = !uiState.isRegistered && !isFull && !isDeadlinePassed && !uiState.isRegistering,
+                            enabled = !uiState.isRegistered && !isFull && !isDeadlinePassed && !isEventOver && !uiState.isRegistering,
                             shape = RoundedCornerShape(12.dp)
                         ) {
                             if (uiState.isRegistering) {
@@ -98,6 +148,7 @@ fun EventDetailsScreen(
                                 Text(
                                     text = when {
                                         uiState.isRegistered -> "Already Registered"
+                                        isEventOver -> "Event Ended"
                                         isFull -> "Event is Full"
                                         isDeadlinePassed -> "Registration Closed"
                                         else -> "Register Now"
@@ -160,6 +211,10 @@ fun EventDetailsScreen(
                                 InfoItem(Icons.Default.DateRange, "Date", event.date)
                                 Spacer(modifier = Modifier.height(12.dp))
                                 InfoItem(Icons.Default.Person, "Organizer", event.organizer)
+                                if (event.conductingClub.isNotBlank()) {
+                                    Spacer(modifier = Modifier.height(12.dp))
+                                    InfoItem(Icons.Default.Person, "Club", event.conductingClub)
+                                }
                             }
                             Column(modifier = Modifier.weight(1f)) {
                                 InfoItem(Icons.Default.DateRange, "Time", "${event.startTime} - ${event.endTime}")

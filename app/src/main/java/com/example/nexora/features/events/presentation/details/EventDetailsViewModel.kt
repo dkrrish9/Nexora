@@ -80,7 +80,7 @@ class EventDetailsViewModel @Inject constructor(
         }
     }
 
-    fun registerForEvent() {
+    fun registerForEvent(additionalComments: String = "") {
         viewModelScope.launch {
             _uiState.update { it.copy(isRegistering = true, error = null) }
             val user = getLoggedInUserUseCase()
@@ -97,13 +97,15 @@ class EventDetailsViewModel @Inject constructor(
                 branch = user.branch,
                 year = user.year,
                 section = "", // Section not in User model
-                registeredAt = System.currentTimeMillis()
+                registeredAt = System.currentTimeMillis(),
+                additionalComments = additionalComments
             )
             
             val result = registerForEventUseCase(registration)
             if (result.isSuccess) {
                 // Registration successful, reload to get updated count and status
                 loadEventDetails()
+                _uiState.update { it.copy(isRegistering = false) }
             } else {
                 _uiState.update { it.copy(error = result.exceptionOrNull()?.message ?: "Failed to register", isRegistering = false) }
             }

@@ -22,6 +22,7 @@ data class EventFormUiState(
     val description: String = "",
     val category: EventCategory = EventCategory.OTHER,
     val organizer: String = "",
+    val conductingClub: String = "",
     val venue: String = "",
     val date: String = "",
     val startTime: String = "",
@@ -72,6 +73,7 @@ class EventFormViewModel @Inject constructor(
                         description = event.description,
                         category = event.category,
                         organizer = event.organizer,
+                        conductingClub = event.conductingClub,
                         venue = event.venue,
                         date = event.date,
                         startTime = event.startTime,
@@ -97,6 +99,7 @@ class EventFormViewModel @Inject constructor(
             is EventFormAction.DescriptionChanged -> _uiState.update { it.copy(description = action.value) }
             is EventFormAction.CategoryChanged -> _uiState.update { it.copy(category = action.value) }
             is EventFormAction.OrganizerChanged -> _uiState.update { it.copy(organizer = action.value) }
+            is EventFormAction.ConductingClubChanged -> _uiState.update { it.copy(conductingClub = action.value) }
             is EventFormAction.VenueChanged -> _uiState.update { it.copy(venue = action.value) }
             is EventFormAction.DateChanged -> _uiState.update { it.copy(date = action.value) }
             is EventFormAction.StartTimeChanged -> _uiState.update { it.copy(startTime = action.value) }
@@ -151,6 +154,7 @@ class EventFormViewModel @Inject constructor(
                 category = state.category,
                 bannerUrl = finalBannerUrl,
                 organizer = state.organizer,
+                conductingClub = state.conductingClub,
                 organizerRole = user.roles.firstOrNull { 
                     it.equals("ClubManager", ignoreCase = true) || 
                     it.equals("PlacementCell", ignoreCase = true) || 
@@ -188,6 +192,7 @@ sealed class EventFormAction {
     data class DescriptionChanged(val value: String) : EventFormAction()
     data class CategoryChanged(val value: EventCategory) : EventFormAction()
     data class OrganizerChanged(val value: String) : EventFormAction()
+    data class ConductingClubChanged(val value: String) : EventFormAction()
     data class VenueChanged(val value: String) : EventFormAction()
     data class DateChanged(val value: String) : EventFormAction()
     data class StartTimeChanged(val value: String) : EventFormAction()

@@ -17,6 +17,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.TimePickerState
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
+import com.example.nexora.features.events.domain.model.EventCategory
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -98,6 +115,7 @@ fun EventFormScreen(
                         }
                     }
 
+                    // Title
                     OutlinedTextField(
                         value = uiState.title,
                         onValueChange = { viewModel.onEvent(EventFormAction.TitleChanged(it)) },
@@ -105,6 +123,7 @@ fun EventFormScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
 
+                    // Description
                     OutlinedTextField(
                         value = uiState.description,
                         onValueChange = { viewModel.onEvent(EventFormAction.DescriptionChanged(it)) },
@@ -113,21 +132,147 @@ fun EventFormScreen(
                         minLines = 3
                     )
 
+                    // Category
+                    var categoryExpanded by remember { mutableStateOf(false) }
+                    ExposedDropdownMenuBox(
+                        expanded = categoryExpanded,
+                        onExpandedChange = { categoryExpanded = !categoryExpanded },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        OutlinedTextField(
+                            value = uiState.category.displayName,
+                            onValueChange = {},
+                            readOnly = true,
+                            label = { Text("Category") },
+                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = categoryExpanded) },
+                            modifier = Modifier.menuAnchor().fillMaxWidth()
+                        )
+                        ExposedDropdownMenu(
+                            expanded = categoryExpanded,
+                            onDismissRequest = { categoryExpanded = false }
+                        ) {
+                            EventCategory.values().forEach { category ->
+                                DropdownMenuItem(
+                                    text = { Text(category.displayName) },
+                                    onClick = {
+                                        viewModel.onEvent(EventFormAction.CategoryChanged(category))
+                                        categoryExpanded = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    // Date & Time
+                    var showDatePicker by remember { mutableStateOf(false) }
+                    var showStartTimePicker by remember { mutableStateOf(false) }
+                    var showEndTimePicker by remember { mutableStateOf(false) }
+                    val datePickerState = rememberDatePickerState()
+                    val startTimePickerState = rememberTimePickerState()
+                    val endTimePickerState = rememberTimePickerState()
+
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         OutlinedTextField(
                             value = uiState.date,
-                            onValueChange = { viewModel.onEvent(EventFormAction.DateChanged(it)) },
-                            label = { Text("Date (yyyy-MM-dd)") },
-                            modifier = Modifier.weight(1f)
+                            onValueChange = {},
+                            readOnly = true,
+                            label = { Text("Date") },
+                            modifier = Modifier.weight(1f),
+                            interactionSource = remember { MutableInteractionSource() }.also { interactionSource ->
+                                LaunchedEffect(interactionSource) {
+                                    interactionSource.interactions.collect {
+                                        if (it is PressInteraction.Release) showDatePicker = true
+                                    }
+                                }
+                            }
                         )
+                        
                         OutlinedTextField(
                             value = uiState.startTime,
-                            onValueChange = { viewModel.onEvent(EventFormAction.StartTimeChanged(it)) },
-                            label = { Text("Time (HH:mm)") },
-                            modifier = Modifier.weight(1f)
+                            onValueChange = {},
+                            readOnly = true,
+                            label = { Text("Start Time") },
+                            modifier = Modifier.weight(1f),
+                            interactionSource = remember { MutableInteractionSource() }.also { interactionSource ->
+                                LaunchedEffect(interactionSource) {
+                                    interactionSource.interactions.collect {
+                                        if (it is PressInteraction.Release) showStartTimePicker = true
+                                    }
+                                }
+                            }
+                        )
+                        
+                        OutlinedTextField(
+                            value = uiState.endTime,
+                            onValueChange = {},
+                            readOnly = true,
+                            label = { Text("End Time (Optional)") },
+                            modifier = Modifier.weight(1f),
+                            interactionSource = remember { MutableInteractionSource() }.also { interactionSource ->
+                                LaunchedEffect(interactionSource) {
+                                    interactionSource.interactions.collect {
+                                        if (it is PressInteraction.Release) showEndTimePicker = true
+                                    }
+                                }
+                            }
                         )
                     }
 
+                    if (showDatePicker) {
+                        DatePickerDialog(
+                            onDismissRequest = { showDatePicker = false },
+                            confirmButton = {
+                                TextButton(onClick = {
+                                    showDatePicker = false
+                                    datePickerState.selectedDateMillis?.let { millis ->
+                                        val formattedDate = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date(millis))
+                                        viewModel.onEvent(EventFormAction.DateChanged(formattedDate))
+                                    }
+                                }) { Text("OK") }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { showDatePicker = false }) { Text("Cancel") }
+                            }
+                        ) {
+                            DatePicker(state = datePickerState)
+                        }
+                    }
+
+                    if (showStartTimePicker) {
+                        AlertDialog(
+                            onDismissRequest = { showStartTimePicker = false },
+                            confirmButton = {
+                                TextButton(onClick = {
+                                    showStartTimePicker = false
+                                    val formattedTime = String.format("%02d:%02d", startTimePickerState.hour, startTimePickerState.minute)
+                                    viewModel.onEvent(EventFormAction.StartTimeChanged(formattedTime))
+                                }) { Text("OK") }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { showStartTimePicker = false }) { Text("Cancel") }
+                            },
+                            text = { TimePicker(state = startTimePickerState) }
+                        )
+                    }
+                    
+                    if (showEndTimePicker) {
+                        AlertDialog(
+                            onDismissRequest = { showEndTimePicker = false },
+                            confirmButton = {
+                                TextButton(onClick = {
+                                    showEndTimePicker = false
+                                    val formattedTime = String.format("%02d:%02d", endTimePickerState.hour, endTimePickerState.minute)
+                                    viewModel.onEvent(EventFormAction.EndTimeChanged(formattedTime))
+                                }) { Text("OK") }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { showEndTimePicker = false }) { Text("Clear") }
+                            },
+                            text = { TimePicker(state = endTimePickerState) }
+                        )
+                    }
+
+                    // Venue
                     OutlinedTextField(
                         value = uiState.venue,
                         onValueChange = { viewModel.onEvent(EventFormAction.VenueChanged(it)) },
@@ -135,11 +280,39 @@ fun EventFormScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
                     
+                    // Organizer
                     OutlinedTextField(
                         value = uiState.organizer,
                         onValueChange = { viewModel.onEvent(EventFormAction.OrganizerChanged(it)) },
                         label = { Text("Organizer") },
                         modifier = Modifier.fillMaxWidth()
+                    )
+                    
+                    // Conducting Club
+                    OutlinedTextField(
+                        value = uiState.conductingClub,
+                        onValueChange = { viewModel.onEvent(EventFormAction.ConductingClubChanged(it)) },
+                        label = { Text("Conducting Club") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    
+                    
+                    // Rules
+                    OutlinedTextField(
+                        value = uiState.rules,
+                        onValueChange = { viewModel.onEvent(EventFormAction.RulesChanged(it)) },
+                        label = { Text("Rules") },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 3
+                    )
+                    
+                    // Eligibility
+                    OutlinedTextField(
+                        value = uiState.eligibility,
+                        onValueChange = { viewModel.onEvent(EventFormAction.EligibilityChanged(it)) },
+                        label = { Text("Eligibility") },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 2
                     )
 
                     Button(

@@ -7,6 +7,7 @@ data class Event(
     val category: EventCategory,
     val bannerUrl: String,
     val organizer: String,
+    val conductingClub: String,
     val organizerRole: String,
     val venue: String,
     val date: String, // format: "yyyy-MM-dd" or formatted string

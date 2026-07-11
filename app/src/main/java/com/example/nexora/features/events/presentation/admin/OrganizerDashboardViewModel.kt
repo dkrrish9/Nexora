@@ -37,10 +37,18 @@ class OrganizerDashboardViewModel @Inject constructor(
             val userId = user?.uid
             
             if (userId != null) {
+                val isSuperAdminOrDev = user.roles.any {
+                    it.equals("Developer", ignoreCase = true) ||
+                    it.equals("SuperAdmin", ignoreCase = true) ||
+                    it.equals("super_admin", ignoreCase = true)
+                }
+                
                 observeEventsUseCase().collect { events ->
-                    // Only show events created by the logged-in organizer
-                    // Note: Super Admins might want to see all events, but sticking to "my events" for now.
-                    val myEvents = events.filter { it.createdBy == userId }
+                    val myEvents = if (isSuperAdminOrDev) {
+                        events
+                    } else {
+                        events.filter { it.createdBy == userId }
+                    }
                     _uiState.update { it.copy(isLoading = false, myEvents = myEvents) }
                 }
             } else {

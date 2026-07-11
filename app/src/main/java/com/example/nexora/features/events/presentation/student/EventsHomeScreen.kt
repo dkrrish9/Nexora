@@ -8,6 +8,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -36,13 +38,7 @@ fun EventsHomeScreen(
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background
                 ),
-                actions = {
-                    if (uiState.isOrganizer) {
-                        IconButton(onClick = onNavigateToOrganizerDashboard) {
-                            Icon(Icons.Default.Settings, contentDescription = "Manage Events")
-                        }
-                    }
-                }
+                actions = {}
             )
         },
         floatingActionButton = {
@@ -81,11 +77,27 @@ fun EventsHomeScreen(
             ) {
                 item {
                     FilterChip(
-                        selected = uiState.selectedCategory == null,
+                        selected = uiState.selectedCategory == null && !uiState.showSavedOnly,
                         onClick = { viewModel.onCategorySelected(null) },
                         label = { Text("All") }
                     )
                 }
+
+                item {
+                    FilterChip(
+                        selected = uiState.selectedCategory == null && uiState.showSavedOnly,
+                        onClick = { viewModel.toggleSavedFilter() },
+                        label = { Text("Saved", color = if (uiState.showSavedOnly) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = if (uiState.showSavedOnly) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+                                contentDescription = "Saved Events",
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    )
+                }
+
                 items(EventCategory.values()) { category ->
                     FilterChip(
                         selected = uiState.selectedCategory == category,
@@ -101,7 +113,7 @@ fun EventsHomeScreen(
                     CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
                 } else {
                     val filteredEvents = uiState.allEvents.filter { event ->
-                        (uiState.selectedCategory == null || event.category == uiState.selectedCategory) &&
+                        (if (uiState.showSavedOnly) uiState.savedEventIds.contains(event.eventId) else (uiState.selectedCategory == null || event.category == uiState.selectedCategory)) &&
                         (uiState.searchQuery.isBlank() || event.title.contains(uiState.searchQuery, ignoreCase = true))
                     }
 

@@ -8,5 +8,6 @@ data class EventRegistration(
     val branch: String,
     val year: String,
     val section: String,
-    val registeredAt: Long
+    val registeredAt: Long,
+    val additionalComments: String = ""
 )

@@ -19,7 +19,8 @@ data class EventsUiState(
     val savedEventIds: Set<String> = emptySet(),
     val selectedCategory: EventCategory? = null,
     val searchQuery: String = "",
-    val isOrganizer: Boolean = false
+    val isOrganizer: Boolean = false,
+    val showSavedOnly: Boolean = false
 )
 
 @HiltViewModel
@@ -60,7 +61,11 @@ class EventsViewModel @Inject constructor(
     }
 
     fun onCategorySelected(category: EventCategory?) {
-        _uiState.update { it.copy(selectedCategory = category) }
+        _uiState.update { it.copy(selectedCategory = category, showSavedOnly = false) }
+    }
+
+    fun toggleSavedFilter() {
+        _uiState.update { it.copy(showSavedOnly = !it.showSavedOnly, selectedCategory = null) }
     }
 
     fun onSearchQueryChanged(query: String) {

@@ -12,6 +12,7 @@ data class EventEntity(
     val category: String, // Stored as string name of enum
     val bannerUrl: String,
     val organizer: String,
+    val conductingClub: String,
     val organizerRole: String,
     val venue: String,
     val date: String,

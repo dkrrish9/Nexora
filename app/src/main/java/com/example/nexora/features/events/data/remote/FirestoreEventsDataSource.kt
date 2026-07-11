@@ -31,6 +31,7 @@ class FirestoreEventsDataSource @Inject constructor(
                             category = com.example.nexora.features.events.domain.model.EventCategory.valueOf(categoryStr),
                             bannerUrl = doc.getString("bannerUrl") ?: "",
                             organizer = doc.getString("organizer") ?: "",
+                    conductingClub = doc.getString("conductingClub") ?: "",
                             organizerRole = doc.getString("organizerRole") ?: "",
                             venue = doc.getString("venue") ?: "",
                             date = doc.getString("date") ?: "",
@@ -69,6 +70,7 @@ class FirestoreEventsDataSource @Inject constructor(
                     category = com.example.nexora.features.events.domain.model.EventCategory.valueOf(categoryStr),
                     bannerUrl = doc.getString("bannerUrl") ?: "",
                     organizer = doc.getString("organizer") ?: "",
+                    conductingClub = doc.getString("conductingClub") ?: "",
                     organizerRole = doc.getString("organizerRole") ?: "",
                     venue = doc.getString("venue") ?: "",
                     date = doc.getString("date") ?: "",
@@ -101,6 +103,7 @@ class FirestoreEventsDataSource @Inject constructor(
             "category" to event.category.name,
             "bannerUrl" to event.bannerUrl,
             "organizer" to event.organizer,
+            "conductingClub" to event.conductingClub,
             "organizerRole" to event.organizerRole,
             "venue" to event.venue,
             "date" to event.date,
@@ -230,7 +233,8 @@ class FirestoreEventsDataSource @Inject constructor(
                     branch = doc.getString("branch") ?: "",
                     year = doc.getString("year") ?: "",
                     section = doc.getString("section") ?: "",
-                    registeredAt = doc.getLong("registeredAt") ?: 0L
+                    registeredAt = doc.getLong("registeredAt") ?: 0L,
+                    additionalComments = doc.getString("additionalComments") ?: ""
                 )
             } catch (e: Exception) {
                 null

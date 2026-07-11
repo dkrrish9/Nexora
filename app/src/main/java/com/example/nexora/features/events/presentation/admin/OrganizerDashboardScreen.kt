@@ -10,6 +10,15 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.List
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -24,7 +33,8 @@ fun OrganizerDashboardScreen(
     viewModel: OrganizerDashboardViewModel = hiltViewModel(),
     onNavigateBack: () -> Unit,
     onNavigateToCreateEvent: () -> Unit,
-    onNavigateToEditEvent: (String) -> Unit
+    onNavigateToEditEvent: (String) -> Unit,
+    onNavigateToRegistrations: (String) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
@@ -73,10 +83,47 @@ fun OrganizerDashboardScreen(
                         )
                     }
                     items(uiState.myEvents) { event ->
-                        EventCard(
-                            event = event,
-                            onClick = { onNavigateToEditEvent(event.eventId) }
-                        )
+                        var showDeleteDialog by remember { mutableStateOf(false) }
+
+                        if (showDeleteDialog) {
+                            AlertDialog(
+                                onDismissRequest = { showDeleteDialog = false },
+                                title = { Text("Delete Event") },
+                                text = { Text("Are you sure you want to permanently delete '${event.title}'?") },
+                                confirmButton = {
+                                    TextButton(onClick = {
+                                        showDeleteDialog = false
+                                        viewModel.deleteEvent(event.eventId)
+                                    }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                                },
+                                dismissButton = {
+                                    TextButton(onClick = { showDeleteDialog = false }) { Text("Cancel") }
+                                }
+                            )
+                        }
+
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            EventCard(
+                                event = event,
+                                onClick = { onNavigateToEditEvent(event.eventId) }
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                                horizontalArrangement = Arrangement.End
+                            ) {
+                                TextButton(onClick = { onNavigateToRegistrations(event.eventId) }) {
+                                    Icon(Icons.Default.List, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("View Registrations")
+                                }
+                                Spacer(modifier = Modifier.width(8.dp))
+                                TextButton(onClick = { showDeleteDialog = true }) {
+                                    Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                                }
+                            }
+                        }
                     }
                 }
             }

@@ -10,6 +10,8 @@ import com.example.nexora.features.events.presentation.admin.EventFormScreen
 import com.example.nexora.features.events.presentation.admin.OrganizerDashboardScreen
 import com.example.nexora.features.events.presentation.details.EventDetailsScreen
 import com.example.nexora.features.events.presentation.student.EventsHomeScreen
+import com.example.nexora.features.events.presentation.admin.EventRegistrationsScreen
+
 
 object EventsRoutes {
     const val GRAPH = "events_graph"
@@ -21,6 +23,8 @@ object EventsRoutes {
     fun createDetailsRoute(eventId: String) = "events_details/$eventId"
     fun createEditFormRoute(eventId: String) = "events_form?eventId=$eventId"
     const val CREATE_FORM_ROUTE = "events_form"
+    const val EVENT_REGISTRATIONS = "events_registrations/{eventId}"
+    fun createRegistrationsRoute(eventId: String) = "events_registrations/$eventId"
 }
 
 fun NavGraphBuilder.eventsNavGraph(navController: NavHostController) {
@@ -48,6 +52,9 @@ fun NavGraphBuilder.eventsNavGraph(navController: NavHostController) {
                 onNavigateToCreateEvent = { navController.navigate(EventsRoutes.CREATE_FORM_ROUTE) },
                 onNavigateToEditEvent = { eventId ->
                     navController.navigate(EventsRoutes.createEditFormRoute(eventId))
+                },
+                onNavigateToRegistrations = { eventId ->
+                    navController.navigate(EventsRoutes.createRegistrationsRoute(eventId))
                 }
             )
         }
@@ -61,6 +68,14 @@ fun NavGraphBuilder.eventsNavGraph(navController: NavHostController) {
             })
         ) {
             EventFormScreen(
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+        composable(
+            route = EventsRoutes.EVENT_REGISTRATIONS,
+            arguments = listOf(navArgument("eventId") { type = NavType.StringType })
+        ) {
+            EventRegistrationsScreen(
                 onNavigateBack = { navController.popBackStack() }
             )
         }

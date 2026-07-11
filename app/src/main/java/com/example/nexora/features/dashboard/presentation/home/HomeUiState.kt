@@ -18,5 +18,6 @@ data class HomeUiState(
     val messMenu: MessMenuModel? = null,
     val events: List<EventModel> = emptyList(),
     val weather: WeatherModel? = null,
-    val announcements: List<AnnouncementModel> = emptyList()
+    val announcements: List<AnnouncementModel> = emptyList(),
+    val joinedClubs: List<com.example.nexora.features.clubs.domain.model.Club> = emptyList()
 )

@@ -50,4 +50,11 @@ class PermissionManager @Inject constructor() {
             it.equals("mess_committee", ignoreCase = true) 
         } == true
     }
+
+    fun isClubManager(user: User?): Boolean {
+        return isDeveloper(user) || user?.roles?.any {
+            it.equals("club_manager", ignoreCase = true) ||
+            it.equals("ClubManager", ignoreCase = true)
+        } == true
+    }
 }

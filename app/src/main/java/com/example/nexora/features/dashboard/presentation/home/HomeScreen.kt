@@ -97,6 +97,15 @@ fun HomeScreenContent(
                         AssignmentsSection(assignments = uiState.assignments)
                     }
 
+                    if (uiState.joinedClubs.isNotEmpty()) {
+                        item {
+                            com.example.nexora.features.dashboard.presentation.home.components.MyClubsSection(
+                                clubs = uiState.joinedClubs,
+                                onNavigateToClub = { clubId -> onNavigateToRoute("club_details/$clubId") }
+                            )
+                        }
+                    }
+
                     item {
                         UpcomingEventsSection(events = uiState.events)
                     }

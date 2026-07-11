@@ -10,6 +10,8 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
+import com.example.nexora.features.clubs.data.local.dao.ClubsDao
+
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -51,4 +53,9 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideEventsDao(database: NexoraDatabase) = database.eventsDao()
+
+    @Provides
+@Singleton
+fun provideClubsDao(database: NexoraDatabase): ClubsDao =
+    database.clubsDao()
 }

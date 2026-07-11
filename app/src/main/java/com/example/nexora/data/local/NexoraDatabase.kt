@@ -32,9 +32,12 @@ import com.example.nexora.features.academics.data.local.AcademicsDao
         com.example.nexora.features.mess.data.local.AnnouncementEntity::class,
         com.example.nexora.features.events.data.local.entities.EventEntity::class,
         com.example.nexora.features.events.data.local.entities.EventRegistrationEntity::class,
-        com.example.nexora.features.events.data.local.entities.SavedEventEntity::class
+        com.example.nexora.features.events.data.local.entities.SavedEventEntity::class,
+        com.example.nexora.features.clubs.data.local.entities.ClubEntity::class,
+        com.example.nexora.features.clubs.data.local.entities.ClubAnnouncementEntity::class,
+        com.example.nexora.features.clubs.data.local.entities.ClubGalleryEntity::class
     ],
-    version = 7,
+    version = 8,
     exportSchema = false
 )
 @TypeConverters(StringListConverter::class)
@@ -46,4 +49,5 @@ abstract class NexoraDatabase : RoomDatabase() {
     abstract fun resourceDao(): com.example.nexora.features.resources.data.local.ResourceDao
     abstract fun messDao(): com.example.nexora.features.mess.data.local.MessDao
     abstract fun eventsDao(): com.example.nexora.features.events.data.local.dao.EventsDao
+    abstract fun clubsDao(): com.example.nexora.features.clubs.data.local.dao.ClubsDao
 }

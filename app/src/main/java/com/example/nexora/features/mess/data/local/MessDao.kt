@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -41,4 +42,22 @@ interface MessDao {
     
     @Query("DELETE FROM mess_announcements")
     suspend fun clearAnnouncements()
+
+    @Transaction
+    suspend fun updateMeals(meals: List<MealEntity>) {
+        clearAllMeals()
+        insertMeals(meals)
+    }
+
+    @Transaction
+    suspend fun updateTimings(timings: List<TimingEntity>) {
+        clearTimings()
+        insertTimings(timings)
+    }
+
+    @Transaction
+    suspend fun updateAnnouncements(announcements: List<AnnouncementEntity>) {
+        clearAnnouncements()
+        insertAnnouncements(announcements)
+    }
 }

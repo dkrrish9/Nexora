@@ -1,8 +1,10 @@
 package com.example.nexora.features.mess.presentation.student.dashboard
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -25,7 +27,7 @@ import java.util.Calendar
 fun MessDashboardScreen(
     viewModel: MessDashboardViewModel = hiltViewModel(),
     onNavigateToWeekly: () -> Unit = {},
-    onNavigateToMonthly: () -> Unit = {},
+
     onNavigateToTimings: () -> Unit = {},
     onNavigateToMyFeedback: () -> Unit = {},
     onNavigateToSubmitFeedback: () -> Unit = {},
@@ -75,11 +77,11 @@ fun MessDashboardScreen(
                     // Action Chips
                     item {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             FilterChip(selected = false, onClick = onNavigateToWeekly, label = { Text("Weekly") })
-                            FilterChip(selected = false, onClick = onNavigateToMonthly, label = { Text("Monthly") })
+
                             FilterChip(selected = false, onClick = onNavigateToTimings, label = { Text("Timings") })
                         }
                         Row(
@@ -96,10 +98,10 @@ fun MessDashboardScreen(
                         item {
                             Text(
                                 text = "📢 Announcements",
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold,
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.ExtraBold,
                                 color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(top = 8.dp, bottom = 8.dp)
+                                modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
                             )
                         }
                         items(uiState.announcements) { announcement ->
@@ -113,10 +115,10 @@ fun MessDashboardScreen(
                         item {
                             Text(
                                 text = "🌟 Today's Special",
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold,
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.ExtraBold,
                                 color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(bottom = 8.dp)
+                                modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
                             )
                         }
                         items(specialMeals) { meal ->
@@ -130,13 +132,18 @@ fun MessDashboardScreen(
                     item {
                         Text(
                             text = "Today's Menu",
-                            fontSize = 20.sp,
+                            fontSize = 22.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            modifier = Modifier.padding(top = 8.dp, bottom = 8.dp)
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
                         )
                     }
 
-                    val regularMeals = uiState.todayMeals.filter { it.type != MealType.SPECIAL && it.type != MealType.FESTIVAL }
+                    val regularMeals = uiState.todayMeals
+                        .filter { it.type != MealType.SPECIAL && it.type != MealType.FESTIVAL }
+                        .groupBy { it.type }
+                        .map { it.value.first() }
+                        .sortedBy { it.type.ordinal }
                     val currentHour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
                     
                     // Rudimentary current meal calculation based on hour

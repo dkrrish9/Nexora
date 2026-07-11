@@ -45,6 +45,7 @@ fun CommitteeFeedbackDashboardScreen(
                 value = uiState.searchQuery,
                 onValueChange = viewModel::onSearchQueryChanged,
                 label = { Text("Search Name or Roll No.") },
+                singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
             

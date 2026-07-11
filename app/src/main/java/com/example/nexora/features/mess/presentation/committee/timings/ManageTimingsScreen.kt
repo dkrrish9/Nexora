@@ -1,5 +1,6 @@
 package com.example.nexora.features.mess.presentation.committee.timings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -84,6 +85,7 @@ fun ManageTimingsScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TimingEditorDialog(
     timing: MessTiming,
@@ -92,6 +94,17 @@ fun TimingEditorDialog(
 ) {
     var startTime by remember { mutableStateOf(timing.startTime) }
     var endTime by remember { mutableStateOf(timing.endTime) }
+    
+    var showStartTimePicker by remember { mutableStateOf(false) }
+    var showEndTimePicker by remember { mutableStateOf(false) }
+
+    val startTimeState = rememberTimePickerState(
+        is24Hour = false
+    )
+    
+    val endTimeState = rememberTimePickerState(
+        is24Hour = false
+    )
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -100,17 +113,27 @@ fun TimingEditorDialog(
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 OutlinedTextField(
                     value = startTime,
-                    onValueChange = { startTime = it },
+                    onValueChange = { },
                     label = { Text("Start Time") },
-                    placeholder = { Text("e.g. 08:30 AM") },
-                    modifier = Modifier.fillMaxWidth()
+                    readOnly = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    trailingIcon = {
+                        IconButton(onClick = { showStartTimePicker = true }) {
+                            Icon(androidx.compose.material.icons.Icons.Default.Edit, contentDescription = "Select Start Time")
+                        }
+                    }
                 )
                 OutlinedTextField(
                     value = endTime,
-                    onValueChange = { endTime = it },
+                    onValueChange = { },
                     label = { Text("End Time") },
-                    placeholder = { Text("e.g. 10:00 AM") },
-                    modifier = Modifier.fillMaxWidth()
+                    readOnly = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    trailingIcon = {
+                        IconButton(onClick = { showEndTimePicker = true }) {
+                            Icon(androidx.compose.material.icons.Icons.Default.Edit, contentDescription = "Select End Time")
+                        }
+                    }
                 )
             }
         },
@@ -133,4 +156,90 @@ fun TimingEditorDialog(
             TextButton(onClick = onDismiss) { Text("Cancel") }
         }
     )
+
+    if (showStartTimePicker) {
+        TimePickerDialog(
+            onCancel = { showStartTimePicker = false },
+            onConfirm = {
+                val cal = java.util.Calendar.getInstance()
+                cal.set(java.util.Calendar.HOUR_OF_DAY, startTimeState.hour)
+                cal.set(java.util.Calendar.MINUTE, startTimeState.minute)
+                startTime = java.text.SimpleDateFormat("hh:mm a", java.util.Locale.getDefault()).format(cal.time)
+                showStartTimePicker = false
+            }
+        ) {
+            TimePicker(state = startTimeState)
+        }
+    }
+
+    if (showEndTimePicker) {
+        TimePickerDialog(
+            onCancel = { showEndTimePicker = false },
+            onConfirm = {
+                val cal = java.util.Calendar.getInstance()
+                cal.set(java.util.Calendar.HOUR_OF_DAY, endTimeState.hour)
+                cal.set(java.util.Calendar.MINUTE, endTimeState.minute)
+                endTime = java.text.SimpleDateFormat("hh:mm a", java.util.Locale.getDefault()).format(cal.time)
+                showEndTimePicker = false
+            }
+        ) {
+            TimePicker(state = endTimeState)
+        }
+    }
+}
+
+@Composable
+fun TimePickerDialog(
+    title: String = "Select Time",
+    onCancel: () -> Unit,
+    onConfirm: () -> Unit,
+    toggle: @Composable () -> Unit = {},
+    content: @Composable () -> Unit,
+) {
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onCancel,
+        properties = androidx.compose.ui.window.DialogProperties(
+            usePlatformDefaultWidth = false
+        ),
+    ) {
+        Surface(
+            shape = MaterialTheme.shapes.extraLarge,
+            tonalElevation = 6.dp,
+            modifier = Modifier
+                .width(IntrinsicSize.Min)
+                .height(IntrinsicSize.Min)
+                .background(
+                    shape = MaterialTheme.shapes.extraLarge,
+                    color = MaterialTheme.colorScheme.surface
+                ),
+        ) {
+            Column(
+                modifier = Modifier.padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 20.dp),
+                    text = title,
+                    style = MaterialTheme.typography.labelMedium
+                )
+                content()
+                Row(
+                    modifier = Modifier
+                        .height(40.dp)
+                        .fillMaxWidth()
+                ) {
+                    toggle()
+                    Spacer(modifier = Modifier.weight(1f))
+                    TextButton(
+                        onClick = onCancel
+                    ) { Text("Cancel") }
+                    TextButton(
+                        onClick = onConfirm
+                    ) { Text("OK") }
+                }
+            }
+        }
+    }
 }

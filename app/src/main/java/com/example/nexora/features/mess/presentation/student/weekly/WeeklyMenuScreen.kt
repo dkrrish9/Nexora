@@ -71,6 +71,8 @@ fun WeeklyMenuScreen(
                     CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
                 } else {
                     val mealsForDay = uiState.allMeals.filter { it.day == selectedDay }
+                        .groupBy { it.type }
+                        .map { it.value.first() }
                         .sortedBy { it.type.ordinal }
                         
                     if (mealsForDay.isEmpty()) {

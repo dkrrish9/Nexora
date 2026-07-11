@@ -29,12 +29,15 @@ fun MealCard(
 ) {
     var showNutrition by remember { mutableStateOf(false) }
 
-    Card(
+    ElevatedCard(
         modifier = modifier
             .fillMaxWidth()
             .clickable(enabled = onClick != null) { onClick?.invoke() },
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
+        elevation = CardDefaults.elevatedCardElevation(
+            defaultElevation = if (isCurrentMeal) 8.dp else 2.dp
+        ),
+        colors = CardDefaults.elevatedCardColors(
             containerColor = if (isCurrentMeal) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
         )
     ) {

@@ -29,19 +29,19 @@ class MessRepositoryImpl @Inject constructor(
         // Start syncing remote data to local room db
         scope.launch {
             remoteDataSource.observeMeals().collect { meals ->
-                dao.insertMeals(meals)
+                dao.updateMeals(meals)
             }
         }
         
         scope.launch {
             remoteDataSource.observeAnnouncements().collect { items ->
-                dao.insertAnnouncements(items)
+                dao.updateAnnouncements(items)
             }
         }
         
         scope.launch {
             remoteDataSource.observeTimings().collect { items ->
-                dao.insertTimings(items)
+                dao.updateTimings(items)
             }
         }
     }

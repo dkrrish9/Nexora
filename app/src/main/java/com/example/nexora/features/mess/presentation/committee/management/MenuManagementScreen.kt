@@ -12,6 +12,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -31,6 +32,8 @@ fun MenuManagementScreen(
 
     var showDialog by remember { mutableStateOf(false) }
     var editingMeal by remember { mutableStateOf<Meal?>(null) }
+    var selectedDayForNewMeal by remember { mutableStateOf(DayOfWeek.MONDAY) }
+    var selectedTypeForNewMeal by remember { mutableStateOf(MealType.BREAKFAST) }
 
     Scaffold(
         topBar = {
@@ -40,64 +43,68 @@ fun MenuManagementScreen(
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
+                },
+                actions = {
+                    TextButton(onClick = { viewModel.seedMenu() }) {
+                        Text("Seed Default")
+                    }
                 }
             )
-        },
-        floatingActionButton = {
-            FloatingActionButton(onClick = { 
-                editingMeal = null
-                showDialog = true 
-            }) {
-                Icon(Icons.Default.Add, contentDescription = "Add Meal")
-            }
         }
     ) { paddingValues ->
         Box(modifier = Modifier.padding(paddingValues)) {
-            LazyColumn(
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                // Group meals by day
-                val groupedMeals = uiState.meals.groupBy { it.day }
-                
-                DayOfWeek.values().filter { it != DayOfWeek.ALL_DAYS }.forEach { day ->
-                    val dayMeals = groupedMeals[day]?.sortedBy { it.type.ordinal } ?: emptyList()
-                    if (dayMeals.isNotEmpty()) {
+            if (uiState.isLoading) {
+                CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+            } else {
+                LazyColumn(
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    val groupedMeals = uiState.meals.groupBy { it.day }
+
+                    DayOfWeek.values().filter { it != DayOfWeek.ALL_DAYS }.forEach { day ->
                         item {
                             Text(
                                 text = day.displayName,
-                                style = MaterialTheme.typography.titleMedium,
+                                style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
+                                modifier = Modifier.padding(top = 8.dp, bottom = 8.dp),
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
-                        items(dayMeals) { meal ->
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                onClick = {
-                                    editingMeal = meal
-                                    showDialog = true
-                                }
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(16.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(meal.type.displayName, fontWeight = FontWeight.Bold)
-                                        Text(meal.foodItems.joinToString(", "), style = MaterialTheme.typography.bodySmall)
+
+                        val dayMeals = groupedMeals[day] ?: emptyList()
+
+                        MealType.values().forEach { mealType ->
+                            item {
+                                val mealForType = dayMeals.find { it.type == mealType }
+                                Card(
+                                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                                    onClick = {
+                                        if (mealForType != null) {
+                                            editingMeal = mealForType
+                                        } else {
+                                            editingMeal = null
+                                            selectedDayForNewMeal = day
+                                            selectedTypeForNewMeal = mealType
+                                        }
+                                        showDialog = true
                                     }
-                                    Row {
-                                        IconButton(onClick = { 
-                                            editingMeal = meal
-                                            showDialog = true 
-                                        }) {
-                                            Icon(Icons.Default.Edit, contentDescription = "Edit", tint = MaterialTheme.colorScheme.secondary)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(16.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(mealType.displayName, fontWeight = FontWeight.Bold)
+                                            if (mealForType != null) {
+                                                Text(mealForType.foodItems.joinToString(", "), style = MaterialTheme.typography.bodyMedium)
+                                            } else {
+                                                Text("Not Set", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                                            }
                                         }
-                                        IconButton(onClick = { viewModel.deleteMeal(meal.mealId) }) {
-                                            Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error)
-                                        }
+                                        Icon(Icons.Default.Edit, contentDescription = "Edit", tint = MaterialTheme.colorScheme.secondary)
                                     }
                                 }
                             }
@@ -111,6 +118,8 @@ fun MenuManagementScreen(
     if (showDialog) {
         MealEditorDialog(
             initialMeal = editingMeal,
+            defaultDay = selectedDayForNewMeal,
+            defaultType = selectedTypeForNewMeal,
             onDismiss = { showDialog = false },
             onSave = { meal ->
                 viewModel.saveMeal(meal)
@@ -120,24 +129,22 @@ fun MenuManagementScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MealEditorDialog(
     initialMeal: Meal?,
+    defaultDay: DayOfWeek,
+    defaultType: MealType,
     onDismiss: () -> Unit,
     onSave: (Meal) -> Unit
 ) {
-    var selectedDay by remember { mutableStateOf(initialMeal?.day ?: DayOfWeek.MONDAY) }
-    var selectedType by remember { mutableStateOf(initialMeal?.type ?: MealType.BREAKFAST) }
     var foodItemsText by remember { mutableStateOf(initialMeal?.foodItems?.joinToString(", ") ?: "") }
     var isVeg by remember { mutableStateOf(initialMeal?.isVeg ?: true) }
-    
-    var dayDropdownExpanded by remember { mutableStateOf(false) }
-    var typeDropdownExpanded by remember { mutableStateOf(false) }
+    val day = initialMeal?.day ?: defaultDay
+    val type = initialMeal?.type ?: defaultType
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (initialMeal == null) "Add Meal" else "Edit Meal") },
+        title = { Text("Edit ${day.displayName} ${type.displayName}") },
         text = {
             Column(
                 modifier = Modifier
@@ -145,64 +152,6 @@ fun MealEditorDialog(
                     .fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // Day Selection
-                ExposedDropdownMenuBox(
-                    expanded = dayDropdownExpanded,
-                    onExpandedChange = { dayDropdownExpanded = it }
-                ) {
-                    OutlinedTextField(
-                        value = selectedDay.displayName,
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text("Day of Week") },
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = dayDropdownExpanded) },
-                        modifier = Modifier.menuAnchor()
-                    )
-                    ExposedDropdownMenu(
-                        expanded = dayDropdownExpanded,
-                        onDismissRequest = { dayDropdownExpanded = false }
-                    ) {
-                        DayOfWeek.values().filter { it != DayOfWeek.ALL_DAYS }.forEach { day ->
-                            DropdownMenuItem(
-                                text = { Text(day.displayName) },
-                                onClick = {
-                                    selectedDay = day
-                                    dayDropdownExpanded = false
-                                }
-                            )
-                        }
-                    }
-                }
-
-                // Type Selection
-                ExposedDropdownMenuBox(
-                    expanded = typeDropdownExpanded,
-                    onExpandedChange = { typeDropdownExpanded = it }
-                ) {
-                    OutlinedTextField(
-                        value = selectedType.displayName,
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text("Meal Type") },
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = typeDropdownExpanded) },
-                        modifier = Modifier.menuAnchor()
-                    )
-                    ExposedDropdownMenu(
-                        expanded = typeDropdownExpanded,
-                        onDismissRequest = { typeDropdownExpanded = false }
-                    ) {
-                        MealType.values().forEach { type ->
-                            DropdownMenuItem(
-                                text = { Text(type.displayName) },
-                                onClick = {
-                                    selectedType = type
-                                    typeDropdownExpanded = false
-                                }
-                            )
-                        }
-                    }
-                }
-
                 OutlinedTextField(
                     value = foodItemsText,
                     onValueChange = { foodItemsText = it },
@@ -223,8 +172,8 @@ fun MealEditorDialog(
                 onClick = {
                     val meal = Meal(
                         mealId = initialMeal?.mealId ?: UUID.randomUUID().toString(),
-                        day = selectedDay,
-                        type = selectedType,
+                        day = day,
+                        type = type,
                         foodItems = foodItemsText.split(",").map { it.trim() }.filter { it.isNotEmpty() },
                         isVeg = isVeg,
                         nutrition = initialMeal?.nutrition,

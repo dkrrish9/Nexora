@@ -10,7 +10,7 @@ object MessRoutes {
     const val MESS_ROOT = "mess_root"
     const val DASHBOARD = "mess_dashboard"
     const val WEEKLY_MENU = "mess_weekly_menu"
-    const val MONTHLY_MENU = "mess_monthly_menu"
+
     const val TIMINGS = "mess_timings"
     const val FEEDBACK = "mess_feedback"
     const val COMMITTEE_DASHBOARD = "mess_committee_dashboard"
@@ -29,7 +29,7 @@ fun NavGraphBuilder.messNavGraph(navController: NavHostController) {
         composable(MessRoutes.DASHBOARD) {
             com.example.nexora.features.mess.presentation.student.dashboard.MessDashboardScreen(
                 onNavigateToWeekly = { navController.navigate(MessRoutes.WEEKLY_MENU) },
-                onNavigateToMonthly = { navController.navigate(MessRoutes.MONTHLY_MENU) },
+
                 onNavigateToTimings = { navController.navigate(MessRoutes.TIMINGS) },
                 onNavigateToMyFeedback = { navController.navigate(MessRoutes.MY_FEEDBACK) },
                 onNavigateToSubmitFeedback = { navController.navigate(MessRoutes.FEEDBACK) },
@@ -41,11 +41,7 @@ fun NavGraphBuilder.messNavGraph(navController: NavHostController) {
                 onNavigateBack = { navController.popBackStack() }
             )
         }
-        composable(MessRoutes.MONTHLY_MENU) {
-            com.example.nexora.features.mess.presentation.student.monthly.MonthlyMenuScreen(
-                onNavigateBack = { navController.popBackStack() }
-            )
-        }
+
         composable(MessRoutes.TIMINGS) {
             com.example.nexora.features.mess.presentation.student.timings.MessTimingsScreen(
                 onNavigateBack = { navController.popBackStack() }

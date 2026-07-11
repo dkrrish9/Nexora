@@ -47,4 +47,8 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideMessDao(database: NexoraDatabase) = database.messDao()
+
+    @Provides
+    @Singleton
+    fun provideEventsDao(database: NexoraDatabase) = database.eventsDao()
 }

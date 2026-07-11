@@ -32,7 +32,14 @@ fun DashboardNavGraph(
             com.example.nexora.features.resources.presentation.resources.ResourcesScreen(navController = rootNavController)
         }
         composable(BottomNavItem.Events.route) {
-            PlaceholderScreen(title = BottomNavItem.Events.title)
+            com.example.nexora.features.events.presentation.student.EventsHomeScreen(
+                onNavigateToDetails = { eventId ->
+                    rootNavController.navigate(com.example.nexora.features.events.presentation.navigation.EventsRoutes.createDetailsRoute(eventId))
+                },
+                onNavigateToOrganizerDashboard = {
+                    rootNavController.navigate(com.example.nexora.features.events.presentation.navigation.EventsRoutes.ORGANIZER_DASHBOARD)
+                }
+            )
         }
         composable(BottomNavItem.Profile.route) {
             com.example.nexora.features.dashboard.presentation.profile.ProfileScreen(

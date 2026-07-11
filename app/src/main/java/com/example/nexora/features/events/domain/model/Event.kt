@@ -1,0 +1,25 @@
+package com.example.nexora.features.events.domain.model
+
+data class Event(
+    val eventId: String,
+    val title: String,
+    val description: String,
+    val category: EventCategory,
+    val bannerUrl: String,
+    val organizer: String,
+    val organizerRole: String,
+    val venue: String,
+    val date: String, // format: "yyyy-MM-dd" or formatted string
+    val startTime: String, // format: "HH:mm"
+    val endTime: String,
+    val registrationDeadline: Long, // timestamp
+    val maxParticipants: Int, // -1 means no limit
+    val registeredCount: Int,
+    val contactName: String,
+    val contactEmail: String,
+    val eligibility: String,
+    val rules: String,
+    val createdBy: String,
+    val createdAt: Long,
+    val updatedAt: Long
+)

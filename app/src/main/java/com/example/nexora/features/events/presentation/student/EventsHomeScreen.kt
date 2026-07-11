@@ -8,8 +8,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -87,11 +87,11 @@ fun EventsHomeScreen(
                     FilterChip(
                         selected = uiState.selectedCategory == null && uiState.showSavedOnly,
                         onClick = { viewModel.toggleSavedFilter() },
-                        label = { Text("Saved", color = if (uiState.showSavedOnly) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface) },
+                        label = { Text("Liked", color = if (uiState.showSavedOnly) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface) },
                         leadingIcon = {
                             Icon(
-                                imageVector = if (uiState.showSavedOnly) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
-                                contentDescription = "Saved Events",
+                                imageVector = if (uiState.showSavedOnly) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                contentDescription = "Liked Events",
                                 modifier = Modifier.size(16.dp)
                             )
                         }

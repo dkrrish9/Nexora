@@ -45,6 +45,9 @@ class PermissionManager @Inject constructor() {
     }
 
     fun isMessCommittee(user: User?): Boolean {
-        return isDeveloper(user) || user?.roles?.contains("mess_committee") == true
+        return isDeveloper(user) || user?.roles?.any { 
+            it.equals("MessCommittee", ignoreCase = true) || 
+            it.equals("mess_committee", ignoreCase = true) 
+        } == true
     }
 }

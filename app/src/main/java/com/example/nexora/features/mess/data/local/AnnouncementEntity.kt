@@ -10,5 +10,6 @@ data class AnnouncementEntity(
     val title: String,
     val description: String,
     val date: Long,
-    val postedBy: String
+    val postedBy: String,
+    val expiresAt: Long? = null
 )

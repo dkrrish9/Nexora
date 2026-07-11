@@ -134,7 +134,8 @@ fun AnnouncementEntity.toDomain(): Announcement {
         title = title,
         description = description,
         date = date,
-        postedBy = postedBy
+        postedBy = postedBy,
+        expiresAt = expiresAt
     )
 }
 
@@ -144,7 +145,8 @@ fun Announcement.toEntity(): AnnouncementEntity {
         title = title,
         description = description,
         date = date,
-        postedBy = postedBy
+        postedBy = postedBy,
+        expiresAt = expiresAt
     )
 }
 
@@ -154,7 +156,8 @@ fun Announcement.toFirestoreMap(): Map<String, Any?> {
         "title" to title,
         "description" to description,
         "date" to date,
-        "postedBy" to postedBy
+        "postedBy" to postedBy,
+        "expiresAt" to expiresAt
     )
 }
 
@@ -164,6 +167,7 @@ fun Map<String, Any?>.toAnnouncementEntity(): AnnouncementEntity {
         title = this["title"] as? String ?: "",
         description = this["description"] as? String ?: "",
         date = (this["date"] as? Number)?.toLong() ?: 0L,
-        postedBy = this["postedBy"] as? String ?: ""
+        postedBy = this["postedBy"] as? String ?: "",
+        expiresAt = (this["expiresAt"] as? Number)?.toLong()
     )
 }

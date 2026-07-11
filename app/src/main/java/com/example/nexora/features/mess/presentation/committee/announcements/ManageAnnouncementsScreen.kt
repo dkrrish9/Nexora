@@ -69,6 +69,11 @@ fun ManageAnnouncementsScreen(
                                     Text(text = announcement.title, fontWeight = FontWeight.Bold)
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Text(text = announcement.description, style = MaterialTheme.typography.bodyMedium)
+                                    announcement.expiresAt?.let { expiry ->
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        val expiryString = java.text.SimpleDateFormat("dd MMM yyyy, hh:mm a", java.util.Locale.getDefault()).format(java.util.Date(expiry))
+                                        Text(text = "Expires: $expiryString", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+                                    }
                                 }
                                 IconButton(onClick = { viewModel.deleteAnnouncement(announcement.announcementId) }) {
                                     Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error)
@@ -84,21 +89,26 @@ fun ManageAnnouncementsScreen(
     if (showAddDialog) {
         AnnouncementEditorDialog(
             onDismiss = { showAddDialog = false },
-            onSave = { title, description ->
-                viewModel.postAnnouncement(title, description)
+            onSave = { title, description, expiresAt ->
+                viewModel.postAnnouncement(title, description, expiresAt)
                 showAddDialog = false
             }
         )
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AnnouncementEditorDialog(
     onDismiss: () -> Unit,
-    onSave: (String, String) -> Unit
+    onSave: (String, String, Long?) -> Unit
 ) {
     var title by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
+    
+    val expirationOptions = listOf("1 Hour", "6 Hours", "12 Hours", "24 Hours", "48 Hours", "Permanent")
+    var expanded by remember { mutableStateOf(false) }
+    var selectedOption by remember { mutableStateOf(expirationOptions.last()) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -119,11 +129,50 @@ fun AnnouncementEditorDialog(
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 3
                 )
+                
+                ExposedDropdownMenuBox(
+                    expanded = expanded,
+                    onExpandedChange = { expanded = it }
+                ) {
+                    OutlinedTextField(
+                        value = selectedOption,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Expiration Time") },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+                        modifier = Modifier.menuAnchor().fillMaxWidth()
+                    )
+                    ExposedDropdownMenu(
+                        expanded = expanded,
+                        onDismissRequest = { expanded = false }
+                    ) {
+                        expirationOptions.forEach { option ->
+                            DropdownMenuItem(
+                                text = { Text(option) },
+                                onClick = {
+                                    selectedOption = option
+                                    expanded = false
+                                }
+                            )
+                        }
+                    }
+                }
             }
         },
         confirmButton = {
             Button(
-                onClick = { onSave(title, description) },
+                onClick = { 
+                    val durationMs = when (selectedOption) {
+                        "1 Hour" -> 3600000L
+                        "6 Hours" -> 21600000L
+                        "12 Hours" -> 43200000L
+                        "24 Hours" -> 86400000L
+                        "48 Hours" -> 172800000L
+                        else -> null
+                    }
+                    val expiresAt = durationMs?.let { System.currentTimeMillis() + it }
+                    onSave(title, description, expiresAt) 
+                },
                 enabled = title.isNotBlank() && description.isNotBlank()
             ) {
                 Text("Post")

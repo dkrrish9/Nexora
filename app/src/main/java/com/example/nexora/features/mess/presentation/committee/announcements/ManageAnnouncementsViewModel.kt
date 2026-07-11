@@ -48,7 +48,7 @@ class ManageAnnouncementsViewModel @Inject constructor(
         }
     }
 
-    fun postAnnouncement(title: String, description: String, postedBy: String = "Committee") {
+    fun postAnnouncement(title: String, description: String, expiresAt: Long? = null, postedBy: String = "Committee") {
         if (title.isBlank() || description.isBlank()) return
         
         viewModelScope.launch {
@@ -57,7 +57,8 @@ class ManageAnnouncementsViewModel @Inject constructor(
                 title = title.trim(),
                 description = description.trim(),
                 date = System.currentTimeMillis(),
-                postedBy = postedBy
+                postedBy = postedBy,
+                expiresAt = expiresAt
             )
             repository.postAnnouncement(announcement)
         }

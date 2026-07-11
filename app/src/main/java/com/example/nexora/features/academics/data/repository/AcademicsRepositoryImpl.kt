@@ -78,6 +78,27 @@ class AcademicsRepositoryImpl @Inject constructor(
         return firestoreDataSource.addTimetableEntry(data)
     }
 
+    override suspend fun updateTimetableEntry(entry: TimetableEntry): Result<Unit> {
+        val data = mapOf(
+            "id" to entry.id,
+            "subjectName" to entry.subjectName,
+            "facultyName" to entry.facultyName,
+            "roomNumber" to entry.roomNumber,
+            "date" to entry.date,
+            "startTime" to entry.startTime,
+            "endTime" to entry.endTime,
+            "isLab" to entry.isLab,
+            "branch" to entry.branch,
+            "semester" to entry.semester
+        )
+        return try {
+            firestore.collection("timetables").document(entry.id).set(data).await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     override suspend fun deleteTimetableEntry(entryId: String): Result<Unit> {
         academicsDao.deleteTimetableEntry(entryId)
         return firestoreDataSource.deleteTimetableEntry(entryId)
@@ -179,6 +200,7 @@ class AcademicsRepositoryImpl @Inject constructor(
         return firestoreDataSource.submitBulkAttendance(sessionData, recordsData)
     }
 
+    
     override fun observeAttendanceSessions(branch: String, semester: Int, subjectName: String): Flow<List<AttendanceSession>> = callbackFlow {
         val listener = firestore.collection("attendance_sessions")
             .whereEqualTo("branch", branch)
@@ -200,6 +222,29 @@ class AcademicsRepositoryImpl @Inject constructor(
                 }
             }
         awaitClose { listener.remove() }
+    }
+
+    override suspend fun getSessionsForSubject(branch: String, semester: Int, subjectName: String): List<AttendanceSession> {
+        return try {
+            val snapshot = firestore.collection("attendance_sessions")
+                .whereEqualTo("branch", branch)
+                .whereEqualTo("semester", semester)
+                .whereEqualTo("subjectName", subjectName)
+                .get()
+                .await()
+            snapshot.documents.mapNotNull { doc ->
+                AttendanceSession(
+                    id = doc.id,
+                    branch = doc.getString("branch") ?: branch,
+                    semester = doc.getLong("semester")?.toInt() ?: semester,
+                    subjectName = doc.getString("subjectName") ?: subjectName,
+                    date = doc.getLong("date") ?: 0L,
+                    attendance = (doc.get("attendance") as? Map<String, Boolean>) ?: emptyMap()
+                )
+            }
+        } catch (e: Exception) {
+            emptyList()
+        }
     }
 
     // --- Assignments ---
@@ -274,7 +319,6 @@ class AcademicsRepositoryImpl @Inject constructor(
                     subjectName = doc.getString("subjectName") ?: "",
                     facultyName = doc.getString("facultyName") ?: "",
                     credits = doc.getLong("credits")?.toInt() ?: 0,
-                    classroom = doc.getString("classroom") ?: "",
                     labDetails = doc.getString("labDetails") ?: "",
                     courseDescription = doc.getString("courseDescription") ?: "",
                     syllabusUrl = doc.getString("syllabusUrl") ?: "",
@@ -290,13 +334,30 @@ class AcademicsRepositoryImpl @Inject constructor(
         return academicsDao.getSubjectsForClass(branch, semester).map { list -> list.map { it.toDomain() } }
     }
 
+    
+    
+    override suspend fun updateSubject(subject: Subject): Result<Unit> {
+        val data = mapOf(
+            "id" to subject.id,
+            "subjectName" to subject.subjectName,
+            "facultyName" to subject.facultyName,
+            "credits" to subject.credits,
+            "labDetails" to subject.labDetails,
+            "courseDescription" to subject.courseDescription,
+            "syllabusUrl" to subject.syllabusUrl,
+            "referenceBooks" to subject.referenceBooks,
+            "branch" to subject.branch,
+            "semester" to subject.semester
+        )
+        return firestoreDataSource.updateSubject(data)
+    }
+
     override suspend fun addSubject(subject: Subject): Result<Unit> {
         val data = mapOf(
             "id" to subject.id,
             "subjectName" to subject.subjectName,
             "facultyName" to subject.facultyName,
             "credits" to subject.credits,
-            "classroom" to subject.classroom,
             "labDetails" to subject.labDetails,
             "courseDescription" to subject.courseDescription,
             "syllabusUrl" to subject.syllabusUrl,
@@ -308,8 +369,19 @@ class AcademicsRepositoryImpl @Inject constructor(
     }
 
     // --- Exams ---
+    override suspend fun deleteSubject(subjectId: String): Result<Unit> {
+        academicsDao.deleteSubject(subjectId)
+        return try {
+            firestore.collection("subjects").document(subjectId).delete().await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
     override fun observeExamSchedules(branch: String, semester: Int): Flow<List<ExamSchedule>> {
-        setupGlobalFirestoreListener("exams", "branch", branch, "semester", semester) { documents ->
+        val filterBranch = if (branch.isEmpty()) null else branch
+        val filterSemester = if (semester == 0) null else semester
+        setupGlobalFirestoreListener("exams", if (filterBranch != null) "branch" else null, filterBranch, if (filterSemester != null) "semester" else null, filterSemester) { documents ->
             val exams = documents.map { doc ->
                 ExamScheduleEntity(
                     id = doc.id,
@@ -328,7 +400,11 @@ class AcademicsRepositoryImpl @Inject constructor(
                 academicsDao.insertExamSchedules(exams)
             }
         }
-        return academicsDao.getExamSchedulesForClass(branch, semester).map { list -> list.map { it.toDomain() } }
+        return if (branch.isEmpty() && semester == 0) {
+            academicsDao.getAllExamSchedules().map { list -> list.map { it.toDomain() } }
+        } else {
+            academicsDao.getExamSchedulesForClass(branch, semester).map { list -> list.map { it.toDomain() } }
+        }
     }
 
     // --- Grades (Local Only) ---

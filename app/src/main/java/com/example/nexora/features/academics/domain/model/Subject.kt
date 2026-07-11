@@ -5,7 +5,6 @@ data class Subject(
     val subjectName: String = "",
     val facultyName: String = "",
     val credits: Int = 0,
-    val classroom: String = "",
     val labDetails: String = "",
     val courseDescription: String = "",
     val syllabusUrl: String = "",

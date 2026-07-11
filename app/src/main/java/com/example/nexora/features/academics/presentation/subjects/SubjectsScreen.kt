@@ -7,6 +7,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -31,8 +33,10 @@ fun SubjectsScreen(
     SubjectsContent(
         state = state,
         onAddSubject = { viewModel.addSubject(it) },
+        onUpdateSubject = { viewModel.updateSubject(it) },
+        onDeleteSubject = { id -> viewModel.deleteSubject(id) },
         onClassChange = { branch, semester -> viewModel.setTargetClass(branch, semester) },
-        onUploadSyllabus = { id, title, url -> viewModel.uploadSyllabusPdf(id, title, url) },
+        onUploadSyllabus = { id, title, uri -> viewModel.uploadSyllabusPdfFile(id, title, uri) },
         onDeleteSyllabus = { docId -> viewModel.deleteSyllabusPdf(docId) }
     )
 }
@@ -42,13 +46,29 @@ fun SubjectsScreen(
 fun SubjectsContent(
     state: SubjectsState,
     onAddSubject: (Subject) -> Unit = {},
+    onUpdateSubject: (Subject) -> Unit = {},
+    onDeleteSubject: (String) -> Unit = {},
     onClassChange: (String, Int) -> Unit = { _, _ -> },
-    onUploadSyllabus: (String, String, String) -> Unit = { _, _, _ -> },
+    onUploadSyllabus: (String, String, android.net.Uri) -> Unit = { _, _, _ -> },
     onDeleteSyllabus: (String) -> Unit = {}
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
+    var subjectToEdit by remember { mutableStateOf<com.example.nexora.features.academics.domain.model.Subject?>(null) }
     var showUploadPdfDialog by remember { mutableStateOf<String?>(null) } // SubjectId
-    val canManage = state.userRole in listOf("cr", "developer", "faculty")
+    var subjectToDelete by remember { mutableStateOf<Subject?>(null) }
+    var selectedUri by remember { mutableStateOf<android.net.Uri?>(null) }
+    var documentTitle by remember { mutableStateOf("") }
+    
+    val launcher = androidx.activity.compose.rememberLauncherForActivityResult(
+        contract = androidx.activity.result.contract.ActivityResultContracts.GetContent()
+    ) { uri: android.net.Uri? ->
+        if (uri != null && showUploadPdfDialog != null) {
+            selectedUri = uri
+        } else {
+            showUploadPdfDialog = null
+        }
+    }
+    val canManage = state.userRole in listOf("cr", "developer")
 
     Scaffold(
         topBar = {
@@ -86,6 +106,7 @@ fun SubjectsContent(
                                 onClassChange(state.selectedBranch, semester)
                             }
                         },
+                        enabled = state.userRole.equals("developer", ignoreCase = true),
                         modifier = Modifier.padding(16.dp)
                     )
                 }
@@ -116,9 +137,19 @@ fun SubjectsContent(
                                 SubjectCard(
                                     subject = subject,
                                     syllabusDocument = doc,
-                                    canManageSyllabus = state.userRole in listOf("developer", "faculty"),
-                                    onUploadClick = { showUploadPdfDialog = subject.id },
-                                    onDeleteSyllabus = { docId -> onDeleteSyllabus(docId) }
+                                    canManageSyllabus = state.userRole in listOf("developer", "cr"),
+                                    onUploadClick = { 
+                                        showUploadPdfDialog = subject.id
+                                        launcher.launch("application/pdf")
+                                    },
+                                    onDeleteSyllabus = { docId -> onDeleteSyllabus(docId) },
+                                    onEditSubject = {
+                                        subjectToEdit = subject
+                                        showAddDialog = true
+                                    },
+                                    onDeleteSubject = {
+                                        subjectToDelete = subject
+                                    }
                                 )
                             }
                         }
@@ -128,21 +159,84 @@ fun SubjectsContent(
 
         if (showAddDialog) {
             AddSubjectDialog(
-                onDismiss = { showAddDialog = false },
-                onAdd = {
-                    onAddSubject(it)
+                userRole = state.userRole,
+                userBranch = state.selectedBranch,
+                userSemester = state.selectedSemester.takeIf { it > 0 },
+                onDismiss = { 
                     showAddDialog = false
+                    subjectToEdit = null
+                },
+                onAdd = {
+                    if (subjectToEdit == null) {
+                        onAddSubject(it)
+                    } else {
+                        onUpdateSubject(it.copy(id = subjectToEdit!!.id))
+                    }
+                    showAddDialog = false
+                    subjectToEdit = null
+                },
+                subjectToEdit = subjectToEdit
+            )
+        }
+        if (subjectToDelete != null) {
+            AlertDialog(
+                onDismissRequest = { subjectToDelete = null },
+                title = { Text("Delete Subject") },
+                text = { Text("Are you sure you want to delete ${subjectToDelete?.subjectName}? This will also delete any syllabus associated with it.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        onDeleteSubject(subjectToDelete!!.id)
+                        subjectToDelete = null
+                    }) {
+                        Text("Delete", color = MaterialTheme.colorScheme.error)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { subjectToDelete = null }) {
+                        Text("Cancel")
+                    }
                 }
             )
         }
+
         
-        if (showUploadPdfDialog != null) {
-            LinkSubmissionDialog(
-                title = "Upload Syllabus PDF Link",
-                onDismiss = { showUploadPdfDialog = null },
-                onSubmit = { title, url ->
-                    onUploadSyllabus(showUploadPdfDialog!!, title, url)
+        if (showUploadPdfDialog != null && selectedUri != null) {
+            AlertDialog(
+                onDismissRequest = { 
                     showUploadPdfDialog = null
+                    selectedUri = null 
+                    documentTitle = ""
+                },
+                title = { Text("Upload Syllabus PDF") },
+                text = {
+                    Column {
+                        Text("Selected file ready to upload.")
+                        Spacer(modifier = Modifier.height(8.dp))
+                        OutlinedTextField(
+                            value = documentTitle,
+                            onValueChange = { documentTitle = it },
+                            label = { Text("Document Title (Optional)") },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val title = if (documentTitle.isNotBlank()) documentTitle else "Syllabus PDF"
+                        onUploadSyllabus(showUploadPdfDialog!!, title, selectedUri!!)
+                        showUploadPdfDialog = null
+                        selectedUri = null
+                        documentTitle = ""
+                    }) {
+                        Text("Upload")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { 
+                        showUploadPdfDialog = null
+                        selectedUri = null 
+                        documentTitle = ""
+                    }) { Text("Cancel") }
                 }
             )
         }
@@ -155,8 +249,8 @@ fun SubjectsContent(
 fun SubjectsScreenPreview() {
     MaterialTheme {
         val sampleSubjects = listOf(
-            Subject(id = "1", subjectName = "Data Structures", facultyName = "Dr. Smith", credits = 4, classroom = "Room 101", branch = "IT", semester = 3),
-            Subject(id = "2", subjectName = "Algorithms", facultyName = "Prof. Johnson", credits = 3, classroom = "Room 102", branch = "IT", semester = 3)
+            Subject(id = "1", subjectName = "Data Structures", facultyName = "Dr. Smith", credits = 4, branch = "IT", semester = 3),
+            Subject(id = "2", subjectName = "Algorithms", facultyName = "Prof. Johnson", credits = 3, branch = "IT", semester = 3)
         )
         SubjectsContent(state = SubjectsState(subjects = sampleSubjects, isLoading = false))
     }
@@ -168,7 +262,9 @@ fun SubjectCard(
     syllabusDocument: Document? = null,
     canManageSyllabus: Boolean = false,
     onUploadClick: () -> Unit = {},
-    onDeleteSyllabus: (String) -> Unit = {}
+    onDeleteSyllabus: (String) -> Unit = {},
+    onEditSubject: () -> Unit = {},
+    onDeleteSubject: () -> Unit = {}
 ) {
     val context = LocalContext.current
     
@@ -177,12 +273,29 @@ fun SubjectCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = subject.subjectName,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = subject.subjectName,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+                if (canManageSyllabus) {
+                    Row {
+                        IconButton(onClick = onEditSubject) {
+                            Icon(Icons.Default.Edit, contentDescription = "Edit Subject")
+                        }
+                        IconButton(onClick = onDeleteSubject) {
+                            Icon(Icons.Default.Delete, contentDescription = "Delete Subject", tint = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                }
+            }
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = "Prof. ${subject.facultyName}",
@@ -192,8 +305,7 @@ fun SubjectCard(
             Spacer(modifier = Modifier.height(8.dp))
             
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text(text = "Credits: ${subject.credits}", style = MaterialTheme.typography.labelMedium)
-                Text(text = "Room: ${subject.classroom}", style = MaterialTheme.typography.labelMedium)
+                Text(text = "Credits: ${subject.credits}", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(bottom = 8.dp))
             }
             
             if (subject.courseDescription.isNotEmpty()) {
@@ -221,7 +333,7 @@ fun SubjectCard(
                 ) {
                     Icon(Icons.Default.Add, contentDescription = "Upload Syllabus")
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Upload Syllabus Link")
+                    Text("Upload Syllabus")
                 }
             }
         }
@@ -230,39 +342,38 @@ fun SubjectCard(
 
 @Composable
 fun AddSubjectDialog(
+    userRole: String,
+    userBranch: String,
+    userSemester: Int?,
     onDismiss: () -> Unit,
-    onAdd: (Subject) -> Unit
+    onAdd: (com.example.nexora.features.academics.domain.model.Subject) -> Unit,
+    subjectToEdit: com.example.nexora.features.academics.domain.model.Subject?
 ) {
-    var subjectName by remember { mutableStateOf("") }
-    var facultyName by remember { mutableStateOf("") }
-    var credits by remember { mutableStateOf("") }
+    var subjectName by remember { mutableStateOf(subjectToEdit?.subjectName ?: "") }
+    var facultyName by remember { mutableStateOf(subjectToEdit?.facultyName ?: "") }
+    var credits by remember { mutableStateOf(subjectToEdit?.credits?.toString() ?: "") }
     
-    var selectedBranch by remember { mutableStateOf("") }
-    var selectedSemester by remember { mutableStateOf<Int?>(null) }
-    var expandedYear by remember { mutableStateOf(false) }
-    var expandedSemester by remember { mutableStateOf(false) }
-    var expandedBranch by remember { mutableStateOf(false) }
+    var selectedBranch by remember { mutableStateOf(subjectToEdit?.branch ?: if (userRole.equals("cr", true)) userBranch else "") }
+    var selectedSemester by remember { mutableStateOf<Int?>(subjectToEdit?.semester ?: if (userRole.equals("cr", true)) userSemester else null) }
     
-    var internalYear by remember { mutableStateOf(selectedSemester?.let { (it + 1) / 2 }?.toString() ?: "") }
-    
-    LaunchedEffect(selectedSemester) {
-        if (selectedSemester != null) {
-            internalYear = ((selectedSemester!! + 1) / 2).toString()
-        }
-    }
-    
-    val years = listOf("1", "2", "3", "4")
-    val availableSemesters = if (internalYear.isNotEmpty()) {
-        val y = internalYear.toIntOrNull() ?: 1
-        listOf(y * 2 - 1, y * 2)
-    } else emptyList()
-    val branches = listOf("CS", "CSAI", "CSB", "IT")
-
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add Subject") },
+        title = { Text(if (subjectToEdit != null) "Edit Subject" else "Add Subject") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (userRole.equals("cr", ignoreCase = true)) {
+                    Text("Target Class: $userBranch, Sem $userSemester", style = MaterialTheme.typography.labelMedium)
+                } else {
+                    Text("Target Class", style = MaterialTheme.typography.labelMedium)
+                    TargetClassSelector(
+                        selectedBranch = selectedBranch,
+                        selectedSemester = selectedSemester,
+                        onBranchChange = { selectedBranch = it },
+                        onSemesterChange = { selectedSemester = it },
+                        enabled = userRole.equals("developer", ignoreCase = true)
+                    )
+                }
+                Spacer(modifier = Modifier.height(4.dp))
                 OutlinedTextField(
                     value = subjectName,
                     onValueChange = { subjectName = it },
@@ -281,50 +392,6 @@ fun AddSubjectDialog(
                     label = { Text("Credits") },
                     modifier = Modifier.fillMaxWidth()
                 )
-                
-                Text("Target Class", style = MaterialTheme.typography.labelMedium)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(modifier = Modifier.weight(1f)) {
-                        Button(onClick = { expandedYear = true }, modifier = Modifier.fillMaxWidth()) {
-                            Text(if (internalYear.isEmpty()) "Year" else internalYear)
-                        }
-                        DropdownMenu(expanded = expandedYear, onDismissRequest = { expandedYear = false }) {
-                            years.forEach { y ->
-                                DropdownMenuItem(text = { Text(y) }, onClick = { 
-                                    expandedYear = false
-                                    internalYear = y
-                                    selectedSemester = null // Reset semester when year changes
-                                })
-                            }
-                        }
-                    }
-                    Box(modifier = Modifier.weight(1f)) {
-                        Button(onClick = { expandedSemester = true }, modifier = Modifier.fillMaxWidth(), enabled = availableSemesters.isNotEmpty()) {
-                            Text(if (selectedSemester == null) "Sem" else selectedSemester.toString())
-                        }
-                        DropdownMenu(expanded = expandedSemester, onDismissRequest = { expandedSemester = false }) {
-                            availableSemesters.forEach { s ->
-                                DropdownMenuItem(text = { Text(s.toString()) }, onClick = { 
-                                    selectedSemester = s
-                                    expandedSemester = false
-                                })
-                            }
-                        }
-                    }
-                    Box(modifier = Modifier.weight(1f)) {
-                        Button(onClick = { expandedBranch = true }, modifier = Modifier.fillMaxWidth()) {
-                            Text(if (selectedBranch.isEmpty()) "Branch" else selectedBranch)
-                        }
-                        DropdownMenu(expanded = expandedBranch, onDismissRequest = { expandedBranch = false }) {
-                            branches.forEach { b ->
-                                DropdownMenuItem(text = { Text(b) }, onClick = { 
-                                    selectedBranch = b
-                                    expandedBranch = false
-                                })
-                            }
-                        }
-                    }
-                }
             }
         },
         confirmButton = {
@@ -342,7 +409,7 @@ fun AddSubjectDialog(
                     }
                 }
             ) {
-                Text("Add")
+                Text(if (subjectToEdit != null) "Save" else "Add")
             }
         },
         dismissButton = {

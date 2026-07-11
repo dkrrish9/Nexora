@@ -14,7 +14,8 @@ fun TargetClassSelector(
     selectedSemester: Int?,
     onBranchChange: (String) -> Unit,
     onSemesterChange: (Int?) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
 ) {
     var expandedYear by remember { mutableStateOf(false) }
     var expandedSemester by remember { mutableStateOf(false) }
@@ -47,14 +48,15 @@ fun TargetClassSelector(
         ) {
         // Year Dropdown
         ExposedDropdownMenuBox(
-            expanded = expandedYear,
-            onExpandedChange = { expandedYear = !expandedYear },
+            expanded = expandedYear && enabled,
+            onExpandedChange = { if (enabled) expandedYear = !expandedYear },
             modifier = Modifier.weight(1f)
         ) {
             OutlinedTextField(
                 value = if (internalYear.isNotEmpty()) "Year $internalYear" else "",
                 onValueChange = {},
                 readOnly = true,
+                enabled = enabled,
                 label = { Text("Year") },
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedYear) },
                 colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
@@ -80,8 +82,8 @@ fun TargetClassSelector(
 
         // Semester Dropdown
         ExposedDropdownMenuBox(
-            expanded = expandedSemester,
-            onExpandedChange = { if (availableSemesters.isNotEmpty()) expandedSemester = !expandedSemester },
+            expanded = expandedSemester && enabled,
+            onExpandedChange = { if (availableSemesters.isNotEmpty() && enabled) expandedSemester = !expandedSemester },
             modifier = Modifier.weight(1f)
         ) {
             OutlinedTextField(
@@ -89,7 +91,7 @@ fun TargetClassSelector(
                 onValueChange = {},
                 readOnly = true,
                 label = { Text("Semester") },
-                enabled = availableSemesters.isNotEmpty(),
+                enabled = availableSemesters.isNotEmpty() && enabled,
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedSemester) },
                 colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
                 modifier = Modifier.menuAnchor().fillMaxWidth()
@@ -114,14 +116,15 @@ fun TargetClassSelector(
 
         // Branch Dropdown
         ExposedDropdownMenuBox(
-            expanded = expandedBranch,
-            onExpandedChange = { expandedBranch = !expandedBranch },
+            expanded = expandedBranch && enabled,
+            onExpandedChange = { if (enabled) expandedBranch = !expandedBranch },
             modifier = Modifier.fillMaxWidth()
         ) {
             OutlinedTextField(
                 value = selectedBranch,
                 onValueChange = {},
                 readOnly = true,
+                enabled = enabled,
                 label = { Text("Branch") },
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedBranch) },
                 colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),

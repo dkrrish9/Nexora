@@ -60,7 +60,7 @@ class ExamScheduleViewModel @Inject constructor(
                     return@launch
                 }
                 
-                val userRole = user.roles.firstOrNull { it.lowercase() in listOf("developer", "cr", "faculty") }?.lowercase() ?: "student"
+                val userRole = user.roles.firstOrNull { it.lowercase() in listOf("developer", "cr") }?.lowercase() ?: "student"
 
                 _state.value = _state.value.copy(
                     userRole = userRole,

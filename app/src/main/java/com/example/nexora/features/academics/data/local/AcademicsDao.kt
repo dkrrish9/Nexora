@@ -75,7 +75,13 @@ interface AcademicsDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertSubjects(subjects: List<SubjectEntity>)
 
+    @Query("DELETE FROM subjects WHERE id = :subjectId")
+    suspend fun deleteSubject(subjectId: String)
+
     // Exams
+    @Query("SELECT * FROM exam_schedules ORDER BY date ASC")
+    fun getAllExamSchedules(): Flow<List<ExamScheduleEntity>>
+
     @Query("SELECT * FROM exam_schedules WHERE branch = :branch AND semester = :semester ORDER BY date ASC")
     fun getExamSchedulesForClass(branch: String, semester: Int): Flow<List<ExamScheduleEntity>>
     

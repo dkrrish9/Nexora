@@ -10,19 +10,27 @@ import com.example.nexora.features.academics.domain.model.PersonalActivity
 import com.example.nexora.features.academics.domain.model.PersonalAttendanceRecord
 import com.example.nexora.features.academics.domain.repository.AcademicsRepository
 import com.example.nexora.features.academics.domain.repository.PersonalAttendanceRepository
+import com.example.nexora.features.academics.domain.model.AttendanceSession
+import com.example.nexora.features.academics.domain.util.AttendanceCsvGenerator
+import android.content.Context
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 import java.util.UUID
 import javax.inject.Inject
 
 data class AttendanceState(
     val records: List<AttendanceRecord> = emptyList(),
     val masterRecords: List<AttendanceRecord> = emptyList(),
+    val sessions: List<AttendanceSession> = emptyList(),
+    val selectedSessionId: String = "",
     val isLoading: Boolean = true,
     val canManage: Boolean = false,
+    val userRole: String = "student",
     val error: String? = null,
     val branch: String? = null,
     val semester: Int? = null,
@@ -67,11 +75,28 @@ class AttendanceViewModel @Inject constructor(
                 }
 
                 val canManage = permissionManager.canManageAttendance(user)
+                val userRole = if (permissionManager.isDeveloper(user)) "developer" else if (permissionManager.isCR(user)) "cr" else "student"
+                
+                var targetBranch = ""
+                var targetSemester = 1
+                
+                if (userRole == "cr") {
+                    targetBranch = user.branch
+                    targetSemester = user.semester
+                }
+                
                 _state.value = _state.value.copy(
                     branch = user.branch,
                     semester = user.semester,
-                    canManage = canManage
+                    canManage = canManage,
+                    userRole = userRole,
+                    targetBranch = targetBranch,
+                    targetSemester = targetSemester
                 )
+                
+                if (userRole == "cr") {
+                    onTargetClassSelected(targetBranch, targetSemester)
+                }
 
                 academicsRepository.observeAttendance(user.rollNumber, isGlobal = false).collect { records ->
                     _state.value = _state.value.copy(
@@ -118,14 +143,18 @@ class AttendanceViewModel @Inject constructor(
     }
 
     fun onSubjectSelected(subject: String) {
-        _state.value = _state.value.copy(selectedSubject = subject)
+        _state.value = _state.value.copy(selectedSubject = subject, selectedSessionId = "")
         loadMasterAttendance()
     }
+
+    private var sessionsJob: kotlinx.coroutines.Job? = null
 
     private fun loadMasterAttendance() {
         val branch = _state.value.targetBranch
         val semester = _state.value.targetSemester
         val subject = _state.value.selectedSubject
+
+        sessionsJob?.cancel()
 
         if (branch.isNotBlank() && semester > 0 && subject.isNotBlank()) {
             viewModelScope.launch {
@@ -134,6 +163,52 @@ class AttendanceViewModel @Inject constructor(
                     _state.value = _state.value.copy(masterRecords = result.getOrNull() ?: emptyList())
                 }
             }
+            
+            sessionsJob = viewModelScope.launch {
+                academicsRepository.observeAttendanceSessions(branch, semester, subject).collect { list ->
+                    _state.value = _state.value.copy(
+                        sessions = list.sortedByDescending { it.date },
+                        selectedSessionId = list.maxByOrNull { it.date }?.id ?: ""
+                    )
+                }
+            }
+        }
+    }
+    
+    fun onSessionSelected(sessionId: String) {
+        _state.value = _state.value.copy(selectedSessionId = sessionId)
+    }
+
+    fun downloadSemesterReport(context: Context, onComplete: (java.io.File?) -> Unit = {}) {
+        val state = _state.value
+        if (state.masterRecords.isNotEmpty()) {
+            viewModelScope.launch {
+                val file = AttendanceCsvGenerator.generateSemesterReport(
+                    context, state.selectedSubject, state.targetBranch, state.targetSemester, state.masterRecords, state.sessions
+                )
+                withContext(Dispatchers.Main) {
+                    onComplete(file)
+                }
+            }
+        } else {
+            onComplete(null)
+        }
+    }
+
+    fun downloadDailyReport(context: Context, onComplete: (java.io.File?) -> Unit = {}) {
+        val state = _state.value
+        val session = state.sessions.find { it.id == state.selectedSessionId }
+        if (session != null) {
+            viewModelScope.launch {
+                val file = AttendanceCsvGenerator.generateDailyReport(
+                    context, session.subjectName, session.branch, session.semester, session.date, session.attendance
+                )
+                withContext(Dispatchers.Main) {
+                    onComplete(file)
+                }
+            }
+        } else {
+            onComplete(null)
         }
     }
     

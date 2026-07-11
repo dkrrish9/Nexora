@@ -41,11 +41,9 @@ data class RoleOption(val id: String, val label: String, val description: String
 
 val ALL_ROLES = listOf(
     RoleOption("CR", "Class Representative", "Represent your class", "📋"),
-    RoleOption("Faculty", "Faculty", "Academic staff member", "👨‍🏫"),
     RoleOption("MessCommittee", "Mess Committee", "Manage dining services", "🍽️"),
     RoleOption("ClubManager", "Club Manager", "Run a campus club", "🎯"),
-    RoleOption("PlacementCell", "Placement Cell", "Help with placements", "💼"),
-    RoleOption("Librarian", "Librarian", "Manage the library", "📚")
+    RoleOption("PlacementCell", "Placement Cell", "Help with placements", "💼")
 )
 
 @Composable

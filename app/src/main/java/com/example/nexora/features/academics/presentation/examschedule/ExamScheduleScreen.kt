@@ -48,8 +48,7 @@ fun ExamScheduleContent(
     var selectedUri by remember { mutableStateOf<android.net.Uri?>(null) }
     var documentTitle by remember { mutableStateOf("") }
     
-    val canManage = state.userRole in listOf("cr", "developer")
-    val isFacultyOrDev = state.userRole in listOf("developer", "faculty")
+    val canManage = state.userRole in listOf("developer", "cr")
     
     val filePickerLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
         contract = androidx.activity.result.contract.ActivityResultContracts.GetContent()
@@ -91,22 +90,7 @@ fun ExamScheduleContent(
                 .padding(paddingValues)
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
-                if (isFacultyOrDev) {
-                    TargetClassSelector(
-                        selectedBranch = state.selectedBranch,
-                        selectedSemester = state.selectedSemester.takeIf { it > 0 },
-                        onBranchChange = { branch ->
-                            onClassChange(branch, state.selectedSemester)
-                        },
-                        onSemesterChange = { semester ->
-                            if (semester != null) {
-                                onClassChange(state.selectedBranch, semester)
-                            }
-                        },
-                        modifier = Modifier.padding(16.dp)
-                    )
-                    HorizontalDivider()
-                }
+
 
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                     if (state.isLoading) {

@@ -11,6 +11,7 @@ import com.example.nexora.features.document.domain.model.Document
 import com.example.nexora.features.document.domain.model.DocumentType
 import com.example.nexora.features.document.domain.model.DocumentVisibility
 import com.example.nexora.features.document.domain.repository.DocumentRepository
+import com.example.nexora.features.resources.data.remote.CloudinaryUploadService
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -39,7 +40,8 @@ class TimetableViewModel @Inject constructor(
     private val documentRepository: DocumentRepository,
     private val authRepository: AuthRepository,
     private val userRepository: UserRepository,
-    private val permissionManager: PermissionManager
+    private val permissionManager: PermissionManager,
+    private val cloudinaryUploadService: CloudinaryUploadService
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(TimetableState())
@@ -64,8 +66,7 @@ class TimetableViewModel @Inject constructor(
                     return@launch
                 }
 
-                val rolesLower = user.roles.map { it.lowercase() }
-                val role = if ("developer" in rolesLower) "developer" else if ("faculty" in rolesLower) "faculty" else if ("cr" in rolesLower) "cr" else "student"
+                val role = if (permissionManager.isDeveloper(user)) "developer" else if (permissionManager.isCR(user)) "cr" else "student"
                 val canEdit = permissionManager.canEditTimetable(user)
                 _state.value = _state.value.copy(
                     branch = user.branch,
@@ -74,7 +75,10 @@ class TimetableViewModel @Inject constructor(
                     userRole = role
                 )
 
-                if (role == "faculty" || role == "developer") {
+                if (role == "cr") {
+                    _state.value = _state.value.copy(isLoading = false)
+                    onTargetClassSelected(user.branch, user.semester)
+                } else if (role == "developer") {
                     _state.value = _state.value.copy(isLoading = false)
                 } else {
                     observeTimetable(user.branch, user.semester)
@@ -159,6 +163,13 @@ class TimetableViewModel @Inject constructor(
         }
     }
 
+    fun updateTimetableEntry(entry: TimetableEntry) {
+        if (!_state.value.canEdit) return
+        viewModelScope.launch {
+            academicsRepository.updateTimetableEntry(entry)
+        }
+    }
+
     fun deleteTimetableEntry(entryId: String) {
         if (!_state.value.canEdit) return
         viewModelScope.launch {
@@ -166,30 +177,50 @@ class TimetableViewModel @Inject constructor(
         }
     }
     
-    fun uploadTimetablePdf(title: String, url: String) {
+    fun uploadTimetablePdfFile(title: String, uri: android.net.Uri) {
         if (!_state.value.canEdit) return
         
         val targetBranch = _state.value.targetBranch.ifEmpty { _state.value.branch ?: return }
         val targetSemester = if (_state.value.targetBranch.isNotEmpty()) _state.value.targetSemester else (_state.value.semester ?: return)
         
+        _state.value = _state.value.copy(isLoading = true)
         viewModelScope.launch {
-            val firebaseUser = authRepository.getCurrentUser() ?: return@launch
-            val userProfile = userRepository.getUser(firebaseUser.uid)
-            
-            val doc = Document(
-                id = UUID.randomUUID().toString(),
-                title = title,
-                documentType = DocumentType.TIMETABLE,
-                visibility = DocumentVisibility.SEMESTER_ONLY,
-                externalUrl = url,
-                branch = targetBranch,
-                semester = targetSemester,
-                uploadedByUid = firebaseUser.uid,
-                uploadedByName = userProfile?.name ?: "Unknown",
-                uploadedAt = System.currentTimeMillis(),
-                updatedAt = System.currentTimeMillis()
-            )
-            documentRepository.saveDocument(doc)
+            try {
+                val existingDoc = _state.value.timetablePdf
+                if (existingDoc != null && existingDoc.externalUrl.contains("cloudinary.com")) {
+                    val publicId = existingDoc.externalUrl.substringAfterLast("/").substringBeforeLast(".")
+                    cloudinaryUploadService.deleteFile(publicId, false)
+                    documentRepository.deleteDocument(existingDoc.id)
+                }
+                
+                val result = cloudinaryUploadService.uploadFile(uri)
+                if (result.isSuccess) {
+                    val uploadResult = result.getOrNull()
+                    val firebaseUser = authRepository.getCurrentUser() ?: return@launch
+                    val userProfile = userRepository.getUser(firebaseUser.uid)
+                    
+                    val doc = Document(
+                        id = UUID.randomUUID().toString(),
+                        title = title,
+                        documentType = DocumentType.TIMETABLE,
+                        visibility = DocumentVisibility.SEMESTER_ONLY,
+                        externalUrl = uploadResult?.secureUrl ?: "",
+                        branch = targetBranch,
+                        semester = targetSemester,
+                        uploadedByUid = firebaseUser.uid,
+                        uploadedByName = userProfile?.name ?: "Unknown",
+                        uploadedAt = System.currentTimeMillis(),
+                        updatedAt = System.currentTimeMillis()
+                    )
+                    documentRepository.saveDocument(doc)
+                } else {
+                    _state.value = _state.value.copy(error = "Upload failed: ${result.exceptionOrNull()?.message}")
+                }
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(error = e.message)
+            } finally {
+                _state.value = _state.value.copy(isLoading = false)
+            }
         }
     }
     

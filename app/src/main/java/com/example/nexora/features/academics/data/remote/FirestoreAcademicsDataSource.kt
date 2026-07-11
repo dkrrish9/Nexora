@@ -88,4 +88,11 @@ class FirestoreAcademicsDataSource @Inject constructor(
             .set(subjectData)
             .await()
     }
+
+    suspend fun updateSubject(subjectData: Map<String, Any>): Result<Unit> = runCatching {
+        firestore.collection("subjects")
+            .document(subjectData["id"] as String)
+            .set(subjectData)
+            .await()
+    }
 }

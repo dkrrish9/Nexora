@@ -3,6 +3,7 @@ package com.example.nexora.features.academics.presentation.subjects
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.nexora.data.repository.AuthRepository
+import com.example.nexora.core.security.PermissionManager
 import com.example.nexora.data.repository.UserRepository
 import com.example.nexora.features.academics.domain.model.Subject
 import com.example.nexora.features.academics.domain.repository.AcademicsRepository
@@ -10,6 +11,7 @@ import com.example.nexora.features.document.domain.model.Document
 import com.example.nexora.features.document.domain.model.DocumentType
 import com.example.nexora.features.document.domain.model.DocumentVisibility
 import com.example.nexora.features.document.domain.repository.DocumentRepository
+import com.example.nexora.features.resources.data.remote.CloudinaryUploadService
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -33,7 +35,9 @@ class SubjectsViewModel @Inject constructor(
     private val academicsRepository: AcademicsRepository,
     private val documentRepository: DocumentRepository,
     private val authRepository: AuthRepository,
-    private val userRepository: UserRepository
+    private val userRepository: UserRepository,
+    private val permissionManager: PermissionManager,
+    private val cloudinaryUploadService: CloudinaryUploadService
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SubjectsState())
@@ -87,7 +91,7 @@ class SubjectsViewModel @Inject constructor(
                     return@launch
                 }
                 
-                val userRole = user.roles.firstOrNull { it.lowercase() in listOf("developer", "faculty", "cr") }?.lowercase() ?: "student"
+                val userRole = if (permissionManager.isDeveloper(user)) "developer" else if (permissionManager.isCR(user)) "cr" else "student"
 
                 _state.value = _state.value.copy(
                     userRole = userRole,
@@ -95,10 +99,46 @@ class SubjectsViewModel @Inject constructor(
                     selectedSemester = user.semester
                 )
 
-                observeData(user.branch, user.semester)
+                if (userRole == "cr") {
+                    setTargetClass(user.branch, user.semester)
+                } else if (userRole == "developer") {
+                    // Start with their own branch but they can change it
+                    observeData(user.branch, user.semester)
+                } else {
+                    observeData(user.branch, user.semester)
+                }
             } catch (e: Exception) {
                 _state.value = _state.value.copy(error = e.message, isLoading = false)
             }
+        }
+    }
+
+    
+    fun deleteSubject(subjectId: String) {
+        val role = _state.value.userRole
+        if (role != "cr" && role != "developer") return
+        viewModelScope.launch {
+            try {
+                // Delete associated syllabus pdf if exists
+                val doc = _state.value.syllabusPdfs[subjectId]
+                if (doc != null) {
+                    if (doc.externalUrl.contains("cloudinary.com")) {
+                        val publicId = doc.externalUrl.substringAfterLast("/").substringBeforeLast(".")
+                        cloudinaryUploadService.deleteFile(publicId, false)
+                    }
+                    documentRepository.deleteDocument(doc.id)
+                }
+                academicsRepository.deleteSubject(subjectId)
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(error = e.message)
+            }
+        }
+    }
+
+    fun updateSubject(subject: Subject) {
+        if (_state.value.userRole != "developer" && _state.value.userRole != "cr") return
+        viewModelScope.launch {
+            academicsRepository.updateSubject(subject)
         }
     }
 
@@ -108,38 +148,58 @@ class SubjectsViewModel @Inject constructor(
         }
     }
     
-    fun uploadSyllabusPdf(subjectId: String, title: String, url: String) {
+    fun uploadSyllabusPdfFile(subjectId: String, title: String, uri: android.net.Uri) {
         val role = _state.value.userRole
-        if (role != "faculty" && role != "developer") return
+        if (role != "cr" && role != "developer") return
         
         val targetBranch = _state.value.selectedBranch.ifEmpty { return }
         val targetSemester = _state.value.selectedSemester
         
+        _state.value = _state.value.copy(isLoading = true)
         viewModelScope.launch {
-            val firebaseUser = authRepository.getCurrentUser() ?: return@launch
-            val userProfile = userRepository.getUser(firebaseUser.uid)
-            
-            val doc = Document(
-                id = UUID.randomUUID().toString(),
-                title = title,
-                documentType = DocumentType.SYLLABUS,
-                visibility = DocumentVisibility.SUBJECT_ONLY,
-                externalUrl = url,
-                branch = targetBranch,
-                semester = targetSemester,
-                subjectId = subjectId,
-                uploadedByUid = firebaseUser.uid,
-                uploadedByName = userProfile?.name ?: "Unknown",
-                uploadedAt = System.currentTimeMillis(),
-                updatedAt = System.currentTimeMillis()
-            )
-            documentRepository.saveDocument(doc)
+            try {
+                val existingDoc = _state.value.syllabusPdfs[subjectId]
+                if (existingDoc != null && existingDoc.externalUrl.contains("cloudinary.com")) {
+                    val publicId = existingDoc.externalUrl.substringAfterLast("/").substringBeforeLast(".")
+                    cloudinaryUploadService.deleteFile(publicId, false)
+                    documentRepository.deleteDocument(existingDoc.id)
+                }
+                
+                val result = cloudinaryUploadService.uploadFile(uri)
+                if (result.isSuccess) {
+                    val uploadResult = result.getOrNull()
+                    val firebaseUser = authRepository.getCurrentUser() ?: return@launch
+                    val userProfile = userRepository.getUser(firebaseUser.uid)
+                    
+                    val doc = Document(
+                        id = UUID.randomUUID().toString(),
+                        title = title,
+                        documentType = DocumentType.SYLLABUS,
+                        visibility = DocumentVisibility.SUBJECT_ONLY,
+                        externalUrl = uploadResult?.secureUrl ?: "",
+                        branch = targetBranch,
+                        semester = targetSemester,
+                        subjectId = subjectId,
+                        uploadedByUid = firebaseUser.uid,
+                        uploadedByName = userProfile?.name ?: "Unknown",
+                        uploadedAt = System.currentTimeMillis(),
+                        updatedAt = System.currentTimeMillis()
+                    )
+                    documentRepository.saveDocument(doc)
+                } else {
+                    _state.value = _state.value.copy(error = "Upload failed: ${result.exceptionOrNull()?.message}")
+                }
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(error = e.message)
+            } finally {
+                _state.value = _state.value.copy(isLoading = false)
+            }
         }
     }
     
     fun deleteSyllabusPdf(documentId: String) {
         val role = _state.value.userRole
-        if (role != "faculty" && role != "developer") return
+        if (role != "cr" && role != "developer") return
         viewModelScope.launch {
             documentRepository.deleteDocument(documentId)
         }

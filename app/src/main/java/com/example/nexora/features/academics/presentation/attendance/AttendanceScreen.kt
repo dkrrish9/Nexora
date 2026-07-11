@@ -47,8 +47,36 @@ fun AttendanceScreen(
         onDeletePersonalActivity = { id -> viewModel.deletePersonalActivity(id) },
         onSelectPersonalActivity = { id -> viewModel.selectPersonalActivity(id) },
         onAddPersonalRecord = { activityId, date, isPresent, remarks -> viewModel.addPersonalAttendanceRecord(activityId, date, isPresent, remarks) },
-        onDeletePersonalRecord = { activityId, recordId -> viewModel.deletePersonalAttendanceRecord(activityId, recordId) }
+        onDeletePersonalRecord = { activityId, recordId -> viewModel.deletePersonalAttendanceRecord(activityId, recordId) },
+        onDownloadSemesterReport = { context -> 
+            viewModel.downloadSemesterReport(context) { file ->
+                if (file != null) openCsvFile(context, file)
+            }
+        },
+        onDownloadDailyReport = { context -> 
+            viewModel.downloadDailyReport(context) { file ->
+                if (file != null) openCsvFile(context, file)
+            }
+        },
+        onSessionSelected = { id -> viewModel.onSessionSelected(id) }
     )
+}
+
+fun openCsvFile(context: android.content.Context, file: java.io.File) {
+    val uri = androidx.core.content.FileProvider.getUriForFile(
+        context,
+        "${context.packageName}.fileprovider",
+        file
+    )
+    val intent = android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
+        setDataAndType(uri, "text/csv")
+        flags = android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_ACTIVITY_NEW_TASK
+    }
+    try {
+        context.startActivity(android.content.Intent.createChooser(intent, "Open CSV with..."))
+    } catch (e: Exception) {
+        android.widget.Toast.makeText(context, "No app found to open CSV", android.widget.Toast.LENGTH_SHORT).show()
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -63,8 +91,12 @@ fun AttendanceScreenContent(
     onDeletePersonalActivity: (String) -> Unit = {},
     onSelectPersonalActivity: (String) -> Unit = {},
     onAddPersonalRecord: (String, Long, Boolean, String) -> Unit = { _, _, _, _ -> },
-    onDeletePersonalRecord: (String, String) -> Unit = { _, _ -> }
+    onDeletePersonalRecord: (String, String) -> Unit = { _, _ -> },
+    onDownloadSemesterReport: (android.content.Context) -> Unit = {},
+    onDownloadDailyReport: (android.content.Context) -> Unit = {},
+    onSessionSelected: (String) -> Unit = {}
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     var selectedTabIndex by remember { mutableStateOf(0) }
     val tabs = if (state.canManage) listOf("My Attendance", "Master Record", "Personal Tracker") else listOf("My Attendance", "Personal Tracker")
 
@@ -132,44 +164,107 @@ fun AttendanceScreenContent(
                     }
                 } else if (selectedTabIndex == 1 && state.canManage) {
                     // Master Record
-                    Column(
+                    LazyColumn(
                         modifier = Modifier.fillMaxSize().padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        Text("Select Target Class", style = MaterialTheme.typography.titleMedium)
-                        TargetClassSelector(
-                            selectedBranch = state.targetBranch,
-                            selectedSemester = state.targetSemester,
-                            onBranchChange = { branch -> onTargetClassSelected(branch, state.targetSemester) },
-                            onSemesterChange = { semester -> 
-                                if (semester != null) {
-                                    onTargetClassSelected(state.targetBranch, semester)
-                                }
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                                Text("Select Target Class", style = MaterialTheme.typography.titleMedium)
+                                TargetClassSelector(
+                                    selectedBranch = state.targetBranch,
+                                    selectedSemester = state.targetSemester,
+                                    onBranchChange = { branch -> onTargetClassSelected(branch, state.targetSemester) },
+                                    onSemesterChange = { semester -> 
+                                        if (semester != null) {
+                                            onTargetClassSelected(state.targetBranch, semester)
+                                        }
+                                    },
+                                    enabled = state.userRole.equals("developer", ignoreCase = true)
+                                )
+
+                                SubjectSelector(
+                                    subjects = state.availableSubjects,
+                                    selectedSubject = state.selectedSubject,
+                                    onSubjectChange = { onSubjectSelected(it) },
+                                    enabled = state.targetBranch.isNotBlank() && state.targetSemester > 0
+                                )
                             }
-                        )
-
-                        SubjectSelector(
-                            subjects = state.availableSubjects,
-                            selectedSubject = state.selectedSubject,
-                            onSubjectChange = { onSubjectSelected(it) },
-                            enabled = state.targetBranch.isNotBlank() && state.targetSemester > 0
-                        )
-
-                        Spacer(modifier = Modifier.height(8.dp))
+                        }
                         
                         if (state.targetBranch.isNotBlank() && state.selectedSubject.isNotBlank()) {
                             if (state.masterRecords.isEmpty()) {
-                                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                    Text("No records found for this subject.")
+                                item {
+                                    Box(modifier = Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
+                                        Text("No records found for this subject.")
+                                    }
                                 }
                             } else {
-                                LazyColumn(
-                                    modifier = Modifier.fillMaxSize(),
-                                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                                ) {
-                                    items(state.masterRecords.sortedBy { it.studentId }) { record ->
-                                        AttendanceCard(record = record)
+                                item {
+                                    // Download Reports Section
+                                    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+                                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Text("Download Reports", style = MaterialTheme.typography.titleMedium)
+                                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                Button(
+                                                    onClick = { onDownloadSemesterReport(context) },
+                                                    modifier = Modifier.weight(1f)
+                                                ) {
+                                                    Text("Semester Sheet")
+                                                }
+                                            }
+                                            
+                                            if (state.sessions.isNotEmpty()) {
+                                                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                                                Text("Daily Report:", style = MaterialTheme.typography.labelMedium)
+                                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                                    var expandedSession by remember { mutableStateOf(false) }
+                                                    val selectedSession = state.sessions.find { it.id == state.selectedSessionId }
+                                                    val sessionText = if (selectedSession != null) {
+                                                        java.text.SimpleDateFormat("dd MMM yyyy", java.util.Locale.getDefault()).format(java.util.Date(selectedSession.date))
+                                                    } else "Select Date"
+                                                    
+                                                    ExposedDropdownMenuBox(
+                                                        expanded = expandedSession,
+                                                        onExpandedChange = { expandedSession = !expandedSession },
+                                                        modifier = Modifier.weight(1f)
+                                                    ) {
+                                                        OutlinedTextField(
+                                                            value = sessionText,
+                                                            onValueChange = {},
+                                                            readOnly = true,
+                                                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedSession) },
+                                                            colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
+                                                            modifier = Modifier.menuAnchor().fillMaxWidth()
+                                                        )
+                                                        ExposedDropdownMenu(expanded = expandedSession, onDismissRequest = { expandedSession = false }) {
+                                                            state.sessions.forEach { session ->
+                                                                val dateStr = java.text.SimpleDateFormat("dd MMM yyyy", java.util.Locale.getDefault()).format(java.util.Date(session.date))
+                                                                DropdownMenuItem(
+                                                                    text = { Text(dateStr) },
+                                                                    onClick = {
+                                                                        onSessionSelected(session.id)
+                                                                        expandedSession = false
+                                                                    }
+                                                                )
+                                                            }
+                                                        }
+                                                    }
+                                                    
+                                                    Button(
+                                                        onClick = { onDownloadDailyReport(context) },
+                                                        enabled = state.selectedSessionId.isNotBlank()
+                                                    ) {
+                                                        Text("Daily CSV")
+                                                    }
+                                                }
+                                            }
+                                        }
                                     }
+                                }
+                                
+                                items(state.masterRecords.sortedBy { it.studentId }) { record ->
+                                    AttendanceCard(record = record)
                                 }
                             }
                         }

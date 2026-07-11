@@ -2,11 +2,13 @@ package com.example.nexora.features.academics.presentation.timetable
 
 import android.app.DatePickerDialog
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -36,9 +38,10 @@ fun TimetableScreen(
         onAddTimetableEntry = { subject, faculty, room, date, start, end, isLab ->
             viewModel.addTimetableEntry(subject, faculty, room, date, start, end, isLab)
         },
+        onUpdateTimetableEntry = { entry -> viewModel.updateTimetableEntry(entry) },
         onDeleteTimetableEntry = { id -> viewModel.deleteTimetableEntry(id) },
         onTargetClassSelected = { branch, semester -> viewModel.onTargetClassSelected(branch, semester) },
-        onUploadTimetablePdf = { title, url -> viewModel.uploadTimetablePdf(title, url) },
+        onUploadTimetablePdf = { title, uri -> viewModel.uploadTimetablePdfFile(title, uri) },
         onDeleteTimetablePdf = { id -> viewModel.deleteTimetablePdf(id) }
     )
 }
@@ -48,14 +51,26 @@ fun TimetableScreen(
 fun TimetableContent(
     state: TimetableState,
     onAddTimetableEntry: (String, String, String, Long, String, String, Boolean) -> Unit,
+    onUpdateTimetableEntry: (TimetableEntry) -> Unit,
     onDeleteTimetableEntry: (String) -> Unit,
     onTargetClassSelected: (String, Int) -> Unit,
-    onUploadTimetablePdf: (String, String) -> Unit,
+    onUploadTimetablePdf: (String, android.net.Uri) -> Unit,
     onDeleteTimetablePdf: (String) -> Unit
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
+    var entryToEdit by remember { mutableStateOf<TimetableEntry?>(null) }
     var showUploadPdfDialog by remember { mutableStateOf(false) }
+    var selectedUri by remember { mutableStateOf<android.net.Uri?>(null) }
+    var documentTitle by remember { mutableStateOf("") }
     
+    val launcher = androidx.activity.compose.rememberLauncherForActivityResult(
+        contract = androidx.activity.result.contract.ActivityResultContracts.GetContent()
+    ) { uri: android.net.Uri? ->
+        if (uri != null) {
+            selectedUri = uri
+            showUploadPdfDialog = true
+        }
+    }
     val calendar = Calendar.getInstance()
     calendar.firstDayOfWeek = Calendar.MONDAY
     calendar.set(Calendar.DAY_OF_WEEK, Calendar.MONDAY)
@@ -101,23 +116,24 @@ fun TimetableContent(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            val isFacultyOrDev = state.userRole == "faculty" || state.userRole == "developer"
+            val canManage = state.userRole == "cr" || state.userRole == "developer"
             
-            if (isFacultyOrDev) {
+            if (canManage) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text("Select Target Class", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 8.dp))
                     TargetClassSelector(
                         selectedBranch = state.targetBranch,
                         selectedSemester = if (state.targetSemester > 0) state.targetSemester else null,
                         onBranchChange = { b -> onTargetClassSelected(b, state.targetSemester) },
-                        onSemesterChange = { s -> if (s != null) onTargetClassSelected(state.targetBranch, s) }
+                        onSemesterChange = { s -> if (s != null) onTargetClassSelected(state.targetBranch, s) },
+                        enabled = state.userRole.equals("developer", ignoreCase = true)
                     )
                 }
                 HorizontalDivider()
             }
             
             // Timetable PDF Section
-            val isTargetSelected = !isFacultyOrDev || state.targetBranch.isNotEmpty()
+            val isTargetSelected = !canManage || state.targetBranch.isNotEmpty()
             if (isTargetSelected && !state.isLoading) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text("Official Timetable Document", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 8.dp))
@@ -130,10 +146,10 @@ fun TimetableContent(
                     } else {
                         if (state.canEdit) {
                             OutlinedButton(
-                                onClick = { showUploadPdfDialog = true },
+                                onClick = { launcher.launch("application/pdf") },
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text("Upload Official Timetable PDF Link")
+                                Text("Upload Official Timetable")
                             }
                         } else {
                             Text("No official timetable uploaded yet.", style = MaterialTheme.typography.bodyMedium)
@@ -152,14 +168,14 @@ fun TimetableContent(
                         color = MaterialTheme.colorScheme.error,
                         modifier = Modifier.align(Alignment.Center)
                     )
-                } else if (isFacultyOrDev && state.targetBranch.isEmpty()) {
+                } else if (canManage && state.targetBranch.isEmpty()) {
                     Text(
                         text = "Please select a target class to view the timetable.",
                         style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.align(Alignment.Center)
                     )
                 } else {
-                    val filteredEntries = state.entries.filter { it.date in startOfWeek..endOfWeek }
+                    val filteredEntries = state.entries
                     
                     if (filteredEntries.isEmpty()) {
                         Text(
@@ -198,10 +214,13 @@ fun TimetableContent(
                                     )
                                 }
                                 items(entries.sortedBy { it.startTime }) { entry ->
-                                    val isCurrentDayOrFuture = dateMillis >= startOfToday
                                     TimetableEntryCard(
                                         entry = entry,
-                                        canEdit = state.canEdit && isCurrentDayOrFuture,
+                                        canEdit = state.canEdit,
+                                        onEdit = { 
+                                            entryToEdit = entry
+                                            showAddDialog = true
+                                        },
                                         onDelete = { onDeleteTimetableEntry(entry.id) }
                                     )
                                 }
@@ -219,21 +238,68 @@ fun TimetableContent(
                 userSemester = state.semester ?: 1,
                 availableSubjects = state.availableSubjects,
                 onTargetClassSelected = onTargetClassSelected,
-                onDismiss = { showAddDialog = false },
+                onDismiss = { 
+                    showAddDialog = false 
+                    entryToEdit = null
+                },
+                entryToEdit = entryToEdit,
                 onAdd = { subject, faculty, room, date, start, end, isLab ->
-                    onAddTimetableEntry(subject, faculty, room, date, start, end, isLab)
+                    if (entryToEdit == null) {
+                        onAddTimetableEntry(subject, faculty, room, date, start, end, isLab)
+                    } else {
+                        onUpdateTimetableEntry(entryToEdit!!.copy(
+                            subjectName = subject,
+                            facultyName = faculty,
+                            roomNumber = room,
+                            date = date,
+                            startTime = start,
+                            endTime = end,
+                            isLab = isLab
+                        ))
+                    }
                     showAddDialog = false
+                    entryToEdit = null
                 }
             )
         }
         
-        if (showUploadPdfDialog) {
-            LinkSubmissionDialog(
-                title = "Upload Timetable PDF Link",
-                onDismiss = { showUploadPdfDialog = false },
-                onSubmit = { title, url ->
-                    onUploadTimetablePdf(title, url)
+        if (showUploadPdfDialog && selectedUri != null) {
+            AlertDialog(
+                onDismissRequest = { 
                     showUploadPdfDialog = false
+                    selectedUri = null 
+                    documentTitle = ""
+                },
+                title = { Text("Upload Timetable PDF") },
+                text = {
+                    Column {
+                        Text("Selected file ready to upload.")
+                        Spacer(modifier = Modifier.height(8.dp))
+                        OutlinedTextField(
+                            value = documentTitle,
+                            onValueChange = { documentTitle = it },
+                            label = { Text("Document Title (Optional)") },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val title = if (documentTitle.isNotBlank()) documentTitle else "Timetable PDF"
+                        onUploadTimetablePdf(title, selectedUri!!)
+                        showUploadPdfDialog = false
+                        selectedUri = null
+                        documentTitle = ""
+                    }) {
+                        Text("Upload")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { 
+                        showUploadPdfDialog = false
+                        selectedUri = null 
+                        documentTitle = ""
+                    }) { Text("Cancel") }
                 }
             )
         }
@@ -244,6 +310,7 @@ fun TimetableContent(
 fun TimetableEntryCard(
     entry: TimetableEntry,
     canEdit: Boolean,
+    onEdit: () -> Unit = {},
     onDelete: () -> Unit
 ) {
     val containerColor = MaterialTheme.colorScheme.surfaceVariant
@@ -297,18 +364,27 @@ fun TimetableEntryCard(
                 )
             }
             if (canEdit) {
-                IconButton(onClick = onDelete) {
-                    Icon(
-                        imageVector = Icons.Default.Delete,
-                        contentDescription = "Delete Class",
-                        tint = MaterialTheme.colorScheme.error
-                    )
+                Row {
+                    IconButton(onClick = onEdit) {
+                        Icon(
+                            imageVector = Icons.Default.Edit,
+                            contentDescription = "Edit Class"
+                        )
+                    }
+                    IconButton(onClick = onDelete) {
+                        Icon(
+                            imageVector = Icons.Default.Delete,
+                            contentDescription = "Delete Class",
+                            tint = MaterialTheme.colorScheme.error
+                        )
+                    }
                 }
             }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddTimetableDialog(
     userRole: String,
@@ -317,20 +393,21 @@ fun AddTimetableDialog(
     availableSubjects: List<com.example.nexora.features.academics.domain.model.Subject>,
     onTargetClassSelected: (String, Int) -> Unit,
     onDismiss: () -> Unit,
+    entryToEdit: TimetableEntry? = null,
     onAdd: (String, String, String, Long, String, String, Boolean) -> Unit
 ) {
-    var subject by remember { mutableStateOf("") }
-    var faculty by remember { mutableStateOf("") }
-    var room by remember { mutableStateOf("") }
+    var subject by remember { mutableStateOf(entryToEdit?.subjectName ?: "") }
+    var faculty by remember { mutableStateOf(entryToEdit?.facultyName ?: "") }
+    var room by remember { mutableStateOf(entryToEdit?.roomNumber ?: "") }
     
     val context = LocalContext.current
-    var dateMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var dateMillis by remember { mutableLongStateOf(entryToEdit?.date ?: System.currentTimeMillis()) }
     val sdf = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
     val dateStr = sdf.format(Date(dateMillis))
 
-    var start by remember { mutableStateOf("09:00") }
-    var end by remember { mutableStateOf("10:00") }
-    var isLab by remember { mutableStateOf(false) }
+    var start by remember { mutableStateOf(entryToEdit?.startTime ?: "09:00") }
+    var end by remember { mutableStateOf(entryToEdit?.endTime ?: "10:00") }
+    var isLab by remember { mutableStateOf(entryToEdit?.isLab ?: false) }
     
     val isCR = userRole == "cr"
     var selectedBranch by remember { mutableStateOf(if (isCR) userBranch else "") }
@@ -343,7 +420,7 @@ fun AddTimetableDialog(
     }
 
     val calendar = Calendar.getInstance().apply { timeInMillis = dateMillis }
-    val datePickerDialog = DatePickerDialog(
+    val datePickerDialog = android.app.DatePickerDialog(
         context,
         { _, year, month, dayOfMonth ->
             val newCal = Calendar.getInstance().apply {
@@ -357,9 +434,37 @@ fun AddTimetableDialog(
         calendar.get(Calendar.DAY_OF_MONTH)
     )
 
+    var showStartTimePicker by remember { mutableStateOf(false) }
+    var showEndTimePicker by remember { mutableStateOf(false) }
+    val startTimeState = rememberTimePickerState(
+        initialHour = start.substringBefore(":").toIntOrNull() ?: 9,
+        initialMinute = start.substringAfter(":").substringBefore(" ").toIntOrNull() ?: 0
+    )
+    val endTimeState = rememberTimePickerState(
+        initialHour = end.substringBefore(":").toIntOrNull() ?: 10,
+        initialMinute = end.substringAfter(":").substringBefore(" ").toIntOrNull() ?: 0
+    )
+    /*
+        context,
+        { _, hourOfDay, minute ->
+            start = String.format("%02d:%02d", hourOfDay, minute)
+        },
+        start.substringBefore(":").toIntOrNull() ?: 9,
+        start.substringAfter(":").toIntOrNull() ?: 0,
+*/
+
+    /*
+        context,
+        { _, hourOfDay, minute ->
+            end = String.format("%02d:%02d", hourOfDay, minute)
+        },
+        end.substringBefore(":").toIntOrNull() ?: 10,
+        end.substringAfter(":").toIntOrNull() ?: 0,
+*/
+
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add Class") },
+        title = { Text(if (entryToEdit != null) "Edit Class" else "Add Class") },
         text = {
             Column {
                 if (isCR) {
@@ -380,7 +485,8 @@ fun AddTimetableDialog(
                             if (semester != null && selectedBranch.isNotEmpty()) {
                                 onTargetClassSelected(selectedBranch, semester)
                             }
-                        }
+                        },
+                        enabled = userRole.equals("developer", ignoreCase = true)
                     )
                 }
                 
@@ -393,7 +499,6 @@ fun AddTimetableDialog(
                         val foundSubject = availableSubjects.find { it.subjectName == subjectName }
                         if (foundSubject != null) {
                             faculty = foundSubject.facultyName
-                            room = foundSubject.classroom
                         }
                     },
                     enabled = selectedBranch.isNotBlank() && selectedSemester != null
@@ -406,8 +511,16 @@ fun AddTimetableDialog(
                 
                 OutlinedTextField(value = faculty, onValueChange = { faculty = it }, label = { Text("Faculty") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = room, onValueChange = { room = it }, label = { Text("Room") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = start, onValueChange = { start = it }, label = { Text("Start Time (HH:MM)") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = end, onValueChange = { end = it }, label = { Text("End Time (HH:MM)") }, modifier = Modifier.fillMaxWidth())
+                
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { showStartTimePicker = true }, modifier = Modifier.weight(1f)) {
+                        Text("Start: $start")
+                    }
+                    Button(onClick = { showEndTimePicker = true }, modifier = Modifier.weight(1f)) {
+                        Text("End: $end")
+                    }
+                }
+                
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = isLab, onCheckedChange = { isLab = it })
                     Text("Is Lab Session")
@@ -420,11 +533,98 @@ fun AddTimetableDialog(
                     onAdd(subject, faculty, room, dateMillis, start, end, isLab) 
                 }
             }) {
-                Text("Add")
+                Text(if (entryToEdit != null) "Save" else "Add")
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel") }
         }
     )
+
+    if (showStartTimePicker) {
+        TimePickerDialog(
+            onCancel = { showStartTimePicker = false },
+            onConfirm = {
+                val cal = java.util.Calendar.getInstance()
+                cal.set(java.util.Calendar.HOUR_OF_DAY, startTimeState.hour)
+                cal.set(java.util.Calendar.MINUTE, startTimeState.minute)
+                start = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(cal.time)
+                showStartTimePicker = false
+            }
+        ) {
+            TimePicker(state = startTimeState)
+        }
+    }
+
+    if (showEndTimePicker) {
+        TimePickerDialog(
+            onCancel = { showEndTimePicker = false },
+            onConfirm = {
+                val cal = java.util.Calendar.getInstance()
+                cal.set(java.util.Calendar.HOUR_OF_DAY, endTimeState.hour)
+                cal.set(java.util.Calendar.MINUTE, endTimeState.minute)
+                end = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(cal.time)
+                showEndTimePicker = false
+            }
+        ) {
+            TimePicker(state = endTimeState)
+        }
+    }
 }
+
+@Composable
+fun TimePickerDialog(
+    title: String = "Select Time",
+    onCancel: () -> Unit,
+    onConfirm: () -> Unit,
+    toggle: @Composable () -> Unit = {},
+    content: @Composable () -> Unit,
+) {
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onCancel,
+        properties = androidx.compose.ui.window.DialogProperties(
+            usePlatformDefaultWidth = false
+        ),
+    ) {
+        Surface(
+            shape = MaterialTheme.shapes.extraLarge,
+            tonalElevation = 6.dp,
+            modifier = Modifier
+                .width(IntrinsicSize.Min)
+                .height(IntrinsicSize.Min)
+                .background(
+                    shape = MaterialTheme.shapes.extraLarge,
+                    color = MaterialTheme.colorScheme.surface
+                ),
+        ) {
+            Column(
+                modifier = Modifier.padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 20.dp),
+                    text = title,
+                    style = MaterialTheme.typography.labelMedium
+                )
+                content()
+                Row(
+                    modifier = Modifier
+                        .height(40.dp)
+                        .fillMaxWidth()
+                ) {
+                    toggle()
+                    Spacer(modifier = Modifier.weight(1f))
+                    TextButton(
+                        onClick = onCancel
+                    ) { Text("Cancel") }
+                    TextButton(
+                        onClick = onConfirm
+                    ) { Text("OK") }
+                }
+            }
+        }
+    }
+}
+

@@ -30,7 +30,7 @@ data class AttendanceState(
     val selectedSessionId: String = "",
     val isLoading: Boolean = true,
     val canManage: Boolean = false,
-    val userRole: String = "student",
+    val userRole: String = "Student",
     val error: String? = null,
     val branch: String? = null,
     val semester: Int? = null,
@@ -75,7 +75,7 @@ class AttendanceViewModel @Inject constructor(
                 }
 
                 val canManage = permissionManager.canManageAttendance(user)
-                val userRole = if (permissionManager.isDeveloper(user)) "developer" else if (permissionManager.isCR(user)) "cr" else "student"
+                val userRole = if (permissionManager.isDeveloper(user)) "developer" else if (permissionManager.isCR(user)) "cr" else "Student"
                 
                 var targetBranch = ""
                 var targetSemester = 1

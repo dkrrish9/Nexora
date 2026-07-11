@@ -139,7 +139,7 @@ class OnboardingViewModel @Inject constructor(
             batchId = state.generateBatchId(),
             joinedClubIds = state.selectedClubIds.toList(),
             pendingRoleRequests = state.pendingRoleRequests.toList(),
-            roles = listOf("student")
+            roles = listOf("Student")
         )
 
         viewModelScope.launch {

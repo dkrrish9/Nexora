@@ -17,7 +17,7 @@ class PermissionManager @Inject constructor() {
 
     fun isStudent(user: User?): Boolean {
         // Technically everyone is a student, or if roles is empty/contains student
-        return user?.roles?.contains("student") == true
+        return user?.roles?.contains("Student") == true
     }
 
     fun canEditTimetable(user: User?): Boolean {

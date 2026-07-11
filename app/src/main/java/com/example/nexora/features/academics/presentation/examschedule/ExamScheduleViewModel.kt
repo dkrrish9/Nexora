@@ -22,7 +22,7 @@ data class ExamScheduleState(
     val examSchedules: List<Document> = emptyList(),
     val isLoading: Boolean = true,
     val error: String? = null,
-    val userRole: String = "student",
+    val userRole: String = "Student",
     val selectedBranch: String = "",
     val selectedSemester: Int = 1,
     val isUploading: Boolean = false
@@ -60,7 +60,7 @@ class ExamScheduleViewModel @Inject constructor(
                     return@launch
                 }
                 
-                val userRole = user.roles.firstOrNull { it.lowercase() in listOf("developer", "cr") }?.lowercase() ?: "student"
+                val userRole = user.roles.firstOrNull { it.lowercase() in listOf("developer", "cr") }?.lowercase() ?: "Student"
 
                 _state.value = _state.value.copy(
                     userRole = userRole,

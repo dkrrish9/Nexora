@@ -27,7 +27,7 @@ data class MarkAttendanceState(
     val isLoadingClasses: Boolean = false,
     val error: String? = null,
     val isSuccess: Boolean = false,
-    val userRole: String = "student"
+    val userRole: String = "Student"
 )
 
 @HiltViewModel
@@ -53,7 +53,7 @@ class MarkAttendanceViewModel @Inject constructor(
                 val firebaseUser = authRepository.getCurrentUser() ?: return@launch
                 val user = userRepository.getUser(firebaseUser.uid) ?: return@launch
 
-                val role = if (permissionManager.isDeveloper(user)) "developer" else if (permissionManager.isCR(user)) "cr" else "student"
+                val role = if (permissionManager.isDeveloper(user)) "developer" else if (permissionManager.isCR(user)) "cr" else "Student"
                 
                 _state.value = _state.value.copy(userRole = role)
                 

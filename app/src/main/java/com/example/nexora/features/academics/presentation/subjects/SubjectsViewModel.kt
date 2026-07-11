@@ -24,7 +24,7 @@ data class SubjectsState(
     val subjects: List<Subject> = emptyList(),
     val isLoading: Boolean = true,
     val error: String? = null,
-    val userRole: String = "student",
+    val userRole: String = "Student",
     val selectedBranch: String = "",
     val selectedSemester: Int = 1,
     val syllabusPdfs: Map<String, Document> = emptyMap()
@@ -91,7 +91,7 @@ class SubjectsViewModel @Inject constructor(
                     return@launch
                 }
                 
-                val userRole = if (permissionManager.isDeveloper(user)) "developer" else if (permissionManager.isCR(user)) "cr" else "student"
+                val userRole = if (permissionManager.isDeveloper(user)) "developer" else if (permissionManager.isCR(user)) "cr" else "Student"
 
                 _state.value = _state.value.copy(
                     userRole = userRole,

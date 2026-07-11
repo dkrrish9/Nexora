@@ -30,7 +30,7 @@ data class TimetableState(
     val targetBranch: String = "",
     val targetSemester: Int = 1,
     val availableSubjects: List<com.example.nexora.features.academics.domain.model.Subject> = emptyList(),
-    val userRole: String = "student",
+    val userRole: String = "Student",
     val timetablePdf: Document? = null
 )
 
@@ -66,7 +66,7 @@ class TimetableViewModel @Inject constructor(
                     return@launch
                 }
 
-                val role = if (permissionManager.isDeveloper(user)) "developer" else if (permissionManager.isCR(user)) "cr" else "student"
+                val role = if (permissionManager.isDeveloper(user)) "developer" else if (permissionManager.isCR(user)) "cr" else "Student"
                 val canEdit = permissionManager.canEditTimetable(user)
                 _state.value = _state.value.copy(
                     branch = user.branch,

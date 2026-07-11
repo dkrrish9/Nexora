@@ -44,7 +44,7 @@ class FirestoreUserDataSource @Inject constructor(
             batchId = snap.getString("batchId") ?: "",
             joinedClubIds = (snap.get("joinedClubIds") as? List<*>)?.filterIsInstance<String>() ?: emptyList(),
             pendingRoleRequests = (snap.get("pendingRoleRequests") as? List<*>)?.filterIsInstance<String>() ?: emptyList(),
-            roles = (snap.get("roles") as? List<*>)?.filterIsInstance<String>() ?: listOf("student")
+            roles = (snap.get("roles") as? List<*>)?.filterIsInstance<String>() ?: listOf("Student")
         )
     }
 

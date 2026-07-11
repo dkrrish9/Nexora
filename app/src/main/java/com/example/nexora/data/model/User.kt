@@ -12,5 +12,5 @@ data class User(
     val batchId: String = "",        // keeping this just in case, but won't be used for academics
     val joinedClubIds: List<String> = emptyList(),
     val pendingRoleRequests: List<String> = emptyList(),
-    val roles: List<String> = listOf("student")
+    val roles: List<String> = listOf("Student")
 )

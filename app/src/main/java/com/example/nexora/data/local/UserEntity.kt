@@ -19,7 +19,17 @@ data class UserEntity(
     val batchId: String,
     val joinedClubIds: List<String>,
     val pendingRoleRequests: List<String>,
-    val roles: List<String>
+    val roles: List<String>,
+    val bio: String,
+    val skills: List<String>,
+    val interests: List<String>,
+    val techStack: List<String>,
+    val githubUrl: String,
+    val linkedinUrl: String,
+    val contributionScore: Int,
+    val communityReputation: Int,
+    val badges: List<String>,
+    val projects: List<String>
 )
 
 class StringListConverter {

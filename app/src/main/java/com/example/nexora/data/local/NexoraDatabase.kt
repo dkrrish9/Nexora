@@ -46,9 +46,16 @@ import com.example.nexora.features.academics.data.local.AcademicsDao
         com.example.nexora.features.clubs.data.local.entities.OrgTaskEntity::class,
         com.example.nexora.features.clubs.data.local.entities.OrgAttendanceSessionEntity::class,
         com.example.nexora.features.clubs.data.local.entities.OrgAttendanceRecordEntity::class,
-        com.example.nexora.features.clubs.data.local.entities.OrgContributionEntity::class
+        com.example.nexora.features.clubs.data.local.entities.OrgContributionEntity::class,
+        com.example.nexora.features.community.data.local.entities.DiscussionEntity::class,
+        com.example.nexora.features.community.data.local.entities.CommentEntity::class,
+        com.example.nexora.features.community.data.local.entities.LostFoundEntity::class,
+        com.example.nexora.features.community.data.local.entities.TeamEntity::class,
+        com.example.nexora.features.community.data.local.entities.MarketplaceEntity::class,
+        com.example.nexora.features.community.data.local.entities.NotificationEntity::class,
+        com.example.nexora.features.community.data.local.entities.ReportEntity::class
     ],
-    version = 13,
+    version = 14,
     exportSchema = false
 )
 @TypeConverters(StringListConverter::class)
@@ -61,4 +68,5 @@ abstract class NexoraDatabase : RoomDatabase() {
     abstract fun messDao(): com.example.nexora.features.mess.data.local.MessDao
     abstract fun eventsDao(): com.example.nexora.features.events.data.local.dao.EventsDao
     abstract fun clubsDao(): com.example.nexora.features.clubs.data.local.dao.ClubsDao
+    abstract fun communityDao(): com.example.nexora.features.community.data.local.dao.CommunityDao
 }

@@ -32,6 +32,7 @@ fun DashboardMainScreen(
     val items = listOf(
         BottomNavItem.Home,
         BottomNavItem.Academics,
+        BottomNavItem.Community,
         BottomNavItem.Resources,
         BottomNavItem.Events,
         BottomNavItem.Profile

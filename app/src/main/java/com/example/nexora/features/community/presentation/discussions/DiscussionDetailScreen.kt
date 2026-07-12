@@ -1,0 +1,571 @@
+package com.example.nexora.features.community.presentation.discussions
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import coil.compose.AsyncImage
+import com.example.nexora.features.community.domain.model.Comment
+import com.example.nexora.features.community.domain.model.Discussion
+import com.example.nexora.ui.components.NexoraBackground
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DiscussionDetailScreen(
+    onNavigateBack: () -> Unit,
+    viewModel: DiscussionViewModel = hiltViewModel()
+) {
+    val uiState by viewModel.detailUiState.collectAsState()
+    var commentInput by remember { mutableStateOf("") }
+    var replyingToCommentId by remember { mutableStateOf<String?>(null) }
+    var replyingToAuthorName by remember { mutableStateOf("") }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Discussion Thread", fontWeight = FontWeight.Bold) },
+                navigationIcon = {
+                    IconButton(onClick = onNavigateBack) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                    }
+                },
+                actions = {
+                    uiState.discussion?.let { post ->
+                        if (uiState.isModerator) {
+                            IconButton(onClick = { viewModel.togglePin(post.id, post.isPinned) }) {
+                                Icon(
+                                    Icons.Default.PushPin,
+                                    contentDescription = "Pin Thread",
+                                    tint = if (post.isPinned) MaterialTheme.colorScheme.primary else Color.Gray
+                                )
+                            }
+                            IconButton(onClick = { viewModel.toggleLock(post.id, post.isLocked) }) {
+                                Icon(
+                                    Icons.Default.Lock,
+                                    contentDescription = "Lock Thread",
+                                    tint = if (post.isLocked) MaterialTheme.colorScheme.error else Color.Gray
+                                )
+                            }
+                        }
+                        if (post.authorId == uiState.currentUserId || uiState.isModerator) {
+                            IconButton(onClick = {
+                                viewModel.deleteDiscussion(post.id) {
+                                    onNavigateBack()
+                                }
+                            }) {
+                                Icon(Icons.Default.Delete, contentDescription = "Delete Thread", tint = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+            )
+        }
+    ) { innerPadding ->
+        NexoraBackground {
+            if (uiState.isLoading) {
+                Box(modifier = Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+            } else if (uiState.discussion == null) {
+                Box(modifier = Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
+                    Text(uiState.errorMessage ?: "Post not found")
+                }
+            } else {
+                val post = uiState.discussion!!
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                ) {
+                    LazyColumn(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(horizontal = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        item {
+                            DiscussionHeader(post = post, currentUserId = uiState.currentUserId, viewModel = viewModel)
+                        }
+
+                        // Poll UI (if present)
+                        if (post.pollOptions.isNotEmpty()) {
+                            item {
+                                DiscussionPoll(post = post, currentUserId = uiState.currentUserId, onVote = { index ->
+                                    viewModel.voteInPoll(post.id, index)
+                                })
+                            }
+                        }
+
+                        item {
+                            Divider(color = MaterialTheme.colorScheme.outlineVariant)
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                "Replies (${uiState.comments.size})",
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                        }
+
+                        if (uiState.comments.isEmpty()) {
+                            item {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 32.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        "No replies yet. Start the conversation!",
+                                        fontSize = 13.sp,
+                                        color = Color.Gray
+                                    )
+                                }
+                            }
+                        } else {
+                            // Recursively render comment threads
+                            items(uiState.comments) { rootComment ->
+                                CommentThreadItem(
+                                    comment = rootComment,
+                                    currentUserId = uiState.currentUserId,
+                                    isMod = uiState.isModerator,
+                                    depth = 0,
+                                    onReply = { commentId, author ->
+                                        replyingToCommentId = commentId
+                                        replyingToAuthorName = author
+                                    },
+                                    onLike = { viewModel.toggleCommentLike(rootComment.id) },
+                                    onDelete = { viewModel.deleteComment(rootComment.id, post.id) },
+                                    onReport = { reason -> viewModel.reportComment(rootComment.id, reason) }
+                                )
+                            }
+                        }
+                    }
+
+                    // Comment / Reply input field
+                    if (!post.isLocked) {
+                        CommentInputBar(
+                            value = commentInput,
+                            onValueChange = { commentInput = it },
+                            replyingToAuthor = if (replyingToCommentId != null) replyingToAuthorName else null,
+                            onCancelReply = {
+                                replyingToCommentId = null
+                                replyingToAuthorName = ""
+                            },
+                            onSubmit = {
+                                viewModel.submitComment(commentInput, replyingToCommentId)
+                                commentInput = ""
+                                replyingToCommentId = null
+                                replyingToAuthorName = ""
+                            }
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(Color.Gray.copy(alpha = 0.1f))
+                                .padding(16.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.Lock, contentDescription = null, tint = Color.Gray)
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("This discussion is locked. No more replies.", color = Color.Gray, fontSize = 13.sp)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun DiscussionHeader(
+    post: Discussion,
+    currentUserId: String,
+    viewModel: DiscussionViewModel
+) {
+    val isLiked = post.likedBy.contains(currentUserId)
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary)
+                        )
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = post.authorName.take(1).uppercase(),
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column {
+                Text(post.authorName, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = post.category,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = " • Reputation: ${post.authorReputation}",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                        fontSize = 12.sp
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Text(
+            text = post.title,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 20.sp,
+            color = MaterialTheme.colorScheme.onBackground
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = post.content,
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        if (post.imageUrl.isNotBlank()) {
+            Spacer(modifier = Modifier.height(12.dp))
+            AsyncImage(
+                model = post.imageUrl,
+                contentDescription = null,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 240.dp)
+                    .clip(RoundedCornerShape(8.dp))
+            )
+        }
+
+        if (post.pdfUrl.isNotBlank()) {
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color.Red.copy(alpha = 0.05f))
+                    .border(1.dp, Color.Red.copy(alpha = 0.2f), RoundedCornerShape(8.dp))
+                    .padding(12.dp)
+                    .clickable { /* Download or view pdf */ }
+            ) {
+                Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = Color.Red)
+                Spacer(modifier = Modifier.width(10.dp))
+                Column {
+                    Text("PDF Document attached", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text("Tap to view / download", fontSize = 11.sp, color = Color.Gray)
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Interaction footer
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { viewModel.toggleLike(post.id) }) {
+                    Icon(
+                        imageVector = if (isLiked) Icons.Default.Favorite else Icons.Outlined.FavoriteBorder,
+                        contentDescription = "Like",
+                        tint = if (isLiked) Color.Red else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Text(post.upvotes.toString(), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            }
+            
+            IconButton(onClick = { viewModel.reportDiscussion(post.id, "Inappropriate Content") }) {
+                Icon(Icons.Default.Flag, contentDescription = "Report Post", tint = Color.Gray)
+            }
+        }
+    }
+}
+
+@Composable
+fun DiscussionPoll(
+    post: Discussion,
+    currentUserId: String,
+    onVote: (Int) -> Unit
+) {
+    val totalVotes = post.pollVotes.values.sumOf { it.size }
+    val userVotedIndex = post.pollVotes.entries.firstOrNull { it.value.contains(currentUserId) }?.key
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f))
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text("Community Poll", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+            Spacer(modifier = Modifier.height(12.dp))
+
+            post.pollOptions.forEachIndexed { index, option ->
+                val votes = post.pollVotes[index.toString()]?.size ?: 0
+                val percent = if (totalVotes > 0) (votes.toFloat() / totalVotes.toFloat()) else 0f
+                val isSelected = userVotedIndex == index.toString()
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 6.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .clickable { onVote(index) }
+                ) {
+                    // Progress Bar Background
+                    Box(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .fillMaxWidth(percent)
+                            .background(
+                                if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
+                                else Color.LightGray.copy(alpha = 0.2f)
+                            )
+                            .align(Alignment.CenterStart)
+                    )
+                    
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(
+                                selected = isSelected,
+                                onClick = { onVote(index) }
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(option, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal)
+                        }
+                        Text("${(percent * 100).toInt()}% ($votes)")
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun CommentThreadItem(
+    comment: Comment,
+    currentUserId: String,
+    isMod: Boolean,
+    depth: Int,
+    onReply: (String, String) -> Unit,
+    onLike: () -> Unit,
+    onDelete: () -> Unit,
+    onReport: (String) -> Unit
+) {
+    val isLiked = comment.likedBy.contains(currentUserId)
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = (depth * 14).dp, top = 8.dp, bottom = 4.dp)
+    ) {
+        // Thread vertical lines
+        if (depth > 0) {
+            Box(
+                modifier = Modifier
+                    .width(2.dp)
+                    .fillMaxHeight()
+                    .background(MaterialTheme.colorScheme.outlineVariant)
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+        }
+
+        Column(modifier = Modifier.weight(1f)) {
+            // Comment header
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(24.dp)
+                            .clip(CircleShape)
+                            .background(Color.Gray.copy(alpha = 0.2f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            comment.authorName.take(1).uppercase(),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(comment.authorName, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                }
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (comment.authorId == currentUserId || isMod) {
+                        IconButton(onClick = onDelete, modifier = Modifier.size(24.dp)) {
+                            Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Color.Red.copy(alpha = 0.6f), modifier = Modifier.size(16.dp))
+                        }
+                    }
+                    IconButton(onClick = { onReport("Inappropriate comment") }, modifier = Modifier.size(24.dp)) {
+                        Icon(Icons.Default.Flag, contentDescription = "Report", tint = Color.Gray, modifier = Modifier.size(16.dp))
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(comment.content, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+            // Comment footer actions
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Start,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.clickable { onLike() }
+                ) {
+                    Icon(
+                        imageVector = if (isLiked) Icons.Default.Favorite else Icons.Outlined.FavoriteBorder,
+                        contentDescription = "Like",
+                        tint = if (isLiked) Color.Red else Color.Gray,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(comment.upvotes.toString(), fontSize = 12.sp, color = Color.Gray)
+                }
+
+                Spacer(modifier = Modifier.width(16.dp))
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.clickable { onReply(comment.id, comment.authorName) }
+                ) {
+                    Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = "Reply", tint = Color.Gray, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Reply", fontSize = 12.sp, color = Color.Gray)
+                }
+            }
+
+            // Render sub-replies recursively
+            comment.replies.forEach { reply ->
+                CommentThreadItem(
+                    comment = reply,
+                    currentUserId = currentUserId,
+                    isMod = isMod,
+                    depth = depth + 1,
+                    onReply = onReply,
+                    onLike = onLike,
+                    onDelete = onDelete,
+                    onReport = onReport
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun CommentInputBar(
+    value: String,
+    onValueChange: (String) -> Unit,
+    replyingToAuthor: String?,
+    onCancelReply: () -> Unit,
+    onSubmit: () -> Unit
+) {
+    Surface(
+        tonalElevation = 4.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column {
+            if (replyingToAuthor != null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f))
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Replying to @$replyingToAuthor", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    IconButton(onClick = onCancelReply, modifier = Modifier.size(18.dp)) {
+                        Icon(Icons.Default.Close, contentDescription = "Cancel reply", modifier = Modifier.size(14.dp))
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    placeholder = { Text("Write a reply...") },
+                    modifier = Modifier.weight(1f),
+                    maxLines = 4,
+                    shape = RoundedCornerShape(20.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                IconButton(
+                    onClick = onSubmit,
+                    enabled = value.isNotBlank(),
+                    colors = IconButtonDefaults.iconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = Color.White,
+                        disabledContainerColor = Color.LightGray
+                    )
+                ) {
+                    Icon(Icons.Default.Send, contentDescription = "Send")
+                }
+            }
+        }
+    }
+}

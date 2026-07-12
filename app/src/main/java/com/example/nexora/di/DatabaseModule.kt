@@ -55,7 +55,9 @@ object DatabaseModule {
     fun provideEventsDao(database: NexoraDatabase) = database.eventsDao()
 
     @Provides
-@Singleton
-fun provideClubsDao(database: NexoraDatabase): ClubsDao =
-    database.clubsDao()
+    @Singleton
+    fun provideClubsDao(database: NexoraDatabase): ClubsDao =
+        database.clubsDao()
+
+
 }

@@ -26,6 +26,9 @@ fun DashboardNavGraph(
         composable(BottomNavItem.Academics.route) {
             com.example.nexora.features.academics.presentation.dashboard.AcademicsDashboardScreen(navController = rootNavController)
         }
+        composable(BottomNavItem.Community.route) {
+            com.example.nexora.features.community.presentation.home.CommunityHomeScreen(navController = rootNavController)
+        }
         composable(BottomNavItem.Resources.route) {
             // We will point this to ResourcesScreen once it's created
             // For now, it will be a placeholder that we replace soon.

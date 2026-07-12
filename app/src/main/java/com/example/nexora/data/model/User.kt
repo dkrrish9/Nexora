@@ -12,5 +12,15 @@ data class User(
     val batchId: String = "",        // keeping this just in case, but won't be used for academics
     val joinedClubIds: List<String> = emptyList(),
     val pendingRoleRequests: List<String> = emptyList(),
-    val roles: List<String> = listOf("Student")
+    val roles: List<String> = listOf("Student"),
+    val bio: String = "",
+    val skills: List<String> = emptyList(),
+    val interests: List<String> = emptyList(),
+    val techStack: List<String> = emptyList(),
+    val githubUrl: String = "",
+    val linkedinUrl: String = "",
+    val contributionScore: Int = 0,
+    val communityReputation: Int = 0,
+    val badges: List<String> = emptyList(),
+    val projects: List<String> = emptyList()
 )

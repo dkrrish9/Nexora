@@ -1,0 +1,242 @@
+package com.example.nexora.features.community.presentation.marketplace
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import coil.compose.AsyncImage
+import com.example.nexora.features.community.domain.model.MarketplaceListing
+import com.example.nexora.ui.components.NexoraBackground
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MarketplaceDetailScreen(
+    onNavigateBack: () -> Unit,
+    viewModel: MarketplaceViewModel = hiltViewModel()
+) {
+    val uiState by viewModel.detailUiState.collectAsState()
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Listing Details", fontWeight = FontWeight.Bold) },
+                navigationIcon = {
+                    IconButton(onClick = onNavigateBack) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                    }
+                },
+                actions = {
+                    uiState.listing?.let { item ->
+                        val isSeller = item.sellerId == uiState.currentUserId
+                        if (isSeller) {
+                            IconButton(onClick = { viewModel.markSold(item.id, item.status == "AVAILABLE") }) {
+                                Icon(
+                                    imageVector = if (item.status == "SOLD") Icons.Default.Storefront else Icons.Default.Check,
+                                    contentDescription = "Toggle Sold",
+                                    tint = if (item.status == "SOLD") Color.Gray else MaterialTheme.colorScheme.primary
+                                )
+                            }
+                            IconButton(onClick = {
+                                viewModel.deleteListing(item.id) {
+                                    onNavigateBack()
+                                }
+                            }) {
+                                Icon(Icons.Default.Delete, contentDescription = "Delete Listing", tint = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+            )
+        }
+    ) { innerPadding ->
+        NexoraBackground {
+            if (uiState.isLoading) {
+                Box(modifier = Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+            } else if (uiState.listing == null) {
+                Box(modifier = Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
+                    Text("Listing details unavailable")
+                }
+            } else {
+                val listing = uiState.listing!!
+                val isSeller = listing.sellerId == uiState.currentUserId
+                val isInterested = listing.interestedUserIds.contains(uiState.currentUserId)
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                ) {
+                    LazyColumn(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        // Image banner
+                        item {
+                            if (listing.imageUrls.isNotEmpty()) {
+                                AsyncImage(
+                                    model = listing.imageUrls.first(),
+                                    contentDescription = null,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(200.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                )
+                            }
+                        }
+
+                        // Info details
+                        item {
+                            Column {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "₹${listing.price.toInt()}",
+                                        fontSize = 26.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    Surface(
+                                        shape = RoundedCornerShape(4.dp),
+                                        color = if (listing.status == "SOLD") Color(0xFFFFCDD2) else Color(0xFFC8E6C9),
+                                        contentColor = if (listing.status == "SOLD") Color(0xFFB71C1C) else Color(0xFF1B5E20)
+                                    ) {
+                                        Text(
+                                            text = listing.status,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                        )
+                                    }
+                                }
+                                
+                                Spacer(modifier = Modifier.height(8.dp))
+
+                                Text(
+                                    text = listing.title,
+                                    fontSize = 20.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                                Text(
+                                    text = "Category: ${listing.category} • Condition: ${listing.condition.replace("_", " ")}",
+                                    fontSize = 12.sp,
+                                    color = Color.Gray
+                                )
+                            }
+                        }
+
+                        // Description
+                        item {
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f))
+                            ) {
+                                Column(modifier = Modifier.padding(16.dp)) {
+                                    Text("Item Description", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Text(listing.description, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        }
+
+                        // Seller Info
+                        item {
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f))
+                            ) {
+                                Column(modifier = Modifier.padding(16.dp)) {
+                                    Text("Seller details", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Text("Name: ${listing.sellerName}", fontSize = 13.sp)
+                                    Text("Hostel Residence: ${listing.sellerHostel.ifBlank { "Hostel" }}", fontSize = 13.sp)
+                                    Text("Contact Details: ${listing.contact}", fontSize = 13.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+
+                        // Interested Users (Seller-only view)
+                        if (isSeller) {
+                            item {
+                                Divider()
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text("Interested buyers (${listing.interestedUserIds.size})", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                            }
+                            if (listing.interestedUserIds.isEmpty()) {
+                                item {
+                                    Text("No buyers have saved or marked interest yet.", fontSize = 13.sp, color = Color.Gray)
+                                }
+                            } else {
+                                item {
+                                    Text("Follow up with these interested students on campus or chat directly via contact info.", fontSize = 12.sp, color = Color.Gray)
+                                }
+                            }
+                        }
+                    }
+
+                    // Save / Contact Seller actions
+                    if (!isSeller && listing.status == "AVAILABLE") {
+                        Surface(
+                            tonalElevation = 4.dp,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                OutlinedButton(
+                                    onClick = { viewModel.toggleInterest(listing.id) },
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(12.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (isInterested) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+                                        contentDescription = null
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(if (isInterested) "Interested" else "Save Listing")
+                                }
+
+                                Button(
+                                    onClick = {
+                                        viewModel.toggleInterest(listing.id) // Implicit bookmark on contact
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(12.dp)
+                                ) {
+                                    Icon(Icons.Default.Phone, contentDescription = null)
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text("Contact: ${listing.contact.take(12)}")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

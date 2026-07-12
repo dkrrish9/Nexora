@@ -56,7 +56,17 @@ fun User.toEntity() = UserEntity(
     batchId = batchId,
     joinedClubIds = joinedClubIds,
     pendingRoleRequests = pendingRoleRequests,
-    roles = roles
+    roles = roles,
+    bio = bio,
+    skills = skills,
+    interests = interests,
+    techStack = techStack,
+    githubUrl = githubUrl,
+    linkedinUrl = linkedinUrl,
+    contributionScore = contributionScore,
+    communityReputation = communityReputation,
+    badges = badges,
+    projects = projects
 )
 
 fun UserEntity.toDomain() = User(
@@ -71,5 +81,15 @@ fun UserEntity.toDomain() = User(
     batchId = batchId,
     joinedClubIds = joinedClubIds,
     pendingRoleRequests = pendingRoleRequests,
-    roles = roles
+    roles = roles,
+    bio = bio,
+    skills = skills,
+    interests = interests,
+    techStack = techStack,
+    githubUrl = githubUrl,
+    linkedinUrl = linkedinUrl,
+    contributionScore = contributionScore,
+    communityReputation = communityReputation,
+    badges = badges,
+    projects = projects
 )

@@ -24,7 +24,7 @@ object DatabaseModule {
             context,
             NexoraDatabase::class.java,
             "nexora_db"
-        ).build()
+        ).fallbackToDestructiveMigration().build()
 
     @Provides
     @Singleton

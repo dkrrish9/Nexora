@@ -1,24 +1,15 @@
 package com.example.nexora.features.clubs.data.repository
 
-import android.net.Uri
 import com.example.nexora.features.clubs.data.local.dao.ClubsDao
 import com.example.nexora.features.clubs.data.mapper.*
-import com.example.nexora.features.clubs.data.remote.FirestoreClubsDataSource
 import com.example.nexora.features.clubs.data.remote.dto.*
 import com.example.nexora.features.clubs.domain.model.*
 import com.example.nexora.features.clubs.domain.repository.ClubsRepository
-import com.example.nexora.data.repository.AuthRepository
-import com.example.nexora.features.resources.data.remote.CloudinaryUploadResult
-import com.example.nexora.features.resources.data.remote.CloudinaryUploadService
-import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -26,364 +17,648 @@ import javax.inject.Singleton
 
 @Singleton
 class ClubsRepositoryImpl @Inject constructor(
+    private val clubsDao: ClubsDao,
     private val firestore: FirebaseFirestore,
-    private val dataSource: FirestoreClubsDataSource,
-    private val dao: ClubsDao,
-    private val authRepository: AuthRepository,
-    private val cloudinaryUploadService: CloudinaryUploadService
+    private val firebaseAuth: FirebaseAuth
 ) : ClubsRepository {
 
-    override suspend fun checkAndSeedClubsIfNeeded(): Result<Unit> = withContext(Dispatchers.IO) {
+    override fun observeOrganizations(): Flow<List<Organization>> =
+        clubsDao.observeOrganizations().map { list -> list.map { it.toDomain() } }
+
+    override fun observeChildOrganizations(parentId: String): Flow<List<ChildOrganization>> =
+        clubsDao.observeChildOrganizations(parentId).map { list -> list.map { it.toDomain() } }
+
+    override suspend fun getOrganizationById(orgId: String): Result<Organization> = withContext(Dispatchers.IO) {
+        val entity = clubsDao.getOrganizationById(orgId)
+        if (entity != null) Result.success(entity.toDomain())
+        else Result.failure(Exception("Organization not found locally"))
+    }
+
+    override suspend fun getChildOrganizationById(childId: String): Result<ChildOrganization> = withContext(Dispatchers.IO) {
+        val entity = clubsDao.getChildOrganizationById(childId)
+        if (entity != null) Result.success(entity.toDomain())
+        else Result.failure(Exception("Child organization not found locally"))
+    }
+
+    override fun observeOrgAnnouncements(orgId: String): Flow<List<OrgAnnouncement>> =
+        clubsDao.observeOrgAnnouncements(orgId).map { it.map { entity -> entity.toDomain() } }
+
+    override fun observeOrgDiscussions(orgId: String): Flow<List<OrgDiscussion>> =
+        clubsDao.observeOrgDiscussions(orgId).map { it.map { entity -> entity.toDomain() } }
+
+    override fun observeOrgGallery(orgId: String): Flow<List<OrgGalleryMedia>> =
+        clubsDao.observeOrgGallery(orgId).map { it.map { entity -> entity.toDomain() } }
+
+    override fun observeOrgResources(orgId: String): Flow<List<OrgResource>> =
+        clubsDao.observeOrgResources(orgId).map { it.map { entity -> entity.toDomain() } }
+
+    override fun observeOrgProjects(orgId: String): Flow<List<OrgProject>> =
+        clubsDao.observeOrgProjects(orgId).map { it.map { entity -> entity.toDomain() } }
+
+    override fun observeOrgWallOfFame(orgId: String): Flow<List<OrgWallOfFame>> =
+        clubsDao.observeOrgWallOfFame(orgId).map { it.map { entity -> entity.toDomain() } }
+
+    override suspend fun syncOrganizations(): Result<Unit> = withContext(Dispatchers.IO) {
         try {
-            val snapshot = dataSource.clubsCollection().limit(1).get().await()
+            val snapshot = firestore.collection("organizations").get().await()
             if (snapshot.isEmpty) {
-                seedOfficialClubs()
+                seedInitialData()
+                return@withContext Result.success(Unit) // Seeding takes care of insert
             }
+            val dtos = snapshot.documents.mapNotNull { it.toObject(OrganizationDto::class.java) }
+            clubsDao.insertOrganizations(dtos.map { it.toEntity() })
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
         }
     }
 
-    private suspend fun seedOfficialClubs() {
-        val clubsToSeed = listOf(
-            ClubDto(id = "axios", name = "Axios", category = "Technical Society", description = "Official technical society of IIIT Lucknow. Supports activities related to Programming, Web Development, Android Development, Artificial Intelligence, Machine Learning, Cyber Security, UI/UX, Competitive Programming, Open Source, Hackathons, Technical Workshops."),
-            ClubDto(id = "wings", name = "Wings", category = "Technical Society", description = "Supports Competitive Programming, App Development, Web Development, Foss, Infosec, Machine Learning, Web3, Design."),
-            ClubDto(id = "ecell", name = "E-Cell", category = "Entrepreneurship", description = "Official Entrepreneurship Cell of IIIT Lucknow. Supports Startup Culture, Innovation, Entrepreneurship, Speaker Sessions, E-Summit, Mentorship, Startup Competitions."),
-            ClubDto(id = "crotonia", name = "Crotonia", category = "Literary Society", parentOrganization = "Cultural Club", description = "Poetry, Debate, Writing, Storytelling, Open Mic."),
-            ClubDto(id = "zephyr", name = "Zephyr", category = "Dance Society", parentOrganization = "Cultural Club", description = "Solo Dance, Group Dance, Choreography, Performances."),
-            ClubDto(id = "utkrisht", name = "Utkrisht", category = "Fine Arts Society", parentOrganization = "Cultural Club", description = "Sketching, Painting, Craft, Digital Art."),
-            ClubDto(id = "estrella", name = "Estrella", category = "Music Society", parentOrganization = "Cultural Club", description = "Singing, Instrumentals, Bands, Musical Performances."),
-            ClubDto(id = "goonj", name = "Goonj", category = "Dramatics Society", parentOrganization = "Cultural Club", description = "Theatre, Street Plays, Acting, Stage Performances."),
-            ClubDto(id = "afterdark", name = "AfterDark", category = "Photography & Cinematography Society", parentOrganization = "Cultural Club", description = "Photography, Videography, Editing, Cinematography."),
-            ClubDto(id = "eifer", name = "Eifer", category = "Sports", description = "Cricket, Football, Badminton, Volleyball, Athletics, Indoor Games.")
-        )
-        
-        val batch = firestore.batch()
-        for (club in clubsToSeed) {
-            val ref = dataSource.clubsCollection().document(club.id)
-            batch.set(ref, club)
-        }
-        batch.commit().await()
-    }
-
-    override suspend fun syncClubs(): Result<Unit> = withContext(Dispatchers.IO) {
+    override suspend fun syncChildOrganizations(parentId: String): Result<Unit> = withContext(Dispatchers.IO) {
         try {
-            val snapshot = dataSource.clubsCollection().get().await()
-            val clubs = snapshot.documents.mapNotNull { it.toObject(ClubDto::class.java) }
-            val entities = clubs.map { it.toEntity() }
-            dao.replaceClubs(entities)
+            val collectionPath = if (parentId == "axios") "organizations/axios/wings" else "organizations/cultural/clubs"
+            val snapshot = firestore.collection(collectionPath).get().await()
+            val dtos = snapshot.documents.mapNotNull { it.toObject(ChildOrganizationDto::class.java) }
+            clubsDao.insertChildOrganizations(dtos.map { it.toEntity() })
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
         }
     }
 
-    override fun observeClubs(): Flow<List<Club>> {
-        return dao.observeAllClubs().map { entities ->
+    private suspend fun seedInitialData() {
+        val orgs = listOf(
+            OrganizationDto(
+                organizationId = "axios",
+                name = "Axios",
+                description = "Official Technical Society of IIIT Lucknow.",
+                bannerUrl = "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=800",
+                logoUrl = "",
+                category = OrganizationCategory.TECHNICAL.name,
+                hasChildren = true,
+                childrenIds = listOf("cp", "appdev", "webdev", "foss", "infosec", "ml", "web3", "design"),
+                recruitmentOpen = true,
+                memberCount = 120
+            ),
+            OrganizationDto(
+                organizationId = "cultural",
+                name = "Cultural Clubs",
+                description = "Creative & Performing Arts Hub.",
+                bannerUrl = "https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800",
+                logoUrl = "",
+                category = OrganizationCategory.CULTURAL.name,
+                hasChildren = true,
+                childrenIds = listOf("goonj", "zephyr", "crotonia", "estrella", "utkrisht", "afterdark"),
+                recruitmentOpen = true,
+                memberCount = 150
+            ),
+            OrganizationDto(
+                organizationId = "ecell",
+                name = "E-Cell",
+                description = "Entrepreneurship Cell of IIITL.",
+                bannerUrl = "https://images.unsplash.com/photo-1556761175-5973dc0f32f7?w=800",
+                logoUrl = "",
+                category = OrganizationCategory.ENTREPRENEURSHIP.name,
+                hasChildren = false,
+                childrenIds = emptyList(),
+                recruitmentOpen = true,
+                memberCount = 80
+            ),
+            OrganizationDto(
+                organizationId = "placement",
+                name = "Placement Cell",
+                description = "Training & Placement Cell.",
+                bannerUrl = "https://images.unsplash.com/photo-1521737604893-d14cc237f11d?w=800",
+                logoUrl = "",
+                category = OrganizationCategory.PLACEMENT.name,
+                hasChildren = false,
+                childrenIds = emptyList(),
+                recruitmentOpen = false,
+                memberCount = 20
+            )
+        )
+
+        orgs.forEach { firestore.collection("organizations").document(it.organizationId).set(it).await() }
+        clubsDao.insertOrganizations(orgs.map { it.toEntity() })
+
+        // Axios Wings
+        val axiosWings = listOf(
+            ChildOrganizationDto("cp", "axios", "Competitive Programming", "Master algorithms", "https://images.unsplash.com/photo-1542831371-29b0f74f9713?w=800", "", "Algorithms"),
+            ChildOrganizationDto("appdev", "axios", "App Development", "Android & iOS Apps", "https://images.unsplash.com/photo-1551650975-87deedd944c3?w=800", "", "Mobile"),
+            ChildOrganizationDto("webdev", "axios", "Web Development", "Frontend & Backend", "https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=800", "", "Web"),
+            ChildOrganizationDto("foss", "axios", "FOSS", "Open Source Software", "https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=800", "", "Open Source"),
+            ChildOrganizationDto("infosec", "axios", "InfoSec", "Cyber Security", "https://images.unsplash.com/photo-1510511459019-5d219d690e98?w=800", "", "Security"),
+            ChildOrganizationDto("ml", "axios", "Machine Learning", "AI & ML", "https://images.unsplash.com/photo-1620712943543-bcc4688e7485?w=800", "", "AI"),
+            ChildOrganizationDto("web3", "axios", "Web3", "Blockchain & Crypto", "https://images.unsplash.com/photo-1642104704074-907c0698cbd9?w=800", "", "Blockchain"),
+            ChildOrganizationDto("design", "axios", "Design", "UI/UX & Graphics", "https://images.unsplash.com/photo-1561070791-2526d30994b5?w=800", "", "Design")
+        )
+        axiosWings.forEach { firestore.collection("organizations/axios/wings").document(it.childId).set(it).await() }
+        clubsDao.insertChildOrganizations(axiosWings.map { it.toEntity() })
+
+        // Cultural Societies
+        val culturalSocieties = listOf(
+            ChildOrganizationDto("goonj", "cultural", "Goonj", "Dramatics Society", "https://images.unsplash.com/photo-1460723237483-7a6dc9d0b212?w=800", "", "Dramatics"),
+            ChildOrganizationDto("zephyr", "cultural", "Zephyr", "Dance Society", "https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800", "", "Dance"),
+            ChildOrganizationDto("crotonia", "cultural", "Crotonia", "Literary Society", "https://images.unsplash.com/photo-1457369804613-52c61a468e7d?w=800", "", "Literary"),
+            ChildOrganizationDto("estrella", "cultural", "Estrella", "Music Society", "https://images.unsplash.com/photo-1511192336575-5a79af67a629?w=800", "", "Music"),
+            ChildOrganizationDto("utkrisht", "cultural", "Utkrisht", "Fine Arts Society", "https://images.unsplash.com/photo-1460661419201-fd4cecdf8a8b?w=800", "", "Arts"),
+            ChildOrganizationDto("afterdark", "cultural", "AfterDark", "Photography Society", "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=800", "", "Photography")
+        )
+        culturalSocieties.forEach { firestore.collection("organizations/cultural/clubs").document(it.childId).set(it).await() }
+        clubsDao.insertChildOrganizations(culturalSocieties.map { it.toEntity() })
+    }
+
+    // ---- Role Management & Recruitment ----
+    
+    override fun observeOrgMembers(orgId: String, childOrgId: String?): Flow<List<OrgMember>> {
+        return clubsDao.observeOrgMembers(orgId, childOrgId).map { entities -> 
             entities.map { it.toDomain() }
         }
     }
 
-    override suspend fun getClubById(clubId: String): Result<Club> = withContext(Dispatchers.IO) {
-        try {
-            val local = dao.getClubById(clubId)
-            if (local != null) {
-                return@withContext Result.success(local.toDomain())
-            }
-            val snapshot = dataSource.clubsCollection().document(clubId).get().await()
-            val clubDto = snapshot.toObject(ClubDto::class.java) ?: throw Exception("Club not found")
-            dao.insertClub(clubDto.toEntity())
-            Result.success(clubDto.toEntity().toDomain())
+    override fun observeOrgApplications(orgId: String, childOrgId: String?): Flow<List<OrgApplication>> {
+        return clubsDao.observeOrgApplications(orgId, childOrgId).map { entities -> 
+            entities.map { it.toDomain() }
+        }
+    }
+
+    override suspend fun syncOrgMembers(orgId: String): Result<Unit> {
+        return try {
+            val snapshot = firestore.collection("organizations").document(orgId)
+                .collection("members")
+                .get()
+                .await()
+            val dtos = snapshot.documents.mapNotNull { it.toObject(OrgMemberDto::class.java) }
+            clubsDao.insertOrgMembers(dtos.map { it.toEntity() })
+            Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
         }
     }
 
-    override suspend fun updateClub(club: Club): Result<Unit> = withContext(Dispatchers.IO) {
-        try {
-            val dto = ClubDto(
-                id = club.id,
-                name = club.name,
-                category = club.category,
-                parentOrganization = club.parentOrganization,
-                description = club.description,
-                vision = club.vision,
-                mission = club.mission,
-                bannerUrl = club.bannerUrl,
-                logoUrl = club.logoUrl,
-                facultyCoordinatorName = club.facultyCoordinatorName,
-                facultyCoordinatorEmail = club.facultyCoordinatorEmail,
-                contactEmail = club.contactEmail,
-                socialLinks = club.socialLinks,
-                recruitmentStatus = club.recruitmentStatus.name,
-                membersCount = club.membersCount
+    override suspend fun syncOrgApplications(orgId: String): Result<Unit> {
+        return try {
+            val snapshot = firestore.collection("organizations").document(orgId)
+                .collection("applications")
+                .get()
+                .await()
+            val dtos = snapshot.documents.mapNotNull { it.toObject(OrgApplicationDto::class.java) }
+            clubsDao.insertOrgApplications(dtos.map { it.toEntity() })
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun applyToOrganization(application: OrgApplication): Result<Unit> {
+        return try {
+            val dto = OrgApplicationDto(
+                applicationId = application.applicationId,
+                userId = application.userId,
+                organizationId = application.organizationId,
+                childOrganizationId = application.childOrganizationId,
+                answers = application.answers,
+                status = application.status.name,
+                appliedAt = application.appliedAt,
+                reviewedBy = application.reviewedBy,
+                reviewedAt = application.reviewedAt
             )
-            dataSource.clubsCollection().document(club.id).set(dto).await()
-            dao.insertClub(dto.toEntity())
+            firestore.collection("organizations").document(application.organizationId)
+                .collection("applications")
+                .document(application.applicationId)
+                .set(dto)
+                .await()
+            
+            clubsDao.insertOrgApplications(listOf(dto.toEntity()))
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
         }
     }
 
-    override suspend fun joinClub(clubId: String): Result<Unit> = withContext(Dispatchers.IO) {
-        try {
-            val uid = authRepository.getCurrentUser()?.uid ?: throw Exception("User not logged in")
-            firestore.collection("users").document(uid)
-                .update("joinedClubIds", FieldValue.arrayUnion(clubId)).await()
-                
-            // Update members count (simplified, ideally via Cloud Function)
-            val clubRef = dataSource.clubsCollection().document(clubId)
-            firestore.runTransaction { transaction ->
-                val snapshot = transaction.get(clubRef)
-                val newCount = (snapshot.getLong("membersCount") ?: 0) + 1
-                transaction.update(clubRef, "membersCount", newCount)
-            }.await()
-            
-            // Add to clubMembers collection
-            val memberDto = ClubMemberDto(
-                id = "$clubId-$uid",
-                clubId = clubId,
-                userId = uid,
-                name = authRepository.getCurrentUser()?.displayName ?: "Unknown",
-                timestamp = System.currentTimeMillis()
+    override suspend fun updateApplicationStatus(
+        applicationId: String,
+        orgId: String,
+        status: ApplicationStatus,
+        reviewerId: String,
+        rejectionReason: String
+    ): Result<Unit> {
+        return try {
+            val updates = mutableMapOf<String, Any>(
+                "status" to status.name,
+                "reviewedBy" to reviewerId,
+                "reviewedAt" to System.currentTimeMillis()
             )
-            dataSource.membersCollection().document(memberDto.id).set(memberDto).await()
-            
+            if (rejectionReason.isNotEmpty()) {
+                updates["rejectionReason"] = rejectionReason
+            }
+            firestore.collection("organizations").document(orgId)
+                .collection("applications")
+                .document(applicationId)
+                .update(updates)
+                .await()
+            syncOrgApplications(orgId)
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
         }
     }
 
-    override suspend fun leaveClub(clubId: String): Result<Unit> = withContext(Dispatchers.IO) {
-        try {
-            val uid = authRepository.getCurrentUser()?.uid ?: throw Exception("User not logged in")
-            firestore.collection("users").document(uid)
-                .update("joinedClubIds", FieldValue.arrayRemove(clubId)).await()
-                
-            val clubRef = dataSource.clubsCollection().document(clubId)
-            firestore.runTransaction { transaction ->
-                val snapshot = transaction.get(clubRef)
-                val currentCount = snapshot.getLong("membersCount") ?: 1
-                val newCount = if (currentCount > 0) currentCount - 1 else 0
-                transaction.update(clubRef, "membersCount", newCount)
-            }.await()
+    override suspend fun assignRole(member: OrgMember): Result<Unit> {
+        return try {
+            val dto = OrgMemberDto(
+                memberId = member.memberId,
+                userId = member.userId,
+                organizationId = member.organizationId,
+                childOrganizationId = member.childOrganizationId,
+                role = member.role.name,
+                status = member.status.name,
+                joinedAt = member.joinedAt,
+                approvedBy = member.approvedBy,
+                approvedAt = member.approvedAt
+            )
+            firestore.collection("organizations").document(member.organizationId)
+                .collection("members")
+                .document(member.memberId)
+                .set(dto)
+                .await()
             
-            dataSource.membersCollection().document("$clubId-$uid").delete().await()
+            clubsDao.insertOrgMembers(listOf(dto.toEntity()))
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
         }
     }
 
-    override fun observeJoinedClubIds(): Flow<List<String>> = callbackFlow {
-        val uid = authRepository.getCurrentUser()?.uid
-        if (uid == null) {
-            trySend(emptyList())
-            close()
-            return@callbackFlow
+    override suspend fun removeMember(memberId: String, orgId: String): Result<Unit> {
+        return try {
+            firestore.collection("organizations").document(orgId)
+                .collection("members")
+                .document(memberId)
+                .update("status", MemberStatus.REMOVED.name)
+                .await()
+            syncOrgMembers(orgId)
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
         }
-        val listener = firestore.collection("users").document(uid).addSnapshotListener { snapshot, error ->
-            if (error != null) {
-                return@addSnapshotListener
-            }
-            val ids = snapshot?.get("joinedClubIds") as? List<String> ?: emptyList()
-            trySend(ids)
-        }
-        awaitClose { listener.remove() }
     }
 
-    override fun observeAnnouncementsForClub(clubId: String): Flow<List<ClubAnnouncement>> = callbackFlow {
-        val listener = dataSource.announcementsCollection()
-            .whereEqualTo("clubId", clubId)
-            .addSnapshotListener { snapshot, error ->
-                if (error != null) return@addSnapshotListener
-                if (snapshot != null) {
-                    val dtos = snapshot.toObjects(ClubAnnouncementDto::class.java)
-                    val entities = dtos.map { it.toEntity() }
-                    // Fire-and-forget sync to Room
-                    kotlinx.coroutines.GlobalScope.launch(Dispatchers.IO) {
-                        dao.insertAnnouncements(entities)
-                    }
-                    trySend(dtos.map { it.toEntity().toDomain() }.sortedByDescending { it.timestamp })
-                }
-            }
-        awaitClose { listener.remove() }
-    }
-    
-    // observeAnnouncementsForJoinedClubs handles multiple clubs. Due to 'in' query limitations (max 10), we split or use local Room data if joined clubs > 10.
-    override fun observeAnnouncementsForJoinedClubs(): Flow<List<ClubAnnouncement>> = flow {
-         // This can be complex with Firestore snapshot listeners, so we will rely on Room for multi-club query
-         // and in parallel sync from Firestore for each joined club.
-         // Actually, simpler is just getting from Room, and a SyncWorker syncs data, or we just rely on Room flow.
-         // Wait, the prompt says "Students should receive announcements only for clubs they have joined. Use Firestore snapshot listeners."
-    }
+    // ---- Phase 8C: Community Sync & Create Methods ----
 
-    override suspend fun postAnnouncement(announcement: ClubAnnouncement): Result<Unit> = withContext(Dispatchers.IO) {
+    private fun getFeatureCollection(orgId: String, feature: String) =
+        firestore.collection("organizations").document(orgId).collection(feature)
+
+    override suspend fun syncOrgAnnouncements(orgId: String): Result<Unit> = withContext(Dispatchers.IO) {
         try {
-            val dto = ClubAnnouncementDto(
-                id = firestore.collection("clubAnnouncements").document().id,
-                clubId = announcement.clubId,
+            val snapshot = getFeatureCollection(orgId, "announcements").get().await()
+            val dtos = snapshot.documents.mapNotNull { it.toObject(OrgAnnouncementDto::class.java) }
+            clubsDao.insertOrgAnnouncements(dtos.map { it.toEntity() })
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun syncOrgDiscussions(orgId: String): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            val snapshot = getFeatureCollection(orgId, "discussions").get().await()
+            val dtos = snapshot.documents.mapNotNull { it.toObject(OrgDiscussionDto::class.java) }
+            clubsDao.insertOrgDiscussions(dtos.map { it.toEntity() })
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun syncOrgGallery(orgId: String): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            val snapshot = getFeatureCollection(orgId, "gallery").get().await()
+            val dtos = snapshot.documents.mapNotNull { it.toObject(OrgGalleryMediaDto::class.java) }
+            clubsDao.insertOrgGallery(dtos.map { it.toEntity() })
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun syncOrgProjects(orgId: String): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            val snapshot = getFeatureCollection(orgId, "projects").get().await()
+            val dtos = snapshot.documents.mapNotNull { it.toObject(OrgProjectDto::class.java) }
+            clubsDao.insertOrgProjects(dtos.map { it.toEntity() })
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun syncOrgWallOfFame(orgId: String): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            val snapshot = getFeatureCollection(orgId, "wallOfFame").get().await()
+            val dtos = snapshot.documents.mapNotNull { it.toObject(OrgWallOfFameDto::class.java) }
+            clubsDao.insertOrgWallOfFame(dtos.map { it.toEntity() })
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun createAnnouncement(announcement: OrgAnnouncement): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            val dto = OrgAnnouncementDto(
+                id = announcement.id,
+                orgId = announcement.orgId,
                 title = announcement.title,
                 content = announcement.content,
-                timestamp = System.currentTimeMillis(),
-                authorId = authRepository.getCurrentUser()?.uid ?: "",
-                authorName = announcement.authorName
+                authorName = announcement.authorName,
+                timestamp = announcement.timestamp,
+                isPinned = announcement.isPinned
             )
-            dataSource.announcementsCollection().document(dto.id).set(dto).await()
-            dao.insertAnnouncement(dto.toEntity())
+            getFeatureCollection(announcement.orgId, "announcements").document(dto.id).set(dto).await()
+            clubsDao.insertOrgAnnouncements(listOf(dto.toEntity()))
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
         }
     }
 
-    override fun observeGalleryForClub(clubId: String): Flow<List<ClubGalleryMedia>> = callbackFlow {
-        val listener = dataSource.galleryCollection()
-            .whereEqualTo("clubId", clubId)
-            .addSnapshotListener { snapshot, error ->
-                if (error != null) return@addSnapshotListener
-                if (snapshot != null) {
-                    val dtos = snapshot.toObjects(ClubGalleryMediaDto::class.java)
-                    val entities = dtos.map { it.toEntity() }
-                    kotlinx.coroutines.GlobalScope.launch(Dispatchers.IO) {
-                        dao.insertGalleryMedia(entities)
-                    }
-                    trySend(dtos.map { it.toEntity().toDomain() }.sortedByDescending { it.timestamp })
-                }
-            }
-        awaitClose { listener.remove() }
-    }
-
-    override suspend fun uploadMedia(uri: Uri, clubId: String, isVideo: Boolean): Result<CloudinaryUploadResult> {
-        return cloudinaryUploadService.uploadFile(uri)
-    }
-
-    override suspend fun addGalleryMediaRecord(media: ClubGalleryMedia): Result<Unit> = withContext(Dispatchers.IO) {
+    override suspend fun createDiscussion(discussion: OrgDiscussion): Result<Unit> = withContext(Dispatchers.IO) {
         try {
-            val dto = ClubGalleryMediaDto(
-                id = firestore.collection("clubGallery").document().id,
-                clubId = media.clubId,
+            val dto = OrgDiscussionDto(
+                id = discussion.id,
+                orgId = discussion.orgId,
+                authorId = discussion.authorId,
+                authorName = discussion.authorName,
+                title = discussion.title,
+                content = discussion.content,
+                timestamp = discussion.timestamp,
+                upvotes = discussion.upvotes,
+                isPinned = discussion.isPinned
+            )
+            getFeatureCollection(discussion.orgId, "discussions").document(dto.id).set(dto).await()
+            clubsDao.insertOrgDiscussions(listOf(dto.toEntity()))
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun addGalleryMedia(media: OrgGalleryMedia): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            val dto = OrgGalleryMediaDto(
+                id = media.id,
+                orgId = media.orgId,
+                albumName = media.albumName,
                 url = media.url,
-                publicId = media.publicId,
                 isVideo = media.isVideo,
-                timestamp = System.currentTimeMillis()
+                timestamp = media.timestamp
             )
-            dataSource.galleryCollection().document(dto.id).set(dto).await()
+            getFeatureCollection(media.orgId, "gallery").document(dto.id).set(dto).await()
+            clubsDao.insertOrgGallery(listOf(dto.toEntity()))
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
         }
     }
 
-    override suspend fun deleteGalleryMedia(mediaId: String, publicId: String, isVideo: Boolean): Result<Unit> = withContext(Dispatchers.IO) {
+    override suspend fun addProject(project: OrgProject): Result<Unit> = withContext(Dispatchers.IO) {
         try {
-            cloudinaryUploadService.deleteFile(publicId, !isVideo)
-            dataSource.galleryCollection().document(mediaId).delete().await()
-            dao.deleteGalleryMedia(mediaId)
-            Result.success(Unit)
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
-    }
-
-    override suspend fun updateRecruitmentStatus(clubId: String, status: RecruitmentStatus): Result<Unit> = withContext(Dispatchers.IO) {
-        try {
-            dataSource.clubsCollection().document(clubId).update("recruitmentStatus", status.name).await()
-            val club = dao.getClubById(clubId)
-            if (club != null) {
-                dao.insertClub(club.copy(recruitmentStatus = status))
-            }
-            Result.success(Unit)
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
-    }
-
-    override suspend fun submitApplication(application: ClubApplication): Result<Unit> = withContext(Dispatchers.IO) {
-        try {
-            val dto = ClubApplicationDto(
-                id = firestore.collection("clubApplications").document().id,
-                clubId = application.clubId,
-                applicantId = application.applicantId,
-                applicantName = application.applicantName,
-                rollNumber = application.rollNumber,
-                branch = application.branch,
-                year = application.year,
-                phone = application.phone,
-                whyJoin = application.whyJoin,
-                previousExperience = application.previousExperience,
-                status = ApplicationStatus.PENDING.name,
-                timestamp = System.currentTimeMillis()
+            val dto = OrgProjectDto(
+                id = project.id,
+                orgId = project.orgId,
+                title = project.title,
+                description = project.description,
+                technologies = project.technologies,
+                githubUrl = project.githubUrl,
+                demoUrl = project.demoUrl,
+                teamMembers = project.teamMembers
             )
-            dataSource.applicationsCollection().document(dto.id).set(dto).await()
+            getFeatureCollection(project.orgId, "projects").document(dto.id).set(dto).await()
+            clubsDao.insertOrgProjects(listOf(dto.toEntity()))
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
         }
     }
 
-    override fun observeApplicationsForClub(clubId: String): Flow<List<ClubApplication>> = callbackFlow {
-        val listener = dataSource.applicationsCollection()
-            .whereEqualTo("clubId", clubId)
-            .addSnapshotListener { snapshot, error ->
-                if (error != null) return@addSnapshotListener
-                if (snapshot != null) {
-                    val dtos = snapshot.toObjects(ClubApplicationDto::class.java)
-                    trySend(dtos.map { it.toDomain() }.sortedByDescending { it.timestamp })
-                }
-            }
-        awaitClose { listener.remove() }
-    }
-
-    override suspend fun updateApplicationStatus(applicationId: String, clubId: String, status: ApplicationStatus): Result<Unit> = withContext(Dispatchers.IO) {
+    override suspend fun addWallOfFame(entry: OrgWallOfFame): Result<Unit> = withContext(Dispatchers.IO) {
         try {
-            dataSource.applicationsCollection().document(applicationId).update("status", status.name).await()
+            val dto = OrgWallOfFameDto(
+                id = entry.id,
+                orgId = entry.orgId,
+                title = entry.title,
+                studentName = entry.studentName,
+                achievement = entry.achievement,
+                year = entry.year,
+                imageUrl = entry.imageUrl
+            )
+            getFeatureCollection(entry.orgId, "wallOfFame").document(dto.id).set(dto).await()
+            clubsDao.insertOrgWallOfFame(listOf(dto.toEntity()))
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
         }
     }
 
-    override fun observeClubMembers(clubId: String): Flow<List<ClubMember>> = callbackFlow {
-        val listener = dataSource.membersCollection()
-            .whereEqualTo("clubId", clubId)
-            .addSnapshotListener { snapshot, error ->
-                if (error != null) return@addSnapshotListener
-                if (snapshot != null) {
-                    val dtos = snapshot.toObjects(ClubMemberDto::class.java)
-                    trySend(dtos.map { it.toDomain() })
-                }
-            }
-        awaitClose { listener.remove() }
-    }
+    // ---- Phase 8D: Task, Attendance, Contribution, Moderation, Permissions ----
 
-    override suspend fun updateClubMemberRole(memberId: String, clubId: String, role: ClubRole): Result<Unit> = withContext(Dispatchers.IO) {
+    override suspend fun promoteMember(memberId: String, orgId: String, newRole: OrgRole): Result<Unit> = withContext(Dispatchers.IO) {
         try {
-            dataSource.membersCollection().document(memberId).update("role", role.name).await()
+            firestore.collection("organizations").document(orgId)
+                .collection("members").document(memberId)
+                .update("role", newRole.name).await()
+            syncOrgMembers(orgId)
             Result.success(Unit)
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
+        } catch (e: Exception) { Result.failure(e) }
     }
 
-    override suspend fun removeClubMember(memberId: String, clubId: String): Result<Unit> = withContext(Dispatchers.IO) {
+    // Tasks
+    override fun observeOrgTasks(orgId: String): Flow<List<OrgTask>> =
+        clubsDao.observeOrgTasks(orgId).map { it.map { e -> e.toDomain() } }
+
+    override suspend fun createTask(task: OrgTask): Result<Unit> = withContext(Dispatchers.IO) {
         try {
-            // Need to decrement members count
-            val clubRef = dataSource.clubsCollection().document(clubId)
+            val dto = OrgTaskDto(task.id, task.orgId, task.title, task.description, task.assignedTo, task.assignedToName, task.assignedBy, task.deadline, task.status.name, task.createdAt)
+            getFeatureCollection(task.orgId, "tasks").document(dto.id).set(dto).await()
+            clubsDao.insertOrgTasks(listOf(dto.toEntity()))
+            Result.success(Unit)
+        } catch (e: Exception) { Result.failure(e) }
+    }
+
+    override suspend fun updateTaskStatus(taskId: String, orgId: String, status: TaskStatus): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            getFeatureCollection(orgId, "tasks").document(taskId).update("status", status.name).await()
+            syncOrgTasks(orgId)
+            Result.success(Unit)
+        } catch (e: Exception) { Result.failure(e) }
+    }
+
+    override suspend fun deleteTask(taskId: String, orgId: String): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            getFeatureCollection(orgId, "tasks").document(taskId).delete().await()
+            clubsDao.deleteOrgTask(taskId)
+            Result.success(Unit)
+        } catch (e: Exception) { Result.failure(e) }
+    }
+
+    override suspend fun syncOrgTasks(orgId: String): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            val snapshot = getFeatureCollection(orgId, "tasks").get().await()
+            val dtos = snapshot.documents.mapNotNull { it.toObject(OrgTaskDto::class.java) }
+            clubsDao.insertOrgTasks(dtos.map { it.toEntity() })
+            Result.success(Unit)
+        } catch (e: Exception) { Result.failure(e) }
+    }
+
+    // Attendance
+    override fun observeAttendanceSessions(orgId: String): Flow<List<OrgAttendanceSession>> =
+        clubsDao.observeOrgAttendanceSessions(orgId).map { it.map { e -> e.toDomain() } }
+
+    override fun observeAttendanceRecords(sessionId: String): Flow<List<OrgAttendanceRecord>> =
+        clubsDao.observeOrgAttendanceRecords(sessionId).map { it.map { e -> e.toDomain() } }
+
+    override suspend fun createAttendanceSession(session: OrgAttendanceSession): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            val dto = OrgAttendanceSessionDto(session.id, session.orgId, session.title, session.sessionType.name, session.date, session.createdBy)
+            getFeatureCollection(session.orgId, "attendanceSessions").document(dto.id).set(dto).await()
+            clubsDao.insertOrgAttendanceSessions(listOf(dto.toEntity()))
+            Result.success(Unit)
+        } catch (e: Exception) { Result.failure(e) }
+    }
+
+    override suspend fun markAttendance(record: OrgAttendanceRecord): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            val dto = OrgAttendanceRecordDto(record.id, record.sessionId, record.orgId, record.memberId, record.memberName, record.status.name, record.markedAt)
+            getFeatureCollection(record.orgId, "attendanceRecords").document(dto.id).set(dto).await()
+            clubsDao.insertOrgAttendanceRecords(listOf(dto.toEntity()))
+            Result.success(Unit)
+        } catch (e: Exception) { Result.failure(e) }
+    }
+
+    override suspend fun syncAttendanceSessions(orgId: String): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            val snapshot = getFeatureCollection(orgId, "attendanceSessions").get().await()
+            val dtos = snapshot.documents.mapNotNull { it.toObject(OrgAttendanceSessionDto::class.java) }
+            clubsDao.insertOrgAttendanceSessions(dtos.map { it.toEntity() })
+            Result.success(Unit)
+        } catch (e: Exception) { Result.failure(e) }
+    }
+
+    override suspend fun syncAttendanceRecords(sessionId: String): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            // Need to find orgId from session — query across all orgs' attendanceRecords
+            // For now, we query by sessionId in Firestore collectionGroup
+            val snapshot = firestore.collectionGroup("attendanceRecords")
+                .whereEqualTo("sessionId", sessionId).get().await()
+            val dtos = snapshot.documents.mapNotNull { it.toObject(OrgAttendanceRecordDto::class.java) }
+            clubsDao.insertOrgAttendanceRecords(dtos.map { it.toEntity() })
+            Result.success(Unit)
+        } catch (e: Exception) { Result.failure(e) }
+    }
+
+    // Contributions
+    override fun observeContributions(orgId: String): Flow<List<OrgContributionLog>> =
+        clubsDao.observeOrgContributions(orgId).map { it.map { e -> e.toDomain() } }
+
+    override suspend fun addContribution(log: OrgContributionLog): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            val dto = OrgContributionDto(log.id, log.orgId, log.memberId, log.action.name, log.points, log.description, log.timestamp)
+            getFeatureCollection(log.orgId, "contributions").document(dto.id).set(dto).await()
+            clubsDao.insertOrgContributions(listOf(dto.toEntity()))
+            // Also update the member's contribution score
+            val memberRef = firestore.collection("organizations").document(log.orgId).collection("members").document(log.memberId)
             firestore.runTransaction { transaction ->
-                val snapshot = transaction.get(clubRef)
-                val currentCount = snapshot.getLong("membersCount") ?: 1
-                val newCount = if (currentCount > 0) currentCount - 1 else 0
-                transaction.update(clubRef, "membersCount", newCount)
+                val memberSnap = transaction.get(memberRef)
+                val currentScore = memberSnap.getLong("contributionScore")?.toInt() ?: 0
+                transaction.update(memberRef, "contributionScore", currentScore + log.points)
             }.await()
-            
-            dataSource.membersCollection().document(memberId).delete().await()
+            syncOrgMembers(log.orgId)
             Result.success(Unit)
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
+        } catch (e: Exception) { Result.failure(e) }
+    }
+
+    override suspend fun syncContributions(orgId: String): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            val snapshot = getFeatureCollection(orgId, "contributions").get().await()
+            val dtos = snapshot.documents.mapNotNull { it.toObject(OrgContributionDto::class.java) }
+            clubsDao.insertOrgContributions(dtos.map { it.toEntity() })
+            Result.success(Unit)
+        } catch (e: Exception) { Result.failure(e) }
+    }
+
+    // Moderation & Content Management
+    override suspend fun deleteDiscussion(discussionId: String, orgId: String): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            getFeatureCollection(orgId, "discussions").document(discussionId).delete().await()
+            clubsDao.deleteOrgDiscussion(discussionId)
+            Result.success(Unit)
+        } catch (e: Exception) { Result.failure(e) }
+    }
+
+    override suspend fun deleteAnnouncement(announcementId: String, orgId: String): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            getFeatureCollection(orgId, "announcements").document(announcementId).delete().await()
+            clubsDao.deleteOrgAnnouncement(announcementId)
+            Result.success(Unit)
+        } catch (e: Exception) { Result.failure(e) }
+    }
+
+    override suspend fun deleteGalleryMedia(mediaId: String, orgId: String): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            getFeatureCollection(orgId, "gallery").document(mediaId).delete().await()
+            clubsDao.deleteOrgGalleryMedia(mediaId)
+            Result.success(Unit)
+        } catch (e: Exception) { Result.failure(e) }
+    }
+
+    override suspend fun deleteProject(projectId: String, orgId: String): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            getFeatureCollection(orgId, "projects").document(projectId).delete().await()
+            clubsDao.deleteOrgProject(projectId)
+            Result.success(Unit)
+        } catch (e: Exception) { Result.failure(e) }
+    }
+
+    override suspend fun deleteWallOfFameEntry(entryId: String, orgId: String): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            getFeatureCollection(orgId, "wallOfFame").document(entryId).delete().await()
+            clubsDao.deleteOrgWallOfFameEntry(entryId)
+            Result.success(Unit)
+        } catch (e: Exception) { Result.failure(e) }
+    }
+
+    override suspend fun updateAnnouncement(announcement: OrgAnnouncement): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            val dto = OrgAnnouncementDto(announcement.id, announcement.orgId, announcement.title, announcement.content, announcement.authorName, announcement.timestamp, announcement.isPinned)
+            getFeatureCollection(announcement.orgId, "announcements").document(dto.id).set(dto).await()
+            clubsDao.insertOrgAnnouncements(listOf(dto.toEntity()))
+            Result.success(Unit)
+        } catch (e: Exception) { Result.failure(e) }
+    }
+
+    override suspend fun updateWallOfFame(entry: OrgWallOfFame): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            val dto = OrgWallOfFameDto(entry.id, entry.orgId, entry.title, entry.studentName, entry.achievement, entry.year, entry.imageUrl)
+            getFeatureCollection(entry.orgId, "wallOfFame").document(dto.id).set(dto).await()
+            clubsDao.insertOrgWallOfFame(listOf(dto.toEntity()))
+            Result.success(Unit)
+        } catch (e: Exception) { Result.failure(e) }
+    }
+
+    override suspend fun getCurrentUserRole(orgId: String, childOrgId: String?): OrgRole? = withContext(Dispatchers.IO) {
+        try {
+            val uid = firebaseAuth.currentUser?.uid ?: return@withContext null
+            val query = firestore.collection("organizations").document(orgId)
+                .collection("members")
+                .whereEqualTo("userId", uid)
+                .whereEqualTo("status", MemberStatus.ACTIVE.name)
+            val snapshot = query.get().await()
+            val member = snapshot.documents.firstOrNull()?.toObject(OrgMemberDto::class.java) ?: return@withContext null
+            // If childOrgId specified, check that it matches
+            if (childOrgId != null && member.childOrganizationId != childOrgId && member.role != OrgRole.OVERALL_COORDINATOR.name) {
+                return@withContext null
+            }
+            try { OrgRole.valueOf(member.role) } catch (e: Exception) { null }
+        } catch (e: Exception) { null }
     }
 }

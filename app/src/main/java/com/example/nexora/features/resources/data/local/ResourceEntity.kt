@@ -20,5 +20,6 @@ data class ResourceEntity(
     val uploadDate: Long,
     val fileSize: Long,
     val createdAt: Long,
-    val updatedAt: Long
+    val updatedAt: Long,
+    val orgId: String? = null
 )

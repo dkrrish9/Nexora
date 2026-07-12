@@ -33,11 +33,22 @@ import com.example.nexora.features.academics.data.local.AcademicsDao
         com.example.nexora.features.events.data.local.entities.EventEntity::class,
         com.example.nexora.features.events.data.local.entities.EventRegistrationEntity::class,
         com.example.nexora.features.events.data.local.entities.SavedEventEntity::class,
-        com.example.nexora.features.clubs.data.local.entities.ClubEntity::class,
-        com.example.nexora.features.clubs.data.local.entities.ClubAnnouncementEntity::class,
-        com.example.nexora.features.clubs.data.local.entities.ClubGalleryEntity::class
+        com.example.nexora.features.clubs.data.local.entities.OrganizationEntity::class,
+        com.example.nexora.features.clubs.data.local.entities.ChildOrganizationEntity::class,
+        com.example.nexora.features.clubs.data.local.entities.OrgAnnouncementEntity::class,
+        com.example.nexora.features.clubs.data.local.entities.OrgDiscussionEntity::class,
+        com.example.nexora.features.clubs.data.local.entities.OrgGalleryMediaEntity::class,
+        com.example.nexora.features.clubs.data.local.entities.OrgProjectEntity::class,
+        com.example.nexora.features.clubs.data.local.entities.OrgResourceEntity::class,
+        com.example.nexora.features.clubs.data.local.entities.OrgWallOfFameEntity::class,
+        com.example.nexora.features.clubs.data.local.entities.OrgMemberEntity::class,
+        com.example.nexora.features.clubs.data.local.entities.OrgApplicationEntity::class,
+        com.example.nexora.features.clubs.data.local.entities.OrgTaskEntity::class,
+        com.example.nexora.features.clubs.data.local.entities.OrgAttendanceSessionEntity::class,
+        com.example.nexora.features.clubs.data.local.entities.OrgAttendanceRecordEntity::class,
+        com.example.nexora.features.clubs.data.local.entities.OrgContributionEntity::class
     ],
-    version = 8,
+    version = 13,
     exportSchema = false
 )
 @TypeConverters(StringListConverter::class)

@@ -6,5 +6,6 @@ data class ResourceFilter(
     val resourceType: ResourceType? = null,
     val showDownloaded: Boolean = false,
     val showFavorites: Boolean = false,
-    val showRecent: Boolean = false
+    val showRecent: Boolean = false,
+    val orgId: String? = null
 )

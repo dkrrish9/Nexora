@@ -120,7 +120,7 @@ fun QuickActionsSection(onNavigateToRoute: (String) -> Unit = {}) {
     val actions = listOf(
         Pair("Attendance", Icons.Default.CheckCircle to com.example.nexora.features.academics.presentation.navigation.AcademicsDestinations.ATTENDANCE),
         Pair("Timetable", Icons.Default.DateRange to com.example.nexora.features.academics.presentation.navigation.AcademicsDestinations.TIMETABLE),
-        Pair("Clubs", Icons.Default.AccountCircle to com.example.nexora.features.clubs.presentation.navigation.ClubsRoutes.CLUBS_LIST),
+        Pair("Clubs", Icons.Default.AccountCircle to "clubs_list"),
         Pair("Mess", Icons.Default.RestaurantMenu to com.example.nexora.features.mess.navigation.MessRoutes.MESS_ROOT),
         Pair("Events", Icons.Default.Event to "events"),
         Pair("Settings", Icons.Default.Settings to com.example.nexora.ui.navigation.Routes.SETTINGS)

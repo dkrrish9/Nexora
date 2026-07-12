@@ -9,15 +9,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import com.example.nexora.features.clubs.domain.repository.ClubsRepository
 import javax.inject.Inject
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.collectLatest
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
-    private val getDashboardDataUseCase: GetDashboardDataUseCase,
-    private val clubsRepository: ClubsRepository
+    private val getDashboardDataUseCase: GetDashboardDataUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -25,17 +21,6 @@ class HomeViewModel @Inject constructor(
 
     init {
         loadData()
-        loadClubs()
-    }
-
-    private fun loadClubs() {
-        viewModelScope.launch {
-            clubsRepository.observeJoinedClubIds().combine(clubsRepository.observeClubs()) { joinedIds, allClubs ->
-                allClubs.filter { it.id in joinedIds }
-            }.collectLatest { joinedClubs ->
-                _uiState.update { it.copy(joinedClubs = joinedClubs) }
-            }
-        }
     }
 
     private fun loadData() {

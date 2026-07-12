@@ -21,7 +21,8 @@ fun Resource.toEntity() = ResourceEntity(
     uploadDate = uploadDate,
     fileSize = fileSize,
     createdAt = createdAt,
-    updatedAt = updatedAt
+    updatedAt = updatedAt,
+    orgId = orgId
 )
 
 fun ResourceEntity.toDomain(
@@ -48,7 +49,8 @@ fun ResourceEntity.toDomain(
     isFavorite = isFavorite,
     downloadStatus = downloadStatus,
     localFilePath = localFilePath,
-    downloadProgress = downloadProgress
+    downloadProgress = downloadProgress,
+    orgId = orgId
 )
 
 fun DocumentSnapshot.toResource(): Resource? {
@@ -68,7 +70,8 @@ fun DocumentSnapshot.toResource(): Resource? {
             uploadDate = getLong("uploadDate") ?: 0L,
             fileSize = getLong("fileSize") ?: 0L,
             createdAt = getLong("createdAt") ?: 0L,
-            updatedAt = getLong("updatedAt") ?: 0L
+            updatedAt = getLong("updatedAt") ?: 0L,
+            orgId = getString("orgId")
         )
     } catch (e: Exception) {
         null
@@ -91,6 +94,7 @@ fun Resource.toFirestoreMap(): Map<String, Any> {
         "uploadDate" to uploadDate,
         "fileSize" to fileSize,
         "createdAt" to createdAt,
-        "updatedAt" to updatedAt
-    )
+        "updatedAt" to updatedAt,
+        "orgId" to orgId
+    ).filterValues { it != null } as Map<String, Any>
 }

@@ -19,5 +19,6 @@ data class Resource(
     val isFavorite: Boolean = false,
     val downloadStatus: DownloadStatus = DownloadStatus.NOT_DOWNLOADED,
     val localFilePath: String? = null,
-    val downloadProgress: Int = 0
+    val downloadProgress: Int = 0,
+    val orgId: String? = null
 )

@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -29,10 +30,12 @@ import com.example.nexora.features.clubs.domain.model.Organization
 fun OrganizationDetailScreen(
     onBackClick: () -> Unit,
     onChildClick: (String) -> Unit,
+    onManageClick: (String, String) -> Unit,
     viewModel: OrganizationDetailViewModel = hiltViewModel()
 ) {
     val org by viewModel.organization.collectAsState()
     val children by viewModel.childOrganizations.collectAsState()
+    val isCoordinator by viewModel.isCoordinator.collectAsState()
 
     Scaffold(
         topBar = {
@@ -41,6 +44,13 @@ fun OrganizationDetailScreen(
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                },
+                actions = {
+                    if (isCoordinator) {
+                        IconButton(onClick = { onManageClick(viewModel.orgId, "none") }) {
+                            Icon(Icons.Default.Settings, contentDescription = "Manage")
+                        }
                     }
                 }
             )

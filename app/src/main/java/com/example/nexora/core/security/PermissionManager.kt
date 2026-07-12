@@ -8,16 +8,16 @@ import javax.inject.Singleton
 class PermissionManager @Inject constructor() {
 
     fun isCR(user: User?): Boolean {
-        return user?.roles?.contains("CR") == true
+        return user?.roles?.any { it.equals("cr", ignoreCase = true) } == true
     }
 
     fun isDeveloper(user: User?): Boolean {
-        return user?.roles?.contains("Developer") == true
+        return user?.roles?.any { it.equals("super_admin", ignoreCase = true) || it.equals("Developer", ignoreCase = true) } == true
     }
 
     fun isStudent(user: User?): Boolean {
-        // Technically everyone is a student, or if roles is empty/contains student
-        return user?.roles?.contains("Student") == true
+        // By default, every logged-in user has student access.
+        return user?.roles?.any { it.equals("student", ignoreCase = true) } == true || user?.roles?.isEmpty() == true
     }
 
     fun canEditTimetable(user: User?): Boolean {
@@ -54,7 +54,12 @@ class PermissionManager @Inject constructor() {
     fun isClubManager(user: User?): Boolean {
         return isDeveloper(user) || user?.roles?.any {
             it.equals("club_manager", ignoreCase = true) ||
-            it.equals("ClubManager", ignoreCase = true)
+            it.equals("ClubManager", ignoreCase = true) ||
+            it.equals("axios_coordinator", ignoreCase = true) ||
+            it.equals("cultural_coordinator", ignoreCase = true) ||
+            it.equals("ecell_coordinator", ignoreCase = true) ||
+            it.equals("placement_coordinator", ignoreCase = true)
         } == true
     }
 }
+

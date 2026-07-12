@@ -32,6 +32,9 @@ class ChildOrgDetailViewModel @Inject constructor(
     private val _childOrg = MutableStateFlow<ChildOrganization?>(null)
     val childOrg: StateFlow<ChildOrganization?> = _childOrg
 
+    private val _isCoordinator = MutableStateFlow(false)
+    val isCoordinator: StateFlow<Boolean> = _isCoordinator
+
     val announcements = repository.observeOrgAnnouncements(childId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
@@ -64,6 +67,11 @@ class ChildOrgDetailViewModel @Inject constructor(
         viewModelScope.launch {
             repository.getChildOrganizationById(childId).onSuccess { org ->
                 _childOrg.value = org
+                viewModelScope.launch {
+                    val role = repository.getCurrentUserRole(org.parentId, childId)
+                    _isCoordinator.value = role == com.example.nexora.features.clubs.domain.model.OrgRole.OVERALL_COORDINATOR || 
+                            role == com.example.nexora.features.clubs.domain.model.OrgRole.WING_COORDINATOR
+                }
             }
             // Trigger sync
             repository.syncOrgAnnouncements(childId)

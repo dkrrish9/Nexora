@@ -32,6 +32,9 @@ fun NavGraphBuilder.clubsNavGraph(navController: NavHostController) {
                 onBackClick = { navController.popBackStack() },
                 onChildClick = { childId ->
                     navController.navigate("child_org_detail/$childId")
+                },
+                onManageClick = { parentId, childId ->
+                    navController.navigate("coordinator_dashboard/$parentId/$childId")
                 }
             )
         }
@@ -44,6 +47,9 @@ fun NavGraphBuilder.clubsNavGraph(navController: NavHostController) {
                 onBackClick = { navController.popBackStack() },
                 onApplyClick = { parentId, childId ->
                     navController.navigate("apply_to_wing/$parentId/$childId")
+                },
+                onManageClick = { parentId, childId ->
+                    navController.navigate("coordinator_dashboard/$parentId/$childId")
                 }
             )
         }

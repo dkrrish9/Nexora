@@ -25,6 +25,9 @@ class OrganizationDetailViewModel @Inject constructor(
     private val _organization = MutableStateFlow<Organization?>(null)
     val organization: StateFlow<Organization?> = _organization
 
+    private val _isCoordinator = MutableStateFlow(false)
+    val isCoordinator: StateFlow<Boolean> = _isCoordinator
+
     val childOrganizations = repository.observeChildOrganizations(orgId)
         .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
@@ -40,6 +43,9 @@ class OrganizationDetailViewModel @Inject constructor(
                     repository.syncChildOrganizations(orgId)
                 }
             }
+            val role = repository.getCurrentUserRole(orgId)
+            _isCoordinator.value = role == com.example.nexora.features.clubs.domain.model.OrgRole.OVERALL_COORDINATOR || 
+                    role == com.example.nexora.features.clubs.domain.model.OrgRole.WING_COORDINATOR
         }
     }
 }

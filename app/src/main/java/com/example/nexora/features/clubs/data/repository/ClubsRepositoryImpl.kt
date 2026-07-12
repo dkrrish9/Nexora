@@ -653,12 +653,50 @@ class ClubsRepositoryImpl @Inject constructor(
                 .whereEqualTo("userId", uid)
                 .whereEqualTo("status", MemberStatus.ACTIVE.name)
             val snapshot = query.get().await()
-            val member = snapshot.documents.firstOrNull()?.toObject(OrgMemberDto::class.java) ?: return@withContext null
-            // If childOrgId specified, check that it matches
-            if (childOrgId != null && member.childOrganizationId != childOrgId && member.role != OrgRole.OVERALL_COORDINATOR.name) {
-                return@withContext null
+            val member = snapshot.documents.firstOrNull()?.toObject(OrgMemberDto::class.java)
+            if (member != null) {
+                val targetChildOrgId = if (childOrgId == "none") null else childOrgId
+                if (targetChildOrgId != null && member.childOrganizationId != targetChildOrgId && member.role != OrgRole.OVERALL_COORDINATOR.name) {
+                    // Fallthrough to global roles check
+                } else {
+                    val role = try { OrgRole.valueOf(member.role) } catch (e: Exception) { null }
+                    if (role != null) return@withContext role
+                }
             }
-            try { OrgRole.valueOf(member.role) } catch (e: Exception) { null }
+
+            // Fallback to global roles
+            val userDoc = firestore.collection("users").document(uid).get().await()
+            val globalRoles = userDoc.get("roles") as? List<String> ?: emptyList()
+            if (globalRoles.any { it.equals("super_admin", ignoreCase = true) }) {
+                return@withContext OrgRole.OVERALL_COORDINATOR
+            }
+
+            when (orgId) {
+                "axios" -> {
+                    if (globalRoles.any { it.equals("axios_coordinator", ignoreCase = true) }) return@withContext OrgRole.OVERALL_COORDINATOR
+                    if (globalRoles.any { it.equals("axios_wing_coordinator", ignoreCase = true) }) return@withContext OrgRole.WING_COORDINATOR
+                    if (globalRoles.any { it.equals("axios_senior_member", ignoreCase = true) }) return@withContext OrgRole.SENIOR_MEMBER
+                    if (globalRoles.any { it.equals("axios_member", ignoreCase = true) }) return@withContext OrgRole.MEMBER
+                    if (globalRoles.any { it.equals("axios_volunteer", ignoreCase = true) }) return@withContext OrgRole.VOLUNTEER
+                }
+                "cultural" -> {
+                    if (globalRoles.any { it.equals("cultural_coordinator", ignoreCase = true) }) return@withContext OrgRole.OVERALL_COORDINATOR
+                    if (globalRoles.any { it.equals("club_coordinator", ignoreCase = true) }) return@withContext OrgRole.WING_COORDINATOR
+                    if (globalRoles.any { it.equals("club_senior_member", ignoreCase = true) }) return@withContext OrgRole.SENIOR_MEMBER
+                    if (globalRoles.any { it.equals("club_member", ignoreCase = true) }) return@withContext OrgRole.MEMBER
+                    if (globalRoles.any { it.equals("club_volunteer", ignoreCase = true) }) return@withContext OrgRole.VOLUNTEER
+                }
+                "ecell" -> {
+                    if (globalRoles.any { it.equals("ecell_coordinator", ignoreCase = true) }) return@withContext OrgRole.OVERALL_COORDINATOR
+                    if (globalRoles.any { it.equals("ecell_core_member", ignoreCase = true) }) return@withContext OrgRole.WING_COORDINATOR
+                    if (globalRoles.any { it.equals("ecell_member", ignoreCase = true) }) return@withContext OrgRole.MEMBER
+                }
+                "placement" -> {
+                    if (globalRoles.any { it.equals("placement_coordinator", ignoreCase = true) }) return@withContext OrgRole.OVERALL_COORDINATOR
+                    if (globalRoles.any { it.equals("placement_volunteer", ignoreCase = true) }) return@withContext OrgRole.VOLUNTEER
+                }
+            }
+            null
         } catch (e: Exception) { null }
     }
 }

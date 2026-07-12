@@ -38,7 +38,7 @@ class CoordinatorDashboardViewModel @Inject constructor(
 
     val orgId: String = savedStateHandle["orgId"] ?: ""
     val childOrgId: String? = savedStateHandle["childOrgId"]
-    private val effectiveOrgId: String get() = childOrgId ?: orgId
+    private val effectiveOrgId: String get() = if (childOrgId == null || childOrgId == "none") orgId else childOrgId
 
     private val _uiState = MutableStateFlow(DashboardUiState(isLoading = true))
     val uiState: StateFlow<DashboardUiState> = _uiState.asStateFlow()

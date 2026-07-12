@@ -24,11 +24,14 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import com.example.nexora.features.clubs.presentation.components.*
 
+import androidx.compose.material.icons.filled.Settings
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChildOrgDetailScreen(
     onBackClick: () -> Unit,
     onApplyClick: (String, String) -> Unit,
+    onManageClick: (String, String) -> Unit,
     viewModel: ChildOrgDetailViewModel = hiltViewModel()
 ) {
     val child by viewModel.childOrg.collectAsState()
@@ -39,6 +42,7 @@ fun ChildOrgDetailScreen(
     val wallOfFame by viewModel.wallOfFame.collectAsState()
     val resources by viewModel.resources.collectAsState()
     val events by viewModel.events.collectAsState()
+    val isCoordinator by viewModel.isCoordinator.collectAsState()
 
     Scaffold(
         topBar = {
@@ -47,6 +51,13 @@ fun ChildOrgDetailScreen(
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                },
+                actions = {
+                    if (isCoordinator && child != null) {
+                        IconButton(onClick = { onManageClick(child!!.parentId, child!!.childId) }) {
+                            Icon(Icons.Default.Settings, contentDescription = "Manage")
+                        }
                     }
                 }
             )

@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -13,6 +14,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.*
+import coil.compose.AsyncImage
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,15 +25,23 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
-import coil.compose.AsyncImage
 import com.example.nexora.features.community.domain.model.Comment
 import com.example.nexora.features.community.domain.model.Discussion
 import com.example.nexora.ui.components.NexoraBackground
+import com.example.nexora.ui.components.DeleteConfirmationDialog
+import android.content.Intent
+import android.net.Uri
+import android.app.DownloadManager
+import android.content.Context
+import android.os.Environment
+import androidx.compose.ui.platform.LocalContext
+import android.widget.Toast
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DiscussionDetailScreen(
     onNavigateBack: () -> Unit,
+    highlightedCommentId: String? = null,
     viewModel: DiscussionViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.detailUiState.collectAsState()
@@ -39,12 +49,45 @@ fun DiscussionDetailScreen(
     var replyingToCommentId by remember { mutableStateOf<String?>(null) }
     var replyingToAuthorName by remember { mutableStateOf("") }
     val snackbarHostState = remember { SnackbarHostState() }
+    val listState = rememberLazyListState()
+
+    LaunchedEffect(uiState.comments, highlightedCommentId) {
+        if (highlightedCommentId != null && uiState.comments.isNotEmpty()) {
+            fun containsComment(comment: Comment): Boolean {
+                if (comment.id == highlightedCommentId) return true
+                return comment.replies.any { containsComment(it) }
+            }
+            val rootIndex = uiState.comments.indexOfFirst { containsComment(it) }
+            if (rootIndex != -1) {
+                var offset = 1 // header
+                if (uiState.discussion?.pollOptions?.isNotEmpty() == true) {
+                    offset += 1
+                }
+                offset += 1 // divider
+                listState.animateScrollToItem(rootIndex + offset)
+            }
+        }
+    }
 
     LaunchedEffect(uiState.reportStatusMessage) {
         uiState.reportStatusMessage?.let { msg ->
             snackbarHostState.showSnackbar(msg)
             viewModel.clearReportStatusMessage()
         }
+    }
+    
+    var showDeleteDialog by remember { mutableStateOf(false) }
+    if (showDeleteDialog && uiState.discussion != null) {
+        DeleteConfirmationDialog(
+            title = "Delete Discussion",
+            message = "Are you sure you want to delete this discussion thread? This action cannot be undone.",
+            onConfirm = {
+                viewModel.deleteDiscussion(uiState.discussion!!.id) {
+                    onNavigateBack()
+                }
+            },
+            onDismiss = { showDeleteDialog = false }
+        )
     }
 
     Scaffold(
@@ -76,11 +119,7 @@ fun DiscussionDetailScreen(
                             }
                         }
                         if (post.authorId == uiState.currentUserId || uiState.isModerator) {
-                            IconButton(onClick = {
-                                viewModel.deleteDiscussion(post.id) {
-                                    onNavigateBack()
-                                }
-                            }) {
+                            IconButton(onClick = { showDeleteDialog = true }) {
                                 Icon(Icons.Default.Delete, contentDescription = "Delete Thread", tint = MaterialTheme.colorScheme.error)
                             }
                         }
@@ -107,6 +146,7 @@ fun DiscussionDetailScreen(
                         .padding(innerPadding)
                 ) {
                     LazyColumn(
+                        state = listState,
                         modifier = Modifier
                             .weight(1f)
                             .padding(horizontal = 16.dp),
@@ -158,6 +198,7 @@ fun DiscussionDetailScreen(
                                     currentUserId = uiState.currentUserId,
                                     isMod = uiState.isModerator,
                                     depth = 0,
+                                    highlightedCommentId = highlightedCommentId,
                                     onReply = { commentId, author ->
                                         replyingToCommentId = commentId
                                         replyingToAuthorName = author
@@ -214,7 +255,9 @@ fun DiscussionHeader(
     currentUserId: String,
     viewModel: DiscussionViewModel
 ) {
+    val context = LocalContext.current
     val isLiked = post.likedBy.contains(currentUserId)
+    var showRepDialog by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -313,19 +356,47 @@ fun DiscussionHeader(
         if (post.pdfUrl.isNotBlank()) {
             Spacer(modifier = Modifier.height(12.dp))
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(Color.Red.copy(alpha = 0.05f))
-                    .border(1.dp, Color.Red.copy(alpha = 0.2f), RoundedCornerShape(8.dp))
-                    .padding(12.dp)
-                    .clickable { /* Download or view pdf */ }
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = Color.Red)
-                Spacer(modifier = Modifier.width(10.dp))
-                Column {
-                    Text("PDF Document attached", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    Text("Tap to view / download", fontSize = 11.sp, color = Color.Gray)
+                OutlinedButton(
+                    onClick = {
+                        try {
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(post.pdfUrl))
+                            context.startActivity(intent)
+                        } catch (e: Exception) {
+                            Toast.makeText(context, "No app found to open PDF", Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Icon(Icons.Default.Language, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("View Online", fontSize = 12.sp)
+                }
+                
+                Button(
+                    onClick = {
+                        try {
+                            val request = DownloadManager.Request(Uri.parse(post.pdfUrl))
+                            request.setTitle("${post.title} Attachment")
+                            request.setDescription("Downloading PDF")
+                            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                            request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "Nexora_${System.currentTimeMillis()}.pdf")
+                            val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+                            manager.enqueue(request)
+                            Toast.makeText(context, "Downloading PDF...", Toast.LENGTH_SHORT).show()
+                        } catch (e: Exception) {
+                            Toast.makeText(context, "Download failed", Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Download", fontSize = 12.sp)
                 }
             }
         }
@@ -349,19 +420,48 @@ fun DiscussionHeader(
                 Text(post.upvotes.toString(), fontWeight = FontWeight.Bold, fontSize = 14.sp)
             }
             
+            val hasReported = post.reportedBy.contains(currentUserId)
             var showReportDialog by remember { mutableStateOf(false) }
+            var showUndoReportDialog by remember { mutableStateOf(false) }
+
+            if (showUndoReportDialog) {
+                AlertDialog(
+                    onDismissRequest = { showUndoReportDialog = false },
+                    title = { Text("Take Report Back") },
+                    text = { Text("Are you sure you want to take your report back for this discussion?") },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            viewModel.reportDiscussion(post.id, "Undo")
+                            showUndoReportDialog = false
+                        }) { Text("Confirm") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showUndoReportDialog = false }) { Text("Cancel") }
+                    }
+                )
+            }
+
             if (showReportDialog) {
                 var reasonText by remember { mutableStateOf("") }
                 AlertDialog(
                     onDismissRequest = { showReportDialog = false },
                     title = { Text("Report Post") },
                     text = {
-                        OutlinedTextField(
-                            value = reasonText,
-                            onValueChange = { reasonText = it },
-                            label = { Text("Reason") },
-                            placeholder = { Text("Why are you reporting this?") }
-                        )
+                        Column {
+                            OutlinedTextField(
+                                value = reasonText,
+                                onValueChange = { reasonText = it },
+                                label = { Text("Reason") },
+                                placeholder = { Text("Why are you reporting this?") },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                "Note: This report will only be visible to moderators.",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     },
                     confirmButton = {
                         TextButton(
@@ -377,8 +477,18 @@ fun DiscussionHeader(
                 )
             }
             
-            IconButton(onClick = { showReportDialog = true }) {
-                Icon(Icons.Default.Flag, contentDescription = "Report Post", tint = Color.Gray)
+            IconButton(onClick = { 
+                if (hasReported) {
+                    showUndoReportDialog = true
+                } else {
+                    showReportDialog = true 
+                }
+            }) {
+                Icon(
+                    Icons.Default.Flag, 
+                    contentDescription = if (hasReported) "Undo Report" else "Report Post", 
+                    tint = if (hasReported) MaterialTheme.colorScheme.error else Color.Gray
+                )
             }
         }
     }
@@ -456,16 +566,90 @@ fun CommentThreadItem(
     currentUserId: String,
     isMod: Boolean,
     depth: Int,
+    highlightedCommentId: String?,
     onReply: (String, String) -> Unit,
     onLike: () -> Unit,
     onDelete: () -> Unit,
     onReport: (String) -> Unit
 ) {
     val isLiked = comment.likedBy.contains(currentUserId)
+    val hasReported = comment.reportedBy.contains(currentUserId)
+    var showReportDialog by remember { mutableStateOf(false) }
+    var showUndoReportDialog by remember { mutableStateOf(false) }
+    var showDeleteConfirmDialog by remember { mutableStateOf(false) }
+    val isHighlighted = comment.id == highlightedCommentId
+    val bgColor = if (isHighlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f) else Color.Transparent
+
+    if (showUndoReportDialog) {
+        AlertDialog(
+            onDismissRequest = { showUndoReportDialog = false },
+            title = { Text("Take Report Back") },
+            text = { Text("Are you sure you want to take your report back for this reply?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    onReport("Undo")
+                    showUndoReportDialog = false
+                }) { Text("Confirm") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showUndoReportDialog = false }) { Text("Cancel") }
+            }
+        )
+    }
+
+    if (showDeleteConfirmDialog) {
+        DeleteConfirmationDialog(
+            title = "Delete Reply",
+            message = "Are you sure you want to delete this reply? This action cannot be undone.",
+            onConfirm = {
+                onDelete()
+                showDeleteConfirmDialog = false
+            },
+            onDismiss = { showDeleteConfirmDialog = false }
+        )
+    }
+
+
+    if (showReportDialog) {
+        var reasonText by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showReportDialog = false },
+            title = { Text("Report Comment") },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = reasonText,
+                        onValueChange = { reasonText = it },
+                        label = { Text("Reason") },
+                        placeholder = { Text("Why are you reporting this?") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        "Note: This report will only be visible to moderators.",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onReport(reasonText.ifBlank { "Inappropriate Content" })
+                        showReportDialog = false
+                    }
+                ) { Text("Submit") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showReportDialog = false }) { Text("Cancel") }
+            }
+        )
+    }
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .background(bgColor)
             .padding(start = (depth * 14).dp, top = 8.dp, bottom = 4.dp)
     ) {
         // Thread vertical lines
@@ -510,8 +694,19 @@ fun CommentThreadItem(
                             Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Color.Red.copy(alpha = 0.6f), modifier = Modifier.size(16.dp))
                         }
                     }
-                    IconButton(onClick = { onReport("Inappropriate comment") }, modifier = Modifier.size(24.dp)) {
-                        Icon(Icons.Default.Flag, contentDescription = "Report", tint = Color.Gray, modifier = Modifier.size(16.dp))
+                    IconButton(onClick = { 
+                        if (hasReported) {
+                            showUndoReportDialog = true
+                        } else {
+                            showReportDialog = true
+                        }
+                    }, modifier = Modifier.size(24.dp)) {
+                        Icon(
+                            Icons.Default.Flag, 
+                            contentDescription = if (hasReported) "Undo Report" else "Report", 
+                            tint = if (hasReported) MaterialTheme.colorScheme.error else Color.Gray, 
+                            modifier = Modifier.size(16.dp)
+                        )
                     }
                 }
             }
@@ -558,6 +753,7 @@ fun CommentThreadItem(
                     currentUserId = currentUserId,
                     isMod = isMod,
                     depth = depth + 1,
+                    highlightedCommentId = highlightedCommentId,
                     onReply = onReply,
                     onLike = onLike,
                     onDelete = onDelete,

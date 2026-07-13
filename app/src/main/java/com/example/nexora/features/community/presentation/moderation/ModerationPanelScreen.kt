@@ -1,6 +1,7 @@
 package com.example.nexora.features.community.presentation.moderation
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -13,6 +14,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -27,6 +29,7 @@ import com.example.nexora.ui.components.NexoraBackground
 @Composable
 fun ModerationPanelScreen(
     onNavigateBack: () -> Unit,
+    onNavigateToDiscussion: (String, String?) -> Unit = { _, _ -> },
     viewModel: ModerationViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -74,8 +77,17 @@ fun ModerationPanelScreen(
                     items(uiState.reports, key = { it.id }) { report ->
                         ReportItemCard(
                             report = report,
-                            onDeleteContent = { viewModel.deleteContent(report.id) },
-                            onDismissReport = { viewModel.dismissReport(report.id) }
+                            onDeleteContent = { reason -> viewModel.deleteContent(report.id, reason) },
+                            onDismissReport = { reason -> viewModel.dismissReport(report.id, reason) },
+                            onCardClick = {
+                                if (report.targetType == "DISCUSSION") {
+                                    onNavigateToDiscussion(report.targetId, null)
+                                } else if (report.targetType == "COMMENT") {
+                                    if (report.parentTargetId.isNotBlank()) {
+                                        onNavigateToDiscussion(report.parentTargetId, report.targetId)
+                                    }
+                                }
+                            }
                         )
                     }
                 }
@@ -87,11 +99,77 @@ fun ModerationPanelScreen(
 @Composable
 fun ReportItemCard(
     report: Report,
-    onDeleteContent: () -> Unit,
-    onDismissReport: () -> Unit
+    onDeleteContent: (String) -> Unit,
+    onDismissReport: (String) -> Unit,
+    onCardClick: () -> Unit
 ) {
+    var showDeleteDialog by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var showDismissDialog by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+
+    if (showDismissDialog) {
+        var dismissReason by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showDismissDialog = false },
+            title = { Text("Dismiss Report") },
+            text = {
+                Column {
+                    Text("Provide a reason for dismissing this report. A notification will be sent to the reporter.")
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = dismissReason,
+                        onValueChange = { dismissReason = it },
+                        label = { Text("Reason for Dismissal") },
+                        placeholder = { Text("e.g. Content does not violate guidelines") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onDismissReport(dismissReason.ifBlank { "Content reviewed and cleared" })
+                        showDismissDialog = false
+                    }
+                ) { Text("Dismiss") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDismissDialog = false }) { Text("Cancel") }
+            }
+        )
+    }
+
+    if (showDeleteDialog) {
+        var deleteReason by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showDeleteDialog = false },
+            title = { Text("Delete Content") },
+            text = {
+                Column {
+                    Text("Are you sure you want to delete this content? This action cannot be undone.")
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = deleteReason,
+                        onValueChange = { deleteReason = it },
+                        label = { Text("Reason for Deletion") },
+                        placeholder = { Text("e.g. Violates community guidelines") }
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onDeleteContent(deleteReason.ifBlank { report.reason })
+                        showDeleteDialog = false
+                    }
+                ) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteDialog = false }) { Text("Cancel") }
+            }
+        )
+    }
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().clickable { onCardClick() },
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.15f))
     ) {
@@ -117,8 +195,27 @@ fun ReportItemCard(
                     color = Color.Gray
                 )
             }
-            Spacer(modifier = Modifier.height(8.dp))
-            Text("Reason: \"${report.reason}\"", fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Spacer(modifier = Modifier.height(12.dp))
+            
+            // Render Target Content snippet
+            if (report.targetTitle.isNotBlank()) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Text(report.targetTitle, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        if (report.targetSnippet.isNotBlank()) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(report.targetSnippet, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+            }
+
+            Text("Report Reason: \"${report.reason}\"", fontSize = 13.sp, fontWeight = FontWeight.Medium)
             
             Spacer(modifier = Modifier.height(16.dp))
             Row(
@@ -126,7 +223,7 @@ fun ReportItemCard(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Button(
-                    onClick = onDeleteContent,
+                    onClick = { showDeleteDialog = true },
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) {
@@ -136,7 +233,7 @@ fun ReportItemCard(
                 }
                 
                 OutlinedButton(
-                    onClick = onDismissReport,
+                    onClick = { showDismissDialog = true },
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.DarkGray)
                 ) {

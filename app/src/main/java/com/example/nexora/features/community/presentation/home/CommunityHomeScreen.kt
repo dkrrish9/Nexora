@@ -98,6 +98,7 @@ fun CommunityHomeScreen(
                             endColor = Color(0xFF3F3D56),
                             activePosts = uiState.discussionsCount,
                             newToday = uiState.discussionsNewToday,
+                            showActive = false,
                             onClick = { navController.navigate(CommunityRoutes.DISCUSSIONS) }
                         )
                     }
@@ -150,7 +151,8 @@ fun CommunityHomeScreen(
                             endColor = Color(0xFFE65100),
                             activePosts = uiState.peopleCount,
                             newToday = 0,
-                            exploreLabel = "Find Classmates",
+                            showActive = false,
+                            exploreLabel = "Connect",
                             onClick = { navController.navigate(CommunityRoutes.PEOPLE_DIRECTORY) }
                         )
                     }
@@ -206,6 +208,7 @@ fun CommunityCategoryCard(
     endColor: Color,
     activePosts: Int,
     newToday: Int,
+    showActive: Boolean = true,
     exploreLabel: String = "Explore",
     onClick: () -> Unit
 ) {
@@ -254,11 +257,13 @@ fun CommunityCategoryCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    SuggestionChip(
-                        onClick = {},
-                        label = { Text("$activePosts Active", color = Color.White, fontSize = 10.sp) },
-                        colors = AssistChipDefaults.assistChipColors(containerColor = Color.White.copy(alpha = 0.15f))
-                    )
+                    if (showActive) {
+                        SuggestionChip(
+                            onClick = {},
+                            label = { Text("$activePosts Active", color = Color.White, fontSize = 10.sp) },
+                            colors = AssistChipDefaults.assistChipColors(containerColor = Color.White.copy(alpha = 0.15f))
+                        )
+                    }
                     if (newToday > 0) {
                         SuggestionChip(
                             onClick = {},

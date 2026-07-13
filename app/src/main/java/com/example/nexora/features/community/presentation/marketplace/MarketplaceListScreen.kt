@@ -11,8 +11,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,6 +26,8 @@ import coil.compose.AsyncImage
 import com.example.nexora.features.community.domain.model.MarketplaceCategory
 import com.example.nexora.features.community.domain.model.MarketplaceListing
 import com.example.nexora.ui.components.NexoraBackground
+import java.text.SimpleDateFormat
+import java.util.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -275,12 +277,20 @@ fun MarketplaceItemCard(
                         fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.primary
                     )
-                    
-                    Text(
-                        text = listing.sellerHostel.ifBlank { "Hostel" },
-                        fontSize = 11.sp,
-                        color = Color.Gray
-                    )
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            text = listing.sellerName.ifBlank { "Unknown Seller" },
+                            fontSize = 11.sp,
+                            color = Color.DarkGray,
+                            fontWeight = FontWeight.Medium
+                        )
+                        val dateFormat = SimpleDateFormat("MMM dd", Locale.getDefault())
+                        Text(
+                            text = dateFormat.format(Date(listing.timestamp)),
+                            fontSize = 10.sp,
+                            color = Color.Gray
+                        )
+                    }
                 }
             }
         }

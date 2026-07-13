@@ -57,4 +57,11 @@ class NotificationsViewModel @Inject constructor(
             repository.markNotificationRead(notificationId)
         }
     }
+
+    fun markAllAsRead() {
+        viewModelScope.launch {
+            val currentUid = auth.currentUser?.uid ?: return@launch
+            repository.markAllNotificationsAsRead(currentUid)
+        }
+    }
 }

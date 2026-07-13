@@ -179,14 +179,21 @@ class CommunityRepositoryImpl @Inject constructor(
         Result.failure(e)
     }
 
-    override suspend fun incrementViewCount(discussionId: String): Result<Unit> = try {
+    override suspend fun incrementViewCount(discussionId: String, userId: String): Result<Unit> = try {
         val discRef = db.collection("discussions").document(discussionId)
         val snapshot = discRef.get().await()
         val discussion = snapshot.toObject(Discussion::class.java)
         if (discussion != null) {
-            discRef.update("viewCount", discussion.viewCount + 1).await()
-            val entity = discussion.copy(viewCount = discussion.viewCount + 1).toEntity()
-            dao.upsertDiscussion(entity)
+            if (!discussion.viewedBy.contains(userId)) {
+                discRef.update(
+                    "viewedBy", FieldValue.arrayUnion(userId),
+                    "viewCount", discussion.viewCount + 1
+                ).await()
+                
+                val newViewedBy = discussion.viewedBy + userId
+                val entity = discussion.copy(viewCount = discussion.viewCount + 1, viewedBy = newViewedBy).toEntity()
+                dao.upsertDiscussion(entity)
+            }
         }
         Result.success(Unit)
     } catch (e: Exception) {
@@ -368,7 +375,7 @@ class CommunityRepositoryImpl @Inject constructor(
 
     // --- Lost & Found ---
     override fun getLostFoundItems(): Flow<List<LostFoundItem>> {
-        return dao.getAllLostFoundItems().map { list -> list.map { it.toDomain() } }
+        return dao.getAllLostFoundItems().map { list -> list.map { it.toDomain() }.sortedByDescending { it.timestamp } }
     }
 
     override suspend fun getLostFoundItem(id: String): LostFoundItem? {
@@ -452,7 +459,13 @@ class CommunityRepositoryImpl @Inject constructor(
             val item = snapshot.toObject(LostFoundItem::class.java)
             if (item != null) {
                 val updatedRequests = item.claimRequests.map { req ->
-                    if (req.userId == requesterId) req.copy(status = status) else req
+                    if (req.userId == requesterId) {
+                        req.copy(status = status)
+                    } else if (status == "APPROVED" && req.status == "PENDING") {
+                        req.copy(status = "REJECTED")
+                    } else {
+                        req
+                    }
                 }
                 transaction.update(docRef, "claimRequests", updatedRequests)
                 if (status == "APPROVED") {
@@ -878,35 +891,208 @@ class CommunityRepositoryImpl @Inject constructor(
         Result.failure(e)
     }
 
+    override suspend fun markAllNotificationsAsRead(userId: String): Result<Unit> = try {
+        dao.markAllNotificationsRead(userId)
+        val snapshot = db.collection("notifications")
+            .whereEqualTo("recipientId", userId)
+            .whereEqualTo("isRead", false)
+            .get()
+            .await()
+        
+        if (!snapshot.isEmpty) {
+            val batch = db.batch()
+            for (doc in snapshot.documents) {
+                batch.update(doc.reference, "isRead", true)
+            }
+            batch.commit().await()
+        }
+        Result.success(Unit)
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
     // --- Reports & Moderation ---
     override fun getReports(): Flow<List<Report>> {
         return dao.getAllReports().map { list -> list.map { it.toDomain() } }
     }
 
     override suspend fun submitReport(report: Report): Result<Unit> = try {
-        val docRef = db.collection("reports").document()
-        val finalReport = report.copy(id = docRef.id)
-        docRef.set(finalReport).await()
+        // Check if report already exists
+        val existingReports = db.collection("reports")
+            .whereEqualTo("targetId", report.targetId)
+            .whereEqualTo("reportedById", report.reportedById)
+            .get()
+            .await()
+
+        val collectionName = when (report.targetType) {
+            "DISCUSSION" -> "discussions"
+            "COMMENT" -> "comments"
+            "LOST_FOUND" -> "lost_found"
+            "TEAM" -> "teams"
+            "MARKETPLACE" -> "marketplace"
+            else -> ""
+        }
+
+        if (existingReports.isEmpty) {
+            var targetTitle = report.targetTitle
+            var targetSnippet = report.targetSnippet
+            
+            if (targetTitle.isBlank()) {
+                when (report.targetType) {
+                    "DISCUSSION" -> {
+                        val d = getDiscussion(report.targetId)
+                        targetTitle = d?.title ?: "Discussion"
+                        targetSnippet = d?.content?.take(50) ?: ""
+                    }
+                    "COMMENT" -> {
+                        val c = db.collection("comments").document(report.targetId).get().await().toObject(Comment::class.java)
+                        targetTitle = "Comment by ${c?.authorName}"
+                        targetSnippet = c?.content?.take(50) ?: ""
+                    }
+                    "LOST_FOUND" -> {
+                        val lf = getLostFoundItem(report.targetId)
+                        targetTitle = lf?.title ?: "Item"
+                        targetSnippet = lf?.description?.take(50) ?: ""
+                    }
+                    "TEAM" -> {
+                        val t = getTeam(report.targetId)
+                        targetTitle = t?.projectName ?: "Team"
+                        targetSnippet = t?.description?.take(50) ?: ""
+                    }
+                    "MARKETPLACE" -> {
+                        val m = getMarketplaceListing(report.targetId)
+                        targetTitle = m?.title ?: "Listing"
+                        targetSnippet = m?.description?.take(50) ?: ""
+                    }
+                }
+            }
+
+            // Create new report
+            val docRef = db.collection("reports").document()
+            val finalReport = report.copy(
+                id = docRef.id,
+                targetTitle = targetTitle,
+                targetSnippet = targetSnippet
+            )
+            docRef.set(finalReport).await()
+
+            // Add to reportedBy array
+            if (collectionName.isNotEmpty()) {
+                db.collection(collectionName).document(report.targetId)
+                    .update("reportedBy", FieldValue.arrayUnion(report.reportedById))
+                    .await()
+            }
+        } else {
+            // Undo report
+            for (doc in existingReports) {
+                db.collection("reports").document(doc.id).delete().await()
+            }
+            
+            // Remove from reportedBy array
+            if (collectionName.isNotEmpty()) {
+                db.collection(collectionName).document(report.targetId)
+                    .update("reportedBy", FieldValue.arrayRemove(report.reportedById))
+                    .await()
+            }
+        }
+        
         Result.success(Unit)
     } catch (e: Exception) {
         Result.failure(e)
     }
 
-    override suspend fun handleReport(reportId: String, action: String): Result<Unit> = try {
+    override suspend fun handleReport(reportId: String, action: String, deletionReason: String?): Result<Unit> = try {
         val repRef = db.collection("reports").document(reportId)
         val repSnapshot = repRef.get().await()
         val report = repSnapshot.toObject(Report::class.java)
         
         if (report != null) {
             if (action == "DELETE") {
-                // Delete the target based on targetType
+                var authorId = ""
+                var contentSnippet = ""
+
+                // Fetch details for notification before deleting
                 when (report.targetType) {
-                    "DISCUSSION" -> deleteDiscussion(report.targetId)
-                    "COMMENT" -> db.collection("comments").document(report.targetId).delete().await()
-                    "LOST_FOUND" -> deleteLostFoundItem(report.targetId)
-                    "TEAM" -> deleteTeam(report.targetId)
-                    "MARKETPLACE" -> deleteMarketplaceListing(report.targetId)
+                    "DISCUSSION" -> {
+                        val d = getDiscussion(report.targetId)
+                        if (d != null) {
+                            authorId = d.authorId
+                            contentSnippet = d.title
+                            deleteDiscussion(report.targetId)
+                        }
+                    }
+                    "COMMENT" -> {
+                        val c = db.collection("comments").document(report.targetId).get().await().toObject(Comment::class.java)
+                        if (c != null) {
+                            authorId = c.authorId
+                            contentSnippet = c.content.take(30)
+                            db.collection("comments").document(report.targetId).delete().await()
+                        }
+                    }
+                    "LOST_FOUND" -> {
+                        val lf = getLostFoundItem(report.targetId)
+                        if (lf != null) {
+                            authorId = lf.reporterId
+                            contentSnippet = lf.title
+                            deleteLostFoundItem(report.targetId)
+                        }
+                    }
+                    "TEAM" -> {
+                        val t = getTeam(report.targetId)
+                        if (t != null) {
+                            authorId = t.leaderId
+                            contentSnippet = t.projectName
+                            deleteTeam(report.targetId)
+                        }
+                    }
+                    "MARKETPLACE" -> {
+                        val m = getMarketplaceListing(report.targetId)
+                        if (m != null) {
+                            authorId = m.sellerId
+                            contentSnippet = m.title
+                            deleteMarketplaceListing(report.targetId)
+                        }
+                    }
                 }
+
+                if (authorId.isNotBlank()) {
+                    // Notify Author
+                    sendNotification(
+                        Notification(
+                            recipientId = authorId,
+                            senderId = "system",
+                            senderName = "Moderator",
+                            type = "MODERATION",
+                            message = "Your content \"$contentSnippet\" was deleted by a moderator. Reason: ${deletionReason ?: report.reason}",
+                            targetId = report.targetId,
+                            timestamp = System.currentTimeMillis()
+                        )
+                    )
+                    // Notify Reporter
+                    sendNotification(
+                        Notification(
+                            recipientId = report.reportedById,
+                            senderId = "system",
+                            senderName = "Moderator",
+                            type = "MODERATION",
+                            message = "Thank you for your report. The reported content \"$contentSnippet\" has been deleted.",
+                            targetId = report.targetId,
+                            timestamp = System.currentTimeMillis()
+                        )
+                    )
+                }
+            } else if (action == "RESOLVE") {
+                sendNotification(
+                    Notification(
+                        recipientId = report.reportedById,
+                        senderId = "system",
+                        senderName = "Moderator",
+                        type = "MODERATION",
+                        message = "Your report on ${report.targetTitle} was reviewed and dismissed. Reason: ${deletionReason ?: "Content cleared"}",
+                        targetId = report.targetId,
+                        timestamp = System.currentTimeMillis()
+                    )
+                )
             }
             // Mark report resolved
             repRef.update("status", "RESOLVED").await()

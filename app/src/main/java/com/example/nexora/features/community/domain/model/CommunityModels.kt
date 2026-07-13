@@ -22,7 +22,9 @@ data class Discussion(
     val pollOptions: List<String> = emptyList(),
     val pollVotes: Map<String, List<String>> = emptyMap(), // Option index string -> List of UserIds
     val viewCount: Int = 0,
-    val repliesCount: Int = 0
+    val viewedBy: List<String> = emptyList(), // Unique viewers
+    val repliesCount: Int = 0,
+    val reportedBy: List<String> = emptyList()
 )
 
 data class Comment(
@@ -35,6 +37,7 @@ data class Comment(
     val timestamp: Long = System.currentTimeMillis(),
     val upvotes: Int = 0,
     val likedBy: List<String> = emptyList(),
+    val reportedBy: List<String> = emptyList(),
     val replies: List<Comment> = emptyList() // Nested replies for presentation layer
 )
 
@@ -63,7 +66,8 @@ data class LostFoundItem(
     val status: String = "ACTIVE", // ACTIVE, CLAIMED, RESOLVED
     val reporterId: String = "",
     val reporterName: String = "",
-    val claimRequests: List<ClaimRequest> = emptyList()
+    val claimRequests: List<ClaimRequest> = emptyList(),
+    val timestamp: Long = 0L
 )
 
 enum class LostFoundCategory {
@@ -108,7 +112,8 @@ data class MarketplaceListing(
     val sellerId: String = "",
     val sellerName: String = "",
     val sellerHostel: String = "",
-    val contact: String = "",
+    val sellerContactNumber: String = "",
+    val otherContactDetails: String = "",
     val status: String = "AVAILABLE", // AVAILABLE, SOLD
     val interestedUserIds: List<String> = emptyList(),
     val timestamp: Long = System.currentTimeMillis()
@@ -134,7 +139,10 @@ data class Notification(
 data class Report(
     val id: String = "",
     val targetId: String = "",
-    val targetType: String = "", // DISCUSSION, COMMENT, LOST_FOUND, TEAM, MARKETPLACE
+    val targetType: String = "", // DISCUSSION, COMMENT, LOST_FOUND, MARKETPLACE, TEAM
+    val targetTitle: String = "",
+    val targetSnippet: String = "",
+    val parentTargetId: String = "",
     val reportedById: String = "",
     val reason: String = "",
     val timestamp: Long = System.currentTimeMillis(),

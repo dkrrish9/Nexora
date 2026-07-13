@@ -24,7 +24,9 @@ data class DiscussionEntity(
     val pollOptions: List<String>,
     val pollVotesJson: String, // Stringified list of votes (e.g. choice index to list of userIds)
     val viewCount: Int,
-    val repliesCount: Int
+    val viewedBy: List<String>,
+    val repliesCount: Int,
+    val reportedBy: List<String>
 )
 
 @Entity(tableName = "comments")
@@ -37,7 +39,8 @@ data class CommentEntity(
     val authorName: String,
     val timestamp: Long,
     val upvotes: Int,
-    val likedBy: List<String>
+    val likedBy: List<String>,
+    val reportedBy: List<String>
 )
 
 @Entity(tableName = "lost_found")
@@ -54,7 +57,8 @@ data class LostFoundEntity(
     val status: String, // ACTIVE, CLAIMED, RESOLVED
     val reporterId: String,
     val reporterName: String,
-    val claimRequestsJson: String // Serialized claim requests (UID, message, timestamp, status)
+    val claimRequestsJson: String, // Serialized claim requests (UID, message, timestamp, status)
+    val timestamp: Long
 )
 
 @Entity(tableName = "teams")
@@ -88,7 +92,8 @@ data class MarketplaceEntity(
     val sellerId: String,
     val sellerName: String,
     val sellerHostel: String,
-    val contact: String,
+    val sellerContactNumber: String,
+    val otherContactDetails: String,
     val status: String, // AVAILABLE, SOLD
     val interestedUserIds: List<String>,
     val timestamp: Long
@@ -113,6 +118,7 @@ data class ReportEntity(
     @PrimaryKey val id: String,
     val targetId: String,
     val targetType: String,
+    val parentTargetId: String,
     val reportedById: String,
     val reason: String,
     val timestamp: Long,

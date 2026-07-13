@@ -36,7 +36,7 @@ object CommunityRoutes {
     const val CREATE_LISTING = "create_listing"
     
     const val DISCUSSIONS = "discussions"
-    const val DISCUSSION_DETAILS = "discussion_details/{id}"
+    const val DISCUSSION_DETAILS = "discussion_details/{id}?highlightedCommentId={highlightedCommentId}"
     const val CREATE_DISCUSSION = "create_discussion"
     
     const val PEOPLE_DIRECTORY = "people_directory"
@@ -131,10 +131,19 @@ fun NavGraphBuilder.communityNavGraph(navController: NavController) {
     
     composable(
         route = CommunityRoutes.DISCUSSION_DETAILS,
-        arguments = listOf(navArgument("id") { type = NavType.StringType })
-    ) {
+        arguments = listOf(
+            navArgument("id") { type = NavType.StringType },
+            navArgument("highlightedCommentId") { 
+                type = NavType.StringType 
+                nullable = true
+                defaultValue = null
+            }
+        )
+    ) { backStackEntry ->
+        val highlightedCommentId = backStackEntry.arguments?.getString("highlightedCommentId")
         DiscussionDetailScreen(
-            onNavigateBack = { navController.popBackStack() }
+            onNavigateBack = { navController.popBackStack() },
+            highlightedCommentId = highlightedCommentId
         )
     }
     
@@ -189,7 +198,15 @@ fun NavGraphBuilder.communityNavGraph(navController: NavController) {
 
     composable(CommunityRoutes.MODERATION_PANEL) {
         com.example.nexora.features.community.presentation.moderation.ModerationPanelScreen(
-            onNavigateBack = { navController.popBackStack() }
+            onNavigateBack = { navController.popBackStack() },
+            onNavigateToDiscussion = { discussionId, highlightedCommentId ->
+                val baseRoute = "discussion_details/$discussionId"
+                if (highlightedCommentId != null) {
+                    navController.navigate("$baseRoute?highlightedCommentId=$highlightedCommentId")
+                } else {
+                    navController.navigate(baseRoute)
+                }
+            }
         )
     }
 }

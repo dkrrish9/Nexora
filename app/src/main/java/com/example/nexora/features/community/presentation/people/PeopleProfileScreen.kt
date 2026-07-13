@@ -210,26 +210,7 @@ fun PeopleProfileScreen(
                         }
                     }
 
-                    // Badges section
-                    if (user.badges.isNotEmpty()) {
-                        item {
-                            ProfileCard(title = "Badges & Accomplishments") {
-                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    user.badges.forEach { badge ->
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Icon(
-                                                Icons.Default.WorkspacePremium,
-                                                contentDescription = null,
-                                                tint = Color(0xFFFFD700)
-                                            )
-                                            Spacer(modifier = Modifier.width(8.dp))
-                                            Text(badge, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
+
 
                     // External Links
                     if (user.githubUrl.isNotBlank() || user.linkedinUrl.isNotBlank()) {

@@ -44,15 +44,15 @@ class ModerationViewModel @Inject constructor(
             .launchIn(viewModelScope)
     }
 
-    fun deleteContent(reportId: String) {
+    fun deleteContent(reportId: String, reason: String) {
         viewModelScope.launch {
-            repository.handleReport(reportId, "DELETE")
+            repository.handleReport(reportId, "DELETE", reason)
         }
     }
 
-    fun dismissReport(reportId: String) {
+    fun dismissReport(reportId: String, reason: String) {
         viewModelScope.launch {
-            repository.handleReport(reportId, "RESOLVE")
+            repository.handleReport(reportId, "RESOLVE", reason)
         }
     }
 }

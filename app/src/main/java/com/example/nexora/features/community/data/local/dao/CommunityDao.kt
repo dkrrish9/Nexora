@@ -121,6 +121,9 @@ interface CommunityDao {
     @Query("UPDATE community_notifications SET isRead = 1 WHERE id = :notificationId")
     suspend fun updateNotificationReadStatus(notificationId: String)
 
+    @Query("UPDATE community_notifications SET isRead = 1 WHERE recipientId = :userId")
+    suspend fun markAllNotificationsRead(userId: String)
+
     // --- Reports ---
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertReports(reports: List<ReportEntity>)

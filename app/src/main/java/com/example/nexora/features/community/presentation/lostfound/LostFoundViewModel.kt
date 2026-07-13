@@ -195,7 +195,8 @@ class LostFoundViewModel @Inject constructor(
                 contactDetails = contactDetails,
                 status = "ACTIVE",
                 reporterId = uid,
-                reporterName = displayName
+                reporterName = displayName,
+                timestamp = System.currentTimeMillis()
             )
             repository.createLostFoundItem(item)
             onSuccess()

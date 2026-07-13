@@ -12,7 +12,7 @@ interface CommunityRepository {
     suspend fun createDiscussion(discussion: Discussion): Result<Unit>
     suspend fun updateDiscussion(discussion: Discussion): Result<Unit>
     suspend fun deleteDiscussion(id: String): Result<Unit>
-    suspend fun incrementViewCount(discussionId: String): Result<Unit>
+    suspend fun incrementViewCount(discussionId: String, userId: String): Result<Unit>
     suspend fun toggleLikeDiscussion(discussionId: String, userId: String): Result<Unit>
     suspend fun voteInPoll(discussionId: String, optionIndex: Int, userId: String): Result<Unit>
     suspend fun pinDiscussion(discussionId: String, isPinned: Boolean): Result<Unit>
@@ -66,9 +66,10 @@ interface CommunityRepository {
     fun getNotifications(userId: String): Flow<List<Notification>>
     suspend fun sendNotification(notification: Notification): Result<Unit>
     suspend fun markNotificationRead(notificationId: String): Result<Unit>
+    suspend fun markAllNotificationsAsRead(userId: String): Result<Unit>
 
     // --- Reports & Moderation ---
     fun getReports(): Flow<List<Report>>
     suspend fun submitReport(report: Report): Result<Unit>
-    suspend fun handleReport(reportId: String, action: String): Result<Unit>
+    suspend fun handleReport(reportId: String, action: String, deletionReason: String? = null): Result<Unit>
 }

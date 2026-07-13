@@ -98,7 +98,9 @@ fun DiscussionEntity.toDomain() = Discussion(
     pollOptions = pollOptions,
     pollVotes = CommunityMappers.deserializePollVotes(pollVotesJson),
     viewCount = viewCount,
-    repliesCount = repliesCount
+    viewedBy = viewedBy,
+    repliesCount = repliesCount,
+    reportedBy = reportedBy
 )
 
 fun Discussion.toEntity() = DiscussionEntity(
@@ -121,7 +123,9 @@ fun Discussion.toEntity() = DiscussionEntity(
     pollOptions = pollOptions,
     pollVotesJson = CommunityMappers.serializePollVotes(pollVotes),
     viewCount = viewCount,
-    repliesCount = repliesCount
+    viewedBy = viewedBy,
+    repliesCount = repliesCount,
+    reportedBy = reportedBy
 )
 
 // --- Comment Mappers ---
@@ -135,6 +139,7 @@ fun CommentEntity.toDomain() = Comment(
     timestamp = timestamp,
     upvotes = upvotes,
     likedBy = likedBy,
+    reportedBy = reportedBy,
     replies = emptyList()
 )
 
@@ -147,7 +152,8 @@ fun Comment.toEntity() = CommentEntity(
     authorName = authorName,
     timestamp = timestamp,
     upvotes = upvotes,
-    likedBy = likedBy
+    likedBy = likedBy,
+    reportedBy = reportedBy
 )
 
 // --- Lost & Found Mappers ---
@@ -164,7 +170,8 @@ fun LostFoundEntity.toDomain() = LostFoundItem(
     status = status,
     reporterId = reporterId,
     reporterName = reporterName,
-    claimRequests = CommunityMappers.deserializeClaimRequests(claimRequestsJson)
+    claimRequests = CommunityMappers.deserializeClaimRequests(claimRequestsJson),
+    timestamp = timestamp
 )
 
 fun LostFoundItem.toEntity() = LostFoundEntity(
@@ -180,7 +187,8 @@ fun LostFoundItem.toEntity() = LostFoundEntity(
     status = status,
     reporterId = reporterId,
     reporterName = reporterName,
-    claimRequestsJson = CommunityMappers.serializeClaimRequests(claimRequests)
+    claimRequestsJson = CommunityMappers.serializeClaimRequests(claimRequests),
+    timestamp = timestamp
 )
 
 // --- Team Mappers ---
@@ -232,7 +240,8 @@ fun MarketplaceEntity.toDomain() = MarketplaceListing(
     sellerId = sellerId,
     sellerName = sellerName,
     sellerHostel = sellerHostel,
-    contact = contact,
+    sellerContactNumber = sellerContactNumber,
+    otherContactDetails = otherContactDetails,
     status = status,
     interestedUserIds = interestedUserIds,
     timestamp = timestamp
@@ -249,7 +258,8 @@ fun MarketplaceListing.toEntity() = MarketplaceEntity(
     sellerId = sellerId,
     sellerName = sellerName,
     sellerHostel = sellerHostel,
-    contact = contact,
+    sellerContactNumber = sellerContactNumber,
+    otherContactDetails = otherContactDetails,
     status = status,
     interestedUserIds = interestedUserIds,
     timestamp = timestamp
@@ -297,6 +307,7 @@ fun Report.toEntity() = ReportEntity(
     id = id,
     targetId = targetId,
     targetType = targetType,
+    parentTargetId = parentTargetId,
     reportedById = reportedById,
     reason = reason,
     timestamp = timestamp,

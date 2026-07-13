@@ -26,6 +26,8 @@ import coil.compose.AsyncImage
 import com.example.nexora.features.community.domain.model.LostFoundCategory
 import com.example.nexora.features.community.domain.model.LostFoundItem
 import com.example.nexora.ui.components.NexoraBackground
+import java.text.SimpleDateFormat
+import java.util.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -261,6 +263,11 @@ fun LostFoundItemCard(
                     Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(12.dp))
                     Text(item.date, fontSize = 11.sp, color = Color.Gray)
                 }
+                
+                Spacer(modifier = Modifier.height(4.dp))
+                
+                val dateFormat = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault())
+                Text("Posted: ${dateFormat.format(Date(item.timestamp))}", fontSize = 10.sp, color = Color.Gray)
             }
         }
     }

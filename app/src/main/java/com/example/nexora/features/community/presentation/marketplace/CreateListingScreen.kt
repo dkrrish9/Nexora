@@ -41,7 +41,8 @@ fun CreateListingScreen(
     var priceInput by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf(MarketplaceCategory.Miscellaneous.name.replace("_", " ")) }
     var condition by remember { mutableStateOf("GOOD") } // NEW, LIKE_NEW, GOOD, FAIR
-    var contactDetails by remember { mutableStateOf("") }
+    var sellerContactNumber by remember { mutableStateOf("") }
+    var otherContactDetails by remember { mutableStateOf("") }
     val imageUrls = remember { mutableStateListOf<String>() }
 
     val imageUploadStatus by viewModel.imageUploadStatus.collectAsState()
@@ -81,11 +82,13 @@ fun CreateListingScreen(
                                 price = price,
                                 category = selectedCategory,
                                 condition = condition,
-                                contact = contactDetails,
+                                contact = "", // Deprecated
+                                sellerContactNumber = sellerContactNumber,
+                                otherContactDetails = otherContactDetails,
                                 onSuccess = onNavigateBack
                             )
                         },
-                        enabled = title.isNotBlank() && description.isNotBlank() && priceInput.isNotBlank() && contactDetails.isNotBlank() && imageUploadStatus == null,
+                        enabled = title.isNotBlank() && description.isNotBlank() && priceInput.isNotBlank() && sellerContactNumber.isNotBlank() && imageUploadStatus == null,
                         shape = RoundedCornerShape(18.dp)
                     ) {
                         Text("Post Ad")
@@ -214,12 +217,23 @@ fun CreateListingScreen(
                     shape = RoundedCornerShape(12.dp)
                 )
 
-                // Contact Details
+                // Seller Contact Number
                 OutlinedTextField(
-                    value = contactDetails,
-                    onValueChange = { contactDetails = it },
-                    label = { Text("Seller contact details") },
-                    placeholder = { Text("e.g. WhatsApp: +91 9998887776 / Room 402, Hostel B") },
+                    value = sellerContactNumber,
+                    onValueChange = { sellerContactNumber = it },
+                    label = { Text("Seller contact number") },
+                    placeholder = { Text("e.g. +91 9998887776") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
+                )
+
+                // Other Contact Details
+                OutlinedTextField(
+                    value = otherContactDetails,
+                    onValueChange = { otherContactDetails = it },
+                    label = { Text("Other contact details") },
+                    placeholder = { Text("e.g. Room 402, Hostel B / LinkedIn link") },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp)
                 )

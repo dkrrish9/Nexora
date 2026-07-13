@@ -19,7 +19,9 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.nexora.features.community.domain.model.Team
 import com.example.nexora.features.community.domain.model.TeamApplication
+
 import com.example.nexora.ui.components.NexoraBackground
+import com.example.nexora.ui.components.DeleteConfirmationDialog
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -32,6 +34,20 @@ fun TeamDetailScreen(
     var applyMessage by remember { mutableStateOf("") }
     var selectedRole by remember { mutableStateOf("") }
     var showRoleMenu by remember { mutableStateOf(false) }
+    var showDeleteDialog by remember { mutableStateOf(false) }
+
+    if (showDeleteDialog && uiState.team != null) {
+        DeleteConfirmationDialog(
+            title = "Delete Team",
+            message = "Are you sure you want to delete this recruitment team? This action cannot be undone.",
+            onConfirm = {
+                viewModel.deleteTeam(uiState.team!!.id) {
+                    onNavigateBack()
+                }
+            },
+            onDismiss = { showDeleteDialog = false }
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -53,11 +69,7 @@ fun TeamDetailScreen(
                                     tint = if (team.isClosed) MaterialTheme.colorScheme.primary else Color.Gray
                                 )
                             }
-                            IconButton(onClick = {
-                                viewModel.deleteTeam(team.id) {
-                                    onNavigateBack()
-                                }
-                            }) {
+                            IconButton(onClick = { showDeleteDialog = true }) {
                                 Icon(Icons.Default.Delete, contentDescription = "Delete Team", tint = MaterialTheme.colorScheme.error)
                             }
                         }

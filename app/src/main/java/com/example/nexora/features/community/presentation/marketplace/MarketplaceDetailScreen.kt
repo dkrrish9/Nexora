@@ -11,6 +11,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,6 +29,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import com.example.nexora.features.community.domain.model.MarketplaceListing
 import com.example.nexora.ui.components.NexoraBackground
+import com.example.nexora.ui.components.DeleteConfirmationDialog
+import java.text.SimpleDateFormat
+import java.util.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -35,6 +41,20 @@ fun MarketplaceDetailScreen(
 ) {
     val uiState by viewModel.detailUiState.collectAsState()
     val context = LocalContext.current
+    var showDeleteDialog by remember { mutableStateOf(false) }
+
+    if (showDeleteDialog && uiState.listing != null) {
+        DeleteConfirmationDialog(
+            title = "Delete Listing",
+            message = "Are you sure you want to delete this marketplace listing? This action cannot be undone.",
+            onConfirm = {
+                viewModel.deleteListing(uiState.listing!!.id) {
+                    onNavigateBack()
+                }
+            },
+            onDismiss = { showDeleteDialog = false }
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -56,11 +76,7 @@ fun MarketplaceDetailScreen(
                                     tint = if (item.status == "SOLD") Color.Gray else MaterialTheme.colorScheme.primary
                                 )
                             }
-                            IconButton(onClick = {
-                                viewModel.deleteListing(item.id) {
-                                    onNavigateBack()
-                                }
-                            }) {
+                            IconButton(onClick = { showDeleteDialog = true }) {
                                 Icon(Icons.Default.Delete, contentDescription = "Delete Listing", tint = MaterialTheme.colorScheme.error)
                             }
                         }
@@ -176,8 +192,22 @@ fun MarketplaceDetailScreen(
                                     Text("Seller details", fontWeight = FontWeight.Bold, fontSize = 14.sp)
                                     Spacer(modifier = Modifier.height(8.dp))
                                     Text("Name: ${listing.sellerName}", fontSize = 13.sp)
-                                    Text("Hostel Residence: ${listing.sellerHostel.ifBlank { "Hostel" }}", fontSize = 13.sp)
-                                    Text("Contact Details: ${listing.contact}", fontSize = 13.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                                    if (listing.sellerHostel.isNotBlank()) {
+                                        Text("Hostel Residence: ${listing.sellerHostel}", fontSize = 13.sp)
+                                    }
+                                    
+                                    val dateFormat = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault())
+                                    Text("Date Listed: ${dateFormat.format(Date(listing.timestamp))}", fontSize = 13.sp)
+                                    
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Text("Contact Details:", fontSize = 13.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                                    if (listing.sellerContactNumber.isNotBlank()) {
+                                        Text("Phone: ${listing.sellerContactNumber}", fontSize = 13.sp)
+                                    }
+                                    if (listing.otherContactDetails.isNotBlank()) {
+                                        Text("Other Info: ${listing.otherContactDetails}", fontSize = 13.sp)
+                                    }
+                                    // Removed old contact field fallback
                                 }
                             }
                         }
@@ -243,23 +273,16 @@ fun MarketplaceDetailScreen(
                                 Button(
                                     onClick = {
                                         viewModel.toggleInterest(listing.id) // Implicit bookmark on contact
-                                        val contactStr = listing.contact.trim()
-                                        if (contactStr.contains("@")) {
-                                            val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$contactStr"))
-                                            try {
-                                                context.startActivity(intent)
-                                            } catch (e: Exception) {
-                                                Toast.makeText(context, "No email app found", Toast.LENGTH_SHORT).show()
-                                            }
-                                        } else if (contactStr.all { it.isDigit() || it == '+' || it == '-' || it.isWhitespace() } && contactStr.length > 5) {
-                                            val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${contactStr.filter { !it.isWhitespace() }}"))
+                                        val contactNum = listing.sellerContactNumber.trim().filter { !it.isWhitespace() }
+                                        if (contactNum.isNotBlank()) {
+                                            val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$contactNum"))
                                             try {
                                                 context.startActivity(intent)
                                             } catch (e: Exception) {
                                                 Toast.makeText(context, "No dialer app found", Toast.LENGTH_SHORT).show()
                                             }
                                         } else {
-                                            Toast.makeText(context, "Contact: $contactStr", Toast.LENGTH_LONG).show()
+                                            Toast.makeText(context, "No contact number provided.", Toast.LENGTH_SHORT).show()
                                         }
                                     },
                                     modifier = Modifier.weight(1f),

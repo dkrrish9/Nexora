@@ -100,7 +100,7 @@ class DiscussionViewModel @Inject constructor(
             val userProfile = userRepository.getUser(uid)
             val isMod = userProfile?.roles?.any { role ->
                 val r = role.lowercase()
-                r == "super_admin" || r == "cr" || r == "moderator" || r == "admin" || r == "developer"
+                r == "coordinator" || r == "developer" || r == "super_admin"
             } == true
             _listUiState.update { it.copy(isModerator = isMod, currentUserDisplayName = userProfile?.name ?: "Student") }
             _detailUiState.update { it.copy(isModerator = isMod) }
@@ -127,7 +127,10 @@ class DiscussionViewModel @Inject constructor(
 
     fun observeDiscussionDetails(id: String) {
         viewModelScope.launch {
-            repository.incrementViewCount(id)
+            val uid = auth.currentUser?.uid
+            if (uid != null) {
+                repository.incrementViewCount(id, uid)
+            }
             _detailUiState.update { it.copy(isLoading = true) }
             val disc = repository.getDiscussion(id)
             if (disc != null) {
@@ -193,8 +196,34 @@ class DiscussionViewModel @Inject constructor(
 
     // --- Actions ---
     fun toggleLike(discussionId: String) {
+        val uid = auth.currentUser?.uid ?: return
+        
+        // Optimistic update for list state
+        _listUiState.update { state ->
+            val updatedDiscussions = state.discussions.map { doc ->
+                if (doc.id == discussionId) {
+                    val isLiked = doc.likedBy.contains(uid)
+                    val newLikedBy = if (isLiked) doc.likedBy - uid else doc.likedBy + uid
+                    val newLikes = if (isLiked) doc.upvotes - 1 else doc.upvotes + 1
+                    doc.copy(likedBy = newLikedBy, upvotes = newLikes)
+                } else doc
+            }
+            state.copy(discussions = updatedDiscussions, filteredDiscussions = updatedDiscussions)
+        }
+        
+        // Optimistic update for detail state
+        _detailUiState.update { state ->
+            val doc = state.discussion
+            if (doc != null && doc.id == discussionId) {
+                val isLiked = doc.likedBy.contains(uid)
+                val newLikedBy = if (isLiked) doc.likedBy - uid else doc.likedBy + uid
+                val newLikes = if (isLiked) doc.upvotes - 1 else doc.upvotes + 1
+                state.copy(discussion = doc.copy(likedBy = newLikedBy, upvotes = newLikes))
+            } else state
+        }
+        
         viewModelScope.launch {
-            repository.toggleLikeDiscussion(discussionId, auth.currentUser?.uid ?: "")
+            repository.toggleLikeDiscussion(discussionId, uid)
         }
     }
 
@@ -255,8 +284,30 @@ class DiscussionViewModel @Inject constructor(
     }
 
     fun toggleCommentLike(commentId: String) {
+        val uid = auth.currentUser?.uid ?: return
+        
+        // Optimistic update for detail state comments
+        _detailUiState.update { state ->
+            // Helper function to update nested replies
+            fun updateNestedComments(comments: List<Comment>): List<Comment> {
+                return comments.map { c ->
+                    if (c.id == commentId) {
+                        val isLiked = c.likedBy.contains(uid)
+                        val newLikedBy = if (isLiked) c.likedBy - uid else c.likedBy + uid
+                        val newLikes = if (isLiked) c.upvotes - 1 else c.upvotes + 1
+                        c.copy(likedBy = newLikedBy, upvotes = newLikes)
+                    } else if (c.replies.isNotEmpty()) {
+                        c.copy(replies = updateNestedComments(c.replies))
+                    } else {
+                        c
+                    }
+                }
+            }
+            state.copy(comments = updateNestedComments(state.comments))
+        }
+
         viewModelScope.launch {
-            repository.toggleLikeComment(commentId, auth.currentUser?.uid ?: "")
+            repository.toggleLikeComment(commentId, uid)
         }
     }
 
@@ -267,6 +318,26 @@ class DiscussionViewModel @Inject constructor(
     }
 
     fun reportDiscussion(discussionId: String, reason: String) {
+        val uid = auth.currentUser?.uid ?: return
+        
+        // Optimistic update
+        _listUiState.update { state ->
+            val updated = state.discussions.map { doc ->
+                if (doc.id == discussionId) {
+                    val newReportedBy = if (reason == "Undo") doc.reportedBy - uid else doc.reportedBy + uid
+                    doc.copy(reportedBy = newReportedBy)
+                } else doc
+            }
+            state.copy(discussions = updated, filteredDiscussions = updated)
+        }
+        _detailUiState.update { state ->
+            val doc = state.discussion
+            if (doc != null && doc.id == discussionId) {
+                val newReportedBy = if (reason == "Undo") doc.reportedBy - uid else doc.reportedBy + uid
+                state.copy(discussion = doc.copy(reportedBy = newReportedBy))
+            } else state
+        }
+
         viewModelScope.launch {
             val res = repository.submitReport(
                 Report(
@@ -286,11 +357,32 @@ class DiscussionViewModel @Inject constructor(
     }
 
     fun reportComment(commentId: String, reason: String) {
+        val uid = auth.currentUser?.uid ?: return
+        
+        // Optimistic update
+        _detailUiState.update { state ->
+            fun updateNestedComments(comments: List<Comment>): List<Comment> {
+                return comments.map { c ->
+                    if (c.id == commentId) {
+                        val newReportedBy = if (reason == "Undo") c.reportedBy - uid else c.reportedBy + uid
+                        c.copy(reportedBy = newReportedBy)
+                    } else if (c.replies.isNotEmpty()) {
+                        c.copy(replies = updateNestedComments(c.replies))
+                    } else {
+                        c
+                    }
+                }
+            }
+            state.copy(comments = updateNestedComments(state.comments))
+        }
+
         viewModelScope.launch {
+            val discussionId = _detailUiState.value.discussion?.id ?: return@launch
             val res = repository.submitReport(
                 Report(
                     targetId = commentId,
                     targetType = "COMMENT",
+                    parentTargetId = discussionId,
                     reportedById = auth.currentUser?.uid ?: "",
                     reason = reason,
                     timestamp = System.currentTimeMillis()

@@ -23,6 +23,7 @@ import coil.compose.AsyncImage
 import com.example.nexora.features.community.domain.model.ClaimRequest
 import com.example.nexora.features.community.domain.model.LostFoundItem
 import com.example.nexora.ui.components.NexoraBackground
+import com.example.nexora.ui.components.DeleteConfirmationDialog
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -33,6 +34,20 @@ fun LostFoundDetailScreen(
     val uiState by viewModel.detailUiState.collectAsState()
     var showClaimDialog by remember { mutableStateOf(false) }
     var claimMessage by remember { mutableStateOf("") }
+    var showDeleteDialog by remember { mutableStateOf(false) }
+
+    if (showDeleteDialog && uiState.item != null) {
+        DeleteConfirmationDialog(
+            title = "Delete Item",
+            message = "Are you sure you want to delete this lost/found post?",
+            onConfirm = {
+                viewModel.deleteItem(uiState.item!!.id) {
+                    onNavigateBack()
+                }
+            },
+            onDismiss = { showDeleteDialog = false }
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -46,11 +61,7 @@ fun LostFoundDetailScreen(
                 actions = {
                     uiState.item?.let { item ->
                         if (item.reporterId == uiState.currentUserId) {
-                            IconButton(onClick = {
-                                viewModel.deleteItem(item.id) {
-                                    onNavigateBack()
-                                }
-                            }) {
+                            IconButton(onClick = { showDeleteDialog = true }) {
                                 Icon(Icons.Default.Delete, contentDescription = "Delete Post", tint = MaterialTheme.colorScheme.error)
                             }
                         }
@@ -338,6 +349,43 @@ fun ClaimRequestCard(
     isItemActive: Boolean,
     onRespond: (Boolean) -> Unit
 ) {
+    var showApproveDialog by remember { mutableStateOf(false) }
+    var showRejectDialog by remember { mutableStateOf(false) }
+
+    if (showApproveDialog) {
+        AlertDialog(
+            onDismissRequest = { showApproveDialog = false },
+            title = { Text("Approve Claim") },
+            text = { Text("Are you sure you want to approve this claim? This will mark the issue as resolved and reject all other pending claims.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    onRespond(true)
+                    showApproveDialog = false
+                }) { Text("Approve") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showApproveDialog = false }) { Text("Cancel") }
+            }
+        )
+    }
+
+    if (showRejectDialog) {
+        AlertDialog(
+            onDismissRequest = { showRejectDialog = false },
+            title = { Text("Reject Claim") },
+            text = { Text("Are you sure you want to reject this claim?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    onRespond(false)
+                    showRejectDialog = false
+                }) { Text("Reject", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRejectDialog = false }) { Text("Cancel") }
+            }
+        )
+    }
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.15f))
@@ -366,14 +414,14 @@ fun ClaimRequestCard(
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Button(
-                        onClick = { onRespond(true) },
+                        onClick = { showApproveDialog = true },
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50))
                     ) {
                         Text("Approve / Correct Owner")
                     }
                     OutlinedButton(
-                        onClick = { onRespond(false) },
+                        onClick = { showRejectDialog = true },
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.Red)
                     ) {

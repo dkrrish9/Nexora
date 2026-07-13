@@ -173,6 +173,8 @@ class MarketplaceViewModel @Inject constructor(
         category: String,
         condition: String,
         contact: String,
+        sellerContactNumber: String,
+        otherContactDetails: String,
         onSuccess: () -> Unit
     ) {
         viewModelScope.launch {
@@ -190,7 +192,8 @@ class MarketplaceViewModel @Inject constructor(
                 sellerId = uid,
                 sellerName = name,
                 sellerHostel = hostel,
-                contact = contact,
+                sellerContactNumber = sellerContactNumber,
+                otherContactDetails = otherContactDetails,
                 status = "AVAILABLE",
                 timestamp = System.currentTimeMillis()
             )

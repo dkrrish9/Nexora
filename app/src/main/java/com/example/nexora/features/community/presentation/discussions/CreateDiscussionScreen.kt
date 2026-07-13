@@ -37,7 +37,9 @@ fun CreateDiscussionScreen(
     var selectedCategory by remember { mutableStateOf(DiscussionCategory.General.name) }
     var tagsInput by remember { mutableStateOf("") }
     var imageUrl by remember { mutableStateOf("") }
+    var imagePublicId by remember { mutableStateOf("") }
     var pdfUrl by remember { mutableStateOf("") }
+    var pdfPublicId by remember { mutableStateOf("") }
     
     // Poll state
     var showPollSetup by remember { mutableStateOf(false) }
@@ -53,8 +55,21 @@ fun CreateDiscussionScreen(
         contract = ActivityResultContracts.PickVisualMedia(),
         onResult = { uri ->
             if (uri != null) {
-                viewModel.uploadAttachedFile(uri) { url ->
-                    imageUrl = url
+                viewModel.uploadAttachedFile(uri) { result ->
+                    imageUrl = result.secureUrl
+                    imagePublicId = result.publicId
+                }
+            }
+        }
+    )
+
+    val pdfPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent(),
+        onResult = { uri ->
+            if (uri != null) {
+                viewModel.uploadAttachedFile(uri) { result ->
+                    pdfUrl = result.secureUrl
+                    pdfPublicId = result.publicId
                 }
             }
         }
@@ -210,7 +225,16 @@ fun CreateDiscussionScreen(
                             modifier = Modifier.fillMaxSize()
                         )
                         IconButton(
-                            onClick = { imageUrl = "" },
+                            onClick = {
+                                if (imagePublicId.isNotBlank()) {
+                                    viewModel.deleteAttachedFile(imagePublicId, true) {
+                                        imageUrl = ""
+                                        imagePublicId = ""
+                                    }
+                                } else {
+                                    imageUrl = ""
+                                }
+                            },
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
                                 .padding(8.dp)
@@ -298,8 +322,7 @@ fun CreateDiscussionScreen(
 
                     OutlinedButton(
                         onClick = {
-                            // Mock PDF attachment with a sample PDF url or prompt
-                            pdfUrl = "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf"
+                            pdfPickerLauncher.launch("application/pdf")
                         },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(12.dp)
@@ -325,7 +348,16 @@ fun CreateDiscussionScreen(
                             Spacer(modifier = Modifier.width(8.dp))
                             Text("PDF Document attached", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         }
-                        IconButton(onClick = { pdfUrl = "" }) {
+                        IconButton(onClick = {
+                            if (pdfPublicId.isNotBlank()) {
+                                viewModel.deleteAttachedFile(pdfPublicId, false) {
+                                    pdfUrl = ""
+                                    pdfPublicId = ""
+                                }
+                            } else {
+                                pdfUrl = ""
+                            }
+                        }) {
                             Icon(Icons.Default.Close, contentDescription = "Remove PDF")
                         }
                     }

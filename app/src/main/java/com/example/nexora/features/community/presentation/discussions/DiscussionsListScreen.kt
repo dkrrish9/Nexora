@@ -397,7 +397,7 @@ fun DiscussionPostCard(
                         Spacer(modifier = Modifier.width(4.dp))
                         // Note: For lists, we estimate comments count or show views. Let's show a placeholder or comments count
                         Text(
-                            text = "Replies",
+                            text = post.repliesCount.toString(),
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

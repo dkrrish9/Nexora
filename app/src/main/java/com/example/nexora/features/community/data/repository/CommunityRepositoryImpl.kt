@@ -179,6 +179,20 @@ class CommunityRepositoryImpl @Inject constructor(
         Result.failure(e)
     }
 
+    override suspend fun incrementViewCount(discussionId: String): Result<Unit> = try {
+        val discRef = db.collection("discussions").document(discussionId)
+        val snapshot = discRef.get().await()
+        val discussion = snapshot.toObject(Discussion::class.java)
+        if (discussion != null) {
+            discRef.update("viewCount", discussion.viewCount + 1).await()
+            val entity = discussion.copy(viewCount = discussion.viewCount + 1).toEntity()
+            dao.upsertDiscussion(entity)
+        }
+        Result.success(Unit)
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
     override suspend fun toggleLikeDiscussion(discussionId: String, userId: String): Result<Unit> = try {
         val docRef = db.collection("discussions").document(discussionId)
         val doc = docRef.get().await()
@@ -286,7 +300,7 @@ class CommunityRepositoryImpl @Inject constructor(
         val discussion = discSnapshot.toObject(Discussion::class.java)
         
         if (discussion != null) {
-            discRef.update("viewCount", discussion.viewCount + 1).await() // simple activity bump
+            discRef.update("repliesCount", discussion.repliesCount + 1).await() // increment replies
             incrementContributionScore(comment.authorId, 2)
             
             // Notify discussion author
@@ -856,6 +870,8 @@ class CommunityRepositoryImpl @Inject constructor(
     }
 
     override suspend fun markNotificationRead(notificationId: String): Result<Unit> = try {
+        // Optimistically update local DB so badge count decreases instantly
+        dao.updateNotificationReadStatus(notificationId)
         db.collection("notifications").document(notificationId).update("isRead", true).await()
         Result.success(Unit)
     } catch (e: Exception) {

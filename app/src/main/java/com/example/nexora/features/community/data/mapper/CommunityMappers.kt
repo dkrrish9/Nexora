@@ -97,7 +97,8 @@ fun DiscussionEntity.toDomain() = Discussion(
     pdfUrl = pdfUrl,
     pollOptions = pollOptions,
     pollVotes = CommunityMappers.deserializePollVotes(pollVotesJson),
-    viewCount = viewCount
+    viewCount = viewCount,
+    repliesCount = repliesCount
 )
 
 fun Discussion.toEntity() = DiscussionEntity(
@@ -119,7 +120,8 @@ fun Discussion.toEntity() = DiscussionEntity(
     pdfUrl = pdfUrl,
     pollOptions = pollOptions,
     pollVotesJson = CommunityMappers.serializePollVotes(pollVotes),
-    viewCount = viewCount
+    viewCount = viewCount,
+    repliesCount = repliesCount
 )
 
 // --- Comment Mappers ---

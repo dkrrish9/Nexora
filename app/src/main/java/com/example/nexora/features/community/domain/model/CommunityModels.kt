@@ -1,5 +1,7 @@
 package com.example.nexora.features.community.domain.model
 
+import com.google.firebase.firestore.PropertyName
+
 data class Discussion(
     val id: String = "",
     val title: String = "",
@@ -12,14 +14,15 @@ data class Discussion(
     val timestamp: Long = System.currentTimeMillis(),
     val upvotes: Int = 0,
     val likedBy: List<String> = emptyList(),
-    val isPinned: Boolean = false,
-    val isLocked: Boolean = false,
+    @get:PropertyName("isPinned") @set:PropertyName("isPinned") var isPinned: Boolean = false,
+    @get:PropertyName("isLocked") @set:PropertyName("isLocked") var isLocked: Boolean = false,
     val tags: List<String> = emptyList(),
     val imageUrl: String = "",
     val pdfUrl: String = "",
     val pollOptions: List<String> = emptyList(),
     val pollVotes: Map<String, List<String>> = emptyMap(), // Option index string -> List of UserIds
-    val viewCount: Int = 0
+    val viewCount: Int = 0,
+    val repliesCount: Int = 0
 )
 
 data class Comment(
@@ -55,7 +58,7 @@ data class LostFoundItem(
     val location: String = "",
     val date: String = "",
     val category: String = "Miscellaneous",
-    val isLost: Boolean = true,
+    @get:PropertyName("isLost") @set:PropertyName("isLost") var isLost: Boolean = true,
     val contactDetails: String = "",
     val status: String = "ACTIVE", // ACTIVE, CLAIMED, RESOLVED
     val reporterId: String = "",
@@ -91,7 +94,7 @@ data class Team(
     val memberIds: List<String> = emptyList(),
     val memberNames: List<String> = emptyList(),
     val applicants: List<TeamApplication> = emptyList(),
-    val isClosed: Boolean = false
+    @get:PropertyName("isClosed") @set:PropertyName("isClosed") var isClosed: Boolean = false
 )
 
 data class MarketplaceListing(
@@ -125,7 +128,7 @@ data class Notification(
     val targetId: String = "",
     val targetType: String = "", // DISCUSSION, LOST_FOUND, TEAM, MARKETPLACE
     val timestamp: Long = System.currentTimeMillis(),
-    val isRead: Boolean = false
+    @get:PropertyName("isRead") @set:PropertyName("isRead") var isRead: Boolean = false
 )
 
 data class Report(

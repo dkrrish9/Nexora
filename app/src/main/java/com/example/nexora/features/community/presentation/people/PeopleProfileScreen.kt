@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Launch
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.*
@@ -104,7 +105,39 @@ fun PeopleProfileScreen(
 
                     // Reputation stats
                     item {
-                        ReputationStatsRow(user = user)
+                        var showGamificationInfo by remember { mutableStateOf(false) }
+                        Column {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("Community Standing", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                IconButton(onClick = { showGamificationInfo = true }, modifier = Modifier.size(24.dp)) {
+                                    Icon(Icons.Default.Info, contentDescription = "Info", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
+                            ReputationStatsRow(user = user)
+                        }
+
+                        if (showGamificationInfo) {
+                            AlertDialog(
+                                onDismissRequest = { showGamificationInfo = false },
+                                title = { Text("Gamification Metrics") },
+                                text = {
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text("Reputation points are earned when other students interact positively with your content (like upvoting your posts).", fontSize = 13.sp)
+                                        Text("Contribution score is earned when you actively participate in the community (posting, replying, claiming items).", fontSize = 13.sp)
+                                    }
+                                },
+                                confirmButton = {
+                                    TextButton(onClick = { showGamificationInfo = false }) {
+                                        Text("Got it")
+                                    }
+                                }
+                            )
+                        }
                     }
 
                     // Bio Card

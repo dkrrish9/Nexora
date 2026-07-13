@@ -181,7 +181,7 @@ fun LostFoundDetailScreen(
                         }
 
                         // Claim Requests management (Owner-only)
-                        if (isOwner && item.status == "ACTIVE") {
+                        if (isOwner) {
                             item {
                                 Divider()
                                 Spacer(modifier = Modifier.height(8.dp))
@@ -196,6 +196,7 @@ fun LostFoundDetailScreen(
                                 items(item.claimRequests) { request ->
                                     ClaimRequestCard(
                                         request = request,
+                                        isItemActive = item.status == "ACTIVE",
                                         onRespond = { approve ->
                                             viewModel.respondToClaim(item.id, request.userId, approve)
                                         }
@@ -206,7 +207,7 @@ fun LostFoundDetailScreen(
                     }
 
                     // Claim Actions (Other users)
-                    if (!isOwner && item.status == "ACTIVE") {
+                    if (!isOwner) {
                         Surface(
                             tonalElevation = 4.dp,
                             modifier = Modifier.fillMaxWidth()
@@ -218,12 +219,16 @@ fun LostFoundDetailScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 if (userClaim == null) {
-                                    Button(
-                                        onClick = { showClaimDialog = true },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        shape = RoundedCornerShape(12.dp)
-                                    ) {
-                                        Text("Claim / Identify Item")
+                                    if (item.status == "ACTIVE") {
+                                        Button(
+                                            onClick = { showClaimDialog = true },
+                                            modifier = Modifier.fillMaxWidth(),
+                                            shape = RoundedCornerShape(12.dp)
+                                        ) {
+                                            Text("Claim / Identify Item")
+                                        }
+                                    } else {
+                                        Text("This item has already been resolved or claimed.", color = Color.Gray, fontSize = 14.sp)
                                     }
                                 } else {
                                     Surface(
@@ -330,6 +335,7 @@ fun MetadataBox(
 @Composable
 fun ClaimRequestCard(
     request: ClaimRequest,
+    isItemActive: Boolean,
     onRespond: (Boolean) -> Unit
 ) {
     Card(
@@ -353,7 +359,7 @@ fun ClaimRequestCard(
             Spacer(modifier = Modifier.height(6.dp))
             Text(request.message, fontSize = 13.sp)
             
-            if (request.status == "PENDING") {
+            if (request.status == "PENDING" && isItemActive) {
                 Spacer(modifier = Modifier.height(12.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -374,6 +380,14 @@ fun ClaimRequestCard(
                         Text("Reject")
                     }
                 }
+            } else if (request.status != "PENDING") {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = if (request.status == "APPROVED") "You approved this claim. The item is resolved." else "You rejected this claim.",
+                    color = if (request.status == "APPROVED") Color(0xFF1B5E20) else Color.Gray,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp
+                )
             }
         }
     }

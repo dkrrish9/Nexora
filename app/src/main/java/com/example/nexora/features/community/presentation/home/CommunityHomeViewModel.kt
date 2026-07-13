@@ -86,8 +86,9 @@ class CommunityHomeViewModel @Inject constructor(
             try {
                 val people = repository.getPeople()
                 val userProfile = userRepository.getUser(userId)
-                val isMod = userProfile?.roles?.any {
-                    it.lowercase() == "super_admin" || it.lowercase() == "cr"
+                val isMod = userProfile?.roles?.any { role ->
+                    val r = role.lowercase()
+                    r == "super_admin" || r == "cr" || r == "moderator" || r == "admin" || r == "developer"
                 } == true
                 _uiState.update { it.copy(peopleCount = people.size, isModerator = isMod) }
             } catch (e: Exception) {

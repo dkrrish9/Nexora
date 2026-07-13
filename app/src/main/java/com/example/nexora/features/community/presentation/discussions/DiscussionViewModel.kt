@@ -33,7 +33,8 @@ data class DiscussionDetailUiState(
     val currentUserId: String = "",
     val isModerator: Boolean = false,
     val isLoading: Boolean = true,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val reportStatusMessage: String? = null
 )
 
 @HiltViewModel
@@ -68,13 +69,26 @@ class DiscussionViewModel @Inject constructor(
         }
     }
 
-    fun uploadAttachedFile(uri: android.net.Uri, onUploaded: (String) -> Unit) {
+    fun uploadAttachedFile(uri: android.net.Uri, onUploaded: (com.example.nexora.features.resources.data.remote.CloudinaryUploadResult) -> Unit) {
         viewModelScope.launch {
             fileUploadStatus.value = "UPLOADING"
             val result = uploadService.uploadFile(uri)
             result.onSuccess {
                 fileUploadStatus.value = null
-                onUploaded(it.secureUrl)
+                onUploaded(it)
+            }.onFailure {
+                fileUploadStatus.value = "Error: ${it.localizedMessage}"
+            }
+        }
+    }
+
+    fun deleteAttachedFile(publicId: String, isImage: Boolean, onDeleted: () -> Unit) {
+        viewModelScope.launch {
+            fileUploadStatus.value = "DELETING"
+            val result = uploadService.deleteFile(publicId, isImage)
+            result.onSuccess {
+                fileUploadStatus.value = null
+                onDeleted()
             }.onFailure {
                 fileUploadStatus.value = "Error: ${it.localizedMessage}"
             }
@@ -84,8 +98,9 @@ class DiscussionViewModel @Inject constructor(
     private fun checkUserRoles(uid: String) {
         viewModelScope.launch {
             val userProfile = userRepository.getUser(uid)
-            val isMod = userProfile?.roles?.any { 
-                it.lowercase() == "super_admin" || it.lowercase() == "cr" 
+            val isMod = userProfile?.roles?.any { role ->
+                val r = role.lowercase()
+                r == "super_admin" || r == "cr" || r == "moderator" || r == "admin" || r == "developer"
             } == true
             _listUiState.update { it.copy(isModerator = isMod, currentUserDisplayName = userProfile?.name ?: "Student") }
             _detailUiState.update { it.copy(isModerator = isMod) }
@@ -112,6 +127,7 @@ class DiscussionViewModel @Inject constructor(
 
     fun observeDiscussionDetails(id: String) {
         viewModelScope.launch {
+            repository.incrementViewCount(id)
             _detailUiState.update { it.copy(isLoading = true) }
             val disc = repository.getDiscussion(id)
             if (disc != null) {
@@ -252,7 +268,7 @@ class DiscussionViewModel @Inject constructor(
 
     fun reportDiscussion(discussionId: String, reason: String) {
         viewModelScope.launch {
-            repository.submitReport(
+            val res = repository.submitReport(
                 Report(
                     targetId = discussionId,
                     targetType = "DISCUSSION",
@@ -261,12 +277,17 @@ class DiscussionViewModel @Inject constructor(
                     timestamp = System.currentTimeMillis()
                 )
             )
+            if (res.isSuccess) {
+                _detailUiState.update { it.copy(reportStatusMessage = "Discussion reported successfully.") }
+            } else {
+                _detailUiState.update { it.copy(reportStatusMessage = "Failed to submit report.") }
+            }
         }
     }
 
     fun reportComment(commentId: String, reason: String) {
         viewModelScope.launch {
-            repository.submitReport(
+            val res = repository.submitReport(
                 Report(
                     targetId = commentId,
                     targetType = "COMMENT",
@@ -275,7 +296,16 @@ class DiscussionViewModel @Inject constructor(
                     timestamp = System.currentTimeMillis()
                 )
             )
+            if (res.isSuccess) {
+                _detailUiState.update { it.copy(reportStatusMessage = "Comment reported successfully.") }
+            } else {
+                _detailUiState.update { it.copy(reportStatusMessage = "Failed to submit report.") }
+            }
         }
+    }
+
+    fun clearReportStatusMessage() {
+        _detailUiState.update { it.copy(reportStatusMessage = null) }
     }
 
     fun createPost(

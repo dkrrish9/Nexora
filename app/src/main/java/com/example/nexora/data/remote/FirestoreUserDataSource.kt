@@ -44,7 +44,17 @@ class FirestoreUserDataSource @Inject constructor(
             batchId = snap.getString("batchId") ?: "",
             joinedClubIds = (snap.get("joinedClubIds") as? List<*>)?.filterIsInstance<String>() ?: emptyList(),
             pendingRoleRequests = (snap.get("pendingRoleRequests") as? List<*>)?.filterIsInstance<String>() ?: emptyList(),
-            roles = (snap.get("roles") as? List<*>)?.filterIsInstance<String>() ?: listOf("Student")
+            roles = (snap.get("roles") as? List<*>)?.filterIsInstance<String>() ?: listOf("Student"),
+            bio = snap.getString("bio") ?: "",
+            skills = (snap.get("skills") as? List<*>)?.filterIsInstance<String>() ?: emptyList(),
+            interests = (snap.get("interests") as? List<*>)?.filterIsInstance<String>() ?: emptyList(),
+            techStack = (snap.get("techStack") as? List<*>)?.filterIsInstance<String>() ?: emptyList(),
+            githubUrl = snap.getString("githubUrl") ?: "",
+            linkedinUrl = snap.getString("linkedinUrl") ?: "",
+            contributionScore = snap.getLong("contributionScore")?.toInt() ?: 0,
+            communityReputation = snap.getLong("communityReputation")?.toInt() ?: 0,
+            badges = (snap.get("badges") as? List<*>)?.filterIsInstance<String>() ?: emptyList(),
+            projects = (snap.get("projects") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
         )
     }
 

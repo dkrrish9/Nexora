@@ -23,7 +23,8 @@ data class DiscussionEntity(
     val pdfUrl: String,
     val pollOptions: List<String>,
     val pollVotesJson: String, // Stringified list of votes (e.g. choice index to list of userIds)
-    val viewCount: Int
+    val viewCount: Int,
+    val repliesCount: Int
 )
 
 @Entity(tableName = "comments")

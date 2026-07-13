@@ -130,7 +130,7 @@ fun PeopleFiltersRow(
     onSelectBranch: (String) -> Unit,
     onSelectYear: (String) -> Unit
 ) {
-    val branches = listOf("All", "CSE", "ECE", "ME", "EE", "CE", "IT")
+    val branches = listOf("All", "CS", "CSAI", "CSB", "IT")
     val years = listOf("All", "1", "2", "3", "4")
 
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

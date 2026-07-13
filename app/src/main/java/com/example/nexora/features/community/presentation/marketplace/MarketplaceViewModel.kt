@@ -27,6 +27,7 @@ data class MarketplaceUiState(
 data class MarketplaceDetailUiState(
     val listing: MarketplaceListing? = null,
     val currentUserId: String = "",
+    val interestedUsers: List<com.example.nexora.data.model.User> = emptyList(),
     val isLoading: Boolean = true,
     val errorMessage: String? = null
 )
@@ -99,9 +100,15 @@ class MarketplaceViewModel @Inject constructor(
             if (listing != null) {
                 repository.getMarketplaceListings().collect { list ->
                     val updated = list.firstOrNull { it.id == id } ?: listing
+                    val interestedUsersList = mutableListOf<com.example.nexora.data.model.User>()
+                    for (userId in updated.interestedUserIds) {
+                        val user = userRepository.getUser(userId)
+                        if (user != null) interestedUsersList.add(user)
+                    }
                     _detailUiState.update { state ->
                         state.copy(
                             listing = updated,
+                            interestedUsers = interestedUsersList,
                             isLoading = false
                         )
                     }

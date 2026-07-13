@@ -38,8 +38,17 @@ fun DiscussionDetailScreen(
     var commentInput by remember { mutableStateOf("") }
     var replyingToCommentId by remember { mutableStateOf<String?>(null) }
     var replyingToAuthorName by remember { mutableStateOf("") }
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(uiState.reportStatusMessage) {
+        uiState.reportStatusMessage?.let { msg ->
+            snackbarHostState.showSnackbar(msg)
+            viewModel.clearReportStatusMessage()
+        }
+    }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text("Discussion Thread", fontWeight = FontWeight.Bold) },
@@ -234,7 +243,21 @@ fun DiscussionHeader(
             Spacer(modifier = Modifier.width(12.dp))
             Column {
                 Text(post.authorName, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                var showRepDialog by remember { mutableStateOf(false) }
+                if (showRepDialog) {
+                    AlertDialog(
+                        onDismissRequest = { showRepDialog = false },
+                        title = { Text("Reputation Points") },
+                        text = { Text("Reputation points are earned by actively participating in the community. You earn points by creating posts, replying to discussions, and receiving upvotes. A higher reputation indicates a trusted and helpful community member.") },
+                        confirmButton = {
+                            TextButton(onClick = { showRepDialog = false }) { Text("Got it") }
+                        }
+                    )
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.clickable { showRepDialog = true }
+                ) {
                     Text(
                         text = post.category,
                         color = MaterialTheme.colorScheme.primary,
@@ -245,6 +268,13 @@ fun DiscussionHeader(
                         text = " • Reputation: ${post.authorReputation}",
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                         fontSize = 12.sp
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Icon(
+                        Icons.Default.Info,
+                        contentDescription = "Reputation Info",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                        modifier = Modifier.size(12.dp)
                     )
                 }
             }
@@ -319,7 +349,35 @@ fun DiscussionHeader(
                 Text(post.upvotes.toString(), fontWeight = FontWeight.Bold, fontSize = 14.sp)
             }
             
-            IconButton(onClick = { viewModel.reportDiscussion(post.id, "Inappropriate Content") }) {
+            var showReportDialog by remember { mutableStateOf(false) }
+            if (showReportDialog) {
+                var reasonText by remember { mutableStateOf("") }
+                AlertDialog(
+                    onDismissRequest = { showReportDialog = false },
+                    title = { Text("Report Post") },
+                    text = {
+                        OutlinedTextField(
+                            value = reasonText,
+                            onValueChange = { reasonText = it },
+                            label = { Text("Reason") },
+                            placeholder = { Text("Why are you reporting this?") }
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                viewModel.reportDiscussion(post.id, reasonText.ifBlank { "Inappropriate Content" })
+                                showReportDialog = false
+                            }
+                        ) { Text("Submit") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showReportDialog = false }) { Text("Cancel") }
+                    }
+                )
+            }
+            
+            IconButton(onClick = { showReportDialog = true }) {
                 Icon(Icons.Default.Flag, contentDescription = "Report Post", tint = Color.Gray)
             }
         }

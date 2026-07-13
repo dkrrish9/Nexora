@@ -3,6 +3,7 @@ package com.example.nexora.features.community.presentation.marketplace
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -14,6 +15,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -29,6 +34,7 @@ fun MarketplaceDetailScreen(
     viewModel: MarketplaceViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.detailUiState.collectAsState()
+    val context = LocalContext.current
 
     Scaffold(
         topBar = {
@@ -181,15 +187,28 @@ fun MarketplaceDetailScreen(
                             item {
                                 Divider()
                                 Spacer(modifier = Modifier.height(8.dp))
-                                Text("Interested buyers (${listing.interestedUserIds.size})", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                                Text("Interested buyers (${uiState.interestedUsers.size})", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                             }
-                            if (listing.interestedUserIds.isEmpty()) {
+                            if (uiState.interestedUsers.isEmpty()) {
                                 item {
                                     Text("No buyers have saved or marked interest yet.", fontSize = 13.sp, color = Color.Gray)
                                 }
                             } else {
                                 item {
                                     Text("Follow up with these interested students on campus or chat directly via contact info.", fontSize = 12.sp, color = Color.Gray)
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                }
+                                items(uiState.interestedUsers) { user ->
+                                    Card(
+                                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
+                                    ) {
+                                        Column(modifier = Modifier.padding(12.dp)) {
+                                            Text(user.name, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                            Text("${user.branch} • Year ${user.year}", fontSize = 12.sp, color = Color.Gray)
+                                            Text("Email: ${user.email}", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -224,13 +243,31 @@ fun MarketplaceDetailScreen(
                                 Button(
                                     onClick = {
                                         viewModel.toggleInterest(listing.id) // Implicit bookmark on contact
+                                        val contactStr = listing.contact.trim()
+                                        if (contactStr.contains("@")) {
+                                            val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$contactStr"))
+                                            try {
+                                                context.startActivity(intent)
+                                            } catch (e: Exception) {
+                                                Toast.makeText(context, "No email app found", Toast.LENGTH_SHORT).show()
+                                            }
+                                        } else if (contactStr.all { it.isDigit() || it == '+' || it == '-' || it.isWhitespace() } && contactStr.length > 5) {
+                                            val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${contactStr.filter { !it.isWhitespace() }}"))
+                                            try {
+                                                context.startActivity(intent)
+                                            } catch (e: Exception) {
+                                                Toast.makeText(context, "No dialer app found", Toast.LENGTH_SHORT).show()
+                                            }
+                                        } else {
+                                            Toast.makeText(context, "Contact: $contactStr", Toast.LENGTH_LONG).show()
+                                        }
                                     },
                                     modifier = Modifier.weight(1f),
                                     shape = RoundedCornerShape(12.dp)
                                 ) {
                                     Icon(Icons.Default.Phone, contentDescription = null)
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Contact: ${listing.contact.take(12)}")
+                                    Text("Contact Seller")
                                 }
                             }
                         }

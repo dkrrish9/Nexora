@@ -118,6 +118,9 @@ interface CommunityDao {
     @Query("DELETE FROM community_notifications")
     suspend fun clearNotifications()
 
+    @Query("UPDATE community_notifications SET isRead = 1 WHERE id = :notificationId")
+    suspend fun updateNotificationReadStatus(notificationId: String)
+
     // --- Reports ---
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertReports(reports: List<ReportEntity>)

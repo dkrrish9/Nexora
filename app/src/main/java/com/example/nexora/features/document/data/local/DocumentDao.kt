@@ -2,6 +2,7 @@ package com.example.nexora.features.document.data.local
 
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.Upsert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
@@ -9,7 +10,7 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface DocumentDao {
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun insertDocuments(documents: List<DocumentEntity>)
 
     @Query("DELETE FROM documents WHERE id = :id")

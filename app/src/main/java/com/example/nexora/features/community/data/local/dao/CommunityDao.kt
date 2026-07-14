@@ -2,6 +2,7 @@ package com.example.nexora.features.community.data.local.dao
 
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.Upsert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import com.example.nexora.features.community.data.local.entities.CommentEntity
@@ -17,10 +18,10 @@ import kotlinx.coroutines.flow.Flow
 interface CommunityDao {
 
     // --- Discussions ---
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertDiscussions(discussions: List<DiscussionEntity>)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertDiscussion(discussion: DiscussionEntity)
 
     @Query("SELECT * FROM discussions ORDER BY isPinned DESC, timestamp DESC")
@@ -36,10 +37,10 @@ interface CommunityDao {
     suspend fun clearDiscussions()
 
     // --- Comments ---
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertComments(comments: List<CommentEntity>)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertComment(comment: CommentEntity)
 
     @Query("SELECT * FROM comments WHERE discussionId = :discussionId ORDER BY timestamp ASC")
@@ -52,10 +53,10 @@ interface CommunityDao {
     suspend fun deleteCommentsForDiscussion(discussionId: String)
 
     // --- Lost & Found ---
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertLostFoundItems(items: List<LostFoundEntity>)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertLostFoundItem(item: LostFoundEntity)
 
     @Query("SELECT * FROM lost_found ORDER BY date DESC")
@@ -71,10 +72,10 @@ interface CommunityDao {
     suspend fun clearLostFoundItems()
 
     // --- Teams ---
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertTeams(teams: List<TeamEntity>)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertTeam(team: TeamEntity)
 
     @Query("SELECT * FROM teams ORDER BY deadline ASC")
@@ -90,10 +91,10 @@ interface CommunityDao {
     suspend fun clearTeams()
 
     // --- Marketplace ---
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertMarketplaceListings(listings: List<MarketplaceEntity>)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertMarketplaceListing(listing: MarketplaceEntity)
 
     @Query("SELECT * FROM marketplace ORDER BY timestamp DESC")
@@ -109,7 +110,7 @@ interface CommunityDao {
     suspend fun clearMarketplaceListings()
 
     // --- Notifications ---
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertNotifications(notifications: List<NotificationEntity>)
 
     @Query("SELECT * FROM community_notifications ORDER BY timestamp DESC")
@@ -125,10 +126,10 @@ interface CommunityDao {
     suspend fun markAllNotificationsRead(userId: String)
 
     // --- Reports ---
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertReports(reports: List<ReportEntity>)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertReport(report: ReportEntity)
 
     @Query("SELECT * FROM community_reports ORDER BY timestamp DESC")

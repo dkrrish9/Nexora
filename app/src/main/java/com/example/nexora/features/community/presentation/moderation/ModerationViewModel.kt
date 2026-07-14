@@ -7,6 +7,9 @@ import com.example.nexora.features.community.domain.repository.CommunityReposito
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
+import com.google.firebase.firestore.FirebaseFirestore
+import com.example.nexora.features.community.domain.model.Comment
 import javax.inject.Inject
 
 data class ModerationUiState(
@@ -47,6 +50,19 @@ class ModerationViewModel @Inject constructor(
     fun deleteContent(reportId: String, reason: String) {
         viewModelScope.launch {
             repository.handleReport(reportId, "DELETE", reason)
+        }
+    }
+
+    fun getDiscussionIdForComment(commentId: String, onResult: (String?) -> Unit) {
+        viewModelScope.launch {
+            try {
+                val db = FirebaseFirestore.getInstance()
+                val snapshot = db.collection("comments").document(commentId).get().await()
+                val comment = snapshot.toObject(Comment::class.java)
+                onResult(comment?.discussionId)
+            } catch(e: Exception) {
+                onResult(null)
+            }
         }
     }
 

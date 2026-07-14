@@ -2,6 +2,7 @@ package com.example.nexora.features.academics.data.local
 
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.Upsert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import com.example.nexora.features.academics.data.local.entities.AssignmentEntity
@@ -21,7 +22,7 @@ interface AcademicsDao {
     @Query("SELECT * FROM timetable_entries")
     fun getAllTimetables(): Flow<List<TimetableEntity>>
     
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun insertTimetableEntries(entries: List<TimetableEntity>)
     
     @Query("DELETE FROM timetable_entries WHERE id = :id")
@@ -40,7 +41,7 @@ interface AcademicsDao {
     @Query("SELECT * FROM attendance_records")
     fun getAllAttendance(): Flow<List<AttendanceEntity>>
     
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun insertAttendanceRecords(records: List<AttendanceEntity>)
     
     @Query("DELETE FROM attendance_records WHERE branch = :branch AND semester = :semester")
@@ -56,7 +57,7 @@ interface AcademicsDao {
     @Query("SELECT * FROM assignments")
     fun getAllAssignments(): Flow<List<AssignmentEntity>>
     
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun insertAssignments(assignments: List<AssignmentEntity>)
 
     @Query("DELETE FROM assignments WHERE id = :id")
@@ -72,7 +73,7 @@ interface AcademicsDao {
     @Query("SELECT * FROM subjects WHERE branch = :branch AND semester = :semester")
     fun getSubjectsForClass(branch: String, semester: Int): Flow<List<SubjectEntity>>
     
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun insertSubjects(subjects: List<SubjectEntity>)
 
     @Query("DELETE FROM subjects WHERE id = :subjectId")
@@ -85,14 +86,14 @@ interface AcademicsDao {
     @Query("SELECT * FROM exam_schedules WHERE branch = :branch AND semester = :semester ORDER BY date ASC")
     fun getExamSchedulesForClass(branch: String, semester: Int): Flow<List<ExamScheduleEntity>>
     
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun insertExamSchedules(exams: List<ExamScheduleEntity>)
 
     // Grades (Local only)
     @Query("SELECT * FROM grades")
     fun getAllGrades(): Flow<List<GradeEntity>>
     
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun insertGrade(grade: GradeEntity)
     
     @Query("DELETE FROM grades WHERE id = :id")

@@ -2,6 +2,8 @@ package com.example.nexora.features.community.presentation.moderation
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.clickable
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -33,6 +35,7 @@ fun ModerationPanelScreen(
     viewModel: ModerationViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
 
     Scaffold(
         topBar = {
@@ -85,6 +88,15 @@ fun ModerationPanelScreen(
                                 } else if (report.targetType == "COMMENT") {
                                     if (report.parentTargetId.isNotBlank()) {
                                         onNavigateToDiscussion(report.parentTargetId, report.targetId)
+                                    } else {
+                                        // Fallback for older reports without parentTargetId
+                                        viewModel.getDiscussionIdForComment(report.targetId) { discussionId ->
+                                            if (discussionId != null) {
+                                                onNavigateToDiscussion(discussionId, report.targetId)
+                                            } else {
+                                                Toast.makeText(context, "Could not find parent discussion.", Toast.LENGTH_SHORT).show()
+                                            }
+                                        }
                                     }
                                 }
                             }

@@ -2,6 +2,7 @@ package com.example.nexora.features.events.data.local.dao
 
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.Upsert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
@@ -24,7 +25,7 @@ interface EventsDao {
     @Query("SELECT eventId FROM saved_events")
     fun observeSavedEventIds(): Flow<List<String>>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun insertEvents(events: List<EventEntity>)
 
     @Query("DELETE FROM events")
@@ -39,7 +40,7 @@ interface EventsDao {
     @Query("SELECT * FROM saved_events WHERE eventId = :eventId")
     suspend fun getSavedEvent(eventId: String): SavedEventEntity?
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun insertSavedEvent(savedEvent: SavedEventEntity)
 
     @Query("DELETE FROM saved_events WHERE eventId = :eventId")

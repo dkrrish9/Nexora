@@ -2,13 +2,14 @@ package com.example.nexora.features.resources.data.local
 
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.Upsert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface ResourceDao {
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun insertResources(resources: List<ResourceEntity>)
 
     @Query("DELETE FROM resources WHERE resourceId = :resourceId")
@@ -23,7 +24,7 @@ interface ResourceDao {
     @Query("SELECT * FROM resources WHERE title LIKE '%' || :query || '%' OR subject LIKE '%' || :query || '%' OR uploadedBy LIKE '%' || :query || '%'")
     fun searchResources(query: String): Flow<List<ResourceEntity>>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun insertDownload(download: DownloadEntity)
 
     @Query("SELECT * FROM downloads WHERE resourceId = :resourceId")
@@ -35,7 +36,7 @@ interface ResourceDao {
     @Query("SELECT * FROM downloads")
     fun observeDownloads(): Flow<List<DownloadEntity>>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun insertFavorite(favorite: FavoriteEntity)
 
     @Query("DELETE FROM favorites WHERE resourceId = :resourceId")

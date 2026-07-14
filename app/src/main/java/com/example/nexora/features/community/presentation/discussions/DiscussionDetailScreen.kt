@@ -690,7 +690,7 @@ fun CommentThreadItem(
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (comment.authorId == currentUserId || isMod) {
-                        IconButton(onClick = onDelete, modifier = Modifier.size(24.dp)) {
+                        IconButton(onClick = { showDeleteConfirmDialog = true }, modifier = Modifier.size(24.dp)) {
                             Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Color.Red.copy(alpha = 0.6f), modifier = Modifier.size(16.dp))
                         }
                     }

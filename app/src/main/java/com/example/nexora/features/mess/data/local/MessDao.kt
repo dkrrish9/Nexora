@@ -2,6 +2,7 @@ package com.example.nexora.features.mess.data.local
 
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.Upsert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
@@ -17,7 +18,7 @@ interface MessDao {
     @Query("SELECT * FROM mess_meals")
     fun observeAllMeals(): Flow<List<MealEntity>>
     
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun insertMeals(meals: List<MealEntity>)
 
     @Query("DELETE FROM mess_meals")
@@ -27,7 +28,7 @@ interface MessDao {
     @Query("SELECT * FROM mess_timings")
     fun observeTimings(): Flow<List<TimingEntity>>
     
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun insertTimings(timings: List<TimingEntity>)
     
     @Query("DELETE FROM mess_timings")
@@ -37,7 +38,7 @@ interface MessDao {
     @Query("SELECT * FROM mess_announcements ORDER BY date DESC")
     fun observeAnnouncements(): Flow<List<AnnouncementEntity>>
     
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun insertAnnouncements(announcements: List<AnnouncementEntity>)
     
     @Query("DELETE FROM mess_announcements")

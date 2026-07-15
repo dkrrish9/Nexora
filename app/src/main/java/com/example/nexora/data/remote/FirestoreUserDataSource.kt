@@ -61,4 +61,75 @@ class FirestoreUserDataSource @Inject constructor(
     suspend fun userExists(uid: String): Boolean {
         return userDoc(uid).get().await().exists()
     }
+
+    suspend fun getAllUsers(): List<User> {
+        val snap = firestore.collection("users").get().await()
+        return snap.documents.mapNotNull { doc ->
+            val uid = doc.id
+            User(
+                uid = uid,
+                name = doc.getString("name") ?: "",
+                email = doc.getString("email") ?: "",
+                rollNumber = doc.getString("rollNumber") ?: "",
+                branch = doc.getString("branch") ?: "",
+                year = doc.getString("year") ?: "",
+                semester = doc.getLong("semester")?.toInt() ?: 1,
+                hostelStatus = doc.getString("hostelStatus") ?: "",
+                batchId = doc.getString("batchId") ?: "",
+                joinedClubIds = (doc.get("joinedClubIds") as? List<*>)?.filterIsInstance<String>() ?: emptyList(),
+                pendingRoleRequests = (doc.get("pendingRoleRequests") as? List<*>)?.filterIsInstance<String>() ?: emptyList(),
+                roles = (doc.get("roles") as? List<*>)?.filterIsInstance<String>() ?: listOf("Student"),
+                bio = doc.getString("bio") ?: "",
+                skills = (doc.get("skills") as? List<*>)?.filterIsInstance<String>() ?: emptyList(),
+                interests = (doc.get("interests") as? List<*>)?.filterIsInstance<String>() ?: emptyList(),
+                techStack = (doc.get("techStack") as? List<*>)?.filterIsInstance<String>() ?: emptyList(),
+                githubUrl = doc.getString("githubUrl") ?: "",
+                linkedinUrl = doc.getString("linkedinUrl") ?: "",
+                contributionScore = doc.getLong("contributionScore")?.toInt() ?: 0,
+                communityReputation = doc.getLong("communityReputation")?.toInt() ?: 0,
+                badges = (doc.get("badges") as? List<*>)?.filterIsInstance<String>() ?: emptyList(),
+                projects = (doc.get("projects") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
+            )
+        }
+    }
+
+    suspend fun getUsersByRoles(roles: List<String>): List<User> {
+        val snap = firestore.collection("users").whereArrayContainsAny("roles", roles).get().await()
+        return snap.documents.mapNotNull { doc ->
+            val uid = doc.id
+            User(
+                uid = uid,
+                name = doc.getString("name") ?: "",
+                email = doc.getString("email") ?: "",
+                rollNumber = doc.getString("rollNumber") ?: "",
+                branch = doc.getString("branch") ?: "",
+                year = doc.getString("year") ?: "",
+                semester = doc.getLong("semester")?.toInt() ?: 1,
+                hostelStatus = doc.getString("hostelStatus") ?: "",
+                batchId = doc.getString("batchId") ?: "",
+                joinedClubIds = (doc.get("joinedClubIds") as? List<*>)?.filterIsInstance<String>() ?: emptyList(),
+                pendingRoleRequests = (doc.get("pendingRoleRequests") as? List<*>)?.filterIsInstance<String>() ?: emptyList(),
+                roles = (doc.get("roles") as? List<*>)?.filterIsInstance<String>() ?: listOf("Student"),
+                bio = doc.getString("bio") ?: "",
+                skills = (doc.get("skills") as? List<*>)?.filterIsInstance<String>() ?: emptyList(),
+                interests = (doc.get("interests") as? List<*>)?.filterIsInstance<String>() ?: emptyList(),
+                techStack = (doc.get("techStack") as? List<*>)?.filterIsInstance<String>() ?: emptyList(),
+                githubUrl = doc.getString("githubUrl") ?: "",
+                linkedinUrl = doc.getString("linkedinUrl") ?: "",
+                contributionScore = doc.getLong("contributionScore")?.toInt() ?: 0,
+                communityReputation = doc.getLong("communityReputation")?.toInt() ?: 0,
+                badges = (doc.get("badges") as? List<*>)?.filterIsInstance<String>() ?: emptyList(),
+                projects = (doc.get("projects") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
+            )
+        }
+    }
+
+    suspend fun updateUserRolesAndRequests(uid: String, roles: List<String>, pendingRoleRequests: List<String>) {
+        userDoc(uid).update(
+            mapOf(
+                "roles" to roles,
+                "pendingRoleRequests" to pendingRoleRequests
+            )
+        ).await()
+    }
 }

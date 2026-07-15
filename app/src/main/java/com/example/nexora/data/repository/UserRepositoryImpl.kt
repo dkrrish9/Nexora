@@ -40,6 +40,24 @@ class UserRepositoryImpl @Inject constructor(
         // Then Firestore
         return firestoreDataSource.userExists(uid)
     }
+
+    override suspend fun getAllUsers(): List<User> {
+        return firestoreDataSource.getAllUsers()
+    }
+
+    override suspend fun getUsersByRoles(roles: List<String>): List<User> {
+        return firestoreDataSource.getUsersByRoles(roles)
+    }
+
+    override suspend fun updateUserRolesAndRequests(uid: String, roles: List<String>, pendingRoleRequests: List<String>) {
+        firestoreDataSource.updateUserRolesAndRequests(uid, roles, pendingRoleRequests)
+        // Also update local cache if user exists
+        val localUser = userDao.getUserById(uid)
+        if (localUser != null) {
+            val updatedUser = localUser.copy(roles = roles, pendingRoleRequests = pendingRoleRequests)
+            userDao.upsertUser(updatedUser)
+        }
+    }
 }
 
 // --- Extension mappers ---

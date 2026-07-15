@@ -14,6 +14,8 @@ fun OrganizationDto.toEntity(): OrganizationEntity = OrganizationEntity(
     hasChildren = hasChildren,
     childrenIds = childrenIds.joinToString(","),
     recruitmentOpen = recruitmentOpen,
+    recruitmentStatus = if (recruitmentStatus.isNotBlank()) recruitmentStatus
+        else if (recruitmentOpen) "OPEN" else "CLOSED",
     memberCount = memberCount,
     createdAt = createdAt,
     updatedAt = updatedAt
@@ -29,6 +31,8 @@ fun OrganizationEntity.toDomain(): Organization = Organization(
     hasChildren = hasChildren,
     childrenIds = if (childrenIds.isEmpty()) emptyList() else childrenIds.split(","),
     recruitmentOpen = recruitmentOpen,
+    recruitmentStatus = runCatching { RecruitmentStatus.valueOf(recruitmentStatus) }
+        .getOrDefault(if (recruitmentOpen) RecruitmentStatus.OPEN else RecruitmentStatus.CLOSED),
     memberCount = memberCount,
     createdAt = createdAt,
     updatedAt = updatedAt
@@ -42,7 +46,9 @@ fun ChildOrganizationDto.toEntity(): ChildOrganizationEntity = ChildOrganization
     bannerUrl = bannerUrl,
     logoUrl = logoUrl,
     category = category,
-    recruitmentOpen = recruitmentOpen
+    recruitmentOpen = recruitmentOpen,
+    recruitmentStatus = if (recruitmentStatus.isNotBlank()) recruitmentStatus
+        else if (recruitmentOpen) "OPEN" else "CLOSED"
 )
 
 fun ChildOrganizationEntity.toDomain(): ChildOrganization = ChildOrganization(
@@ -53,7 +59,9 @@ fun ChildOrganizationEntity.toDomain(): ChildOrganization = ChildOrganization(
     bannerUrl = bannerUrl,
     logoUrl = logoUrl,
     category = category,
-    recruitmentOpen = recruitmentOpen
+    recruitmentOpen = recruitmentOpen,
+    recruitmentStatus = runCatching { RecruitmentStatus.valueOf(recruitmentStatus) }
+        .getOrDefault(if (recruitmentOpen) RecruitmentStatus.OPEN else RecruitmentStatus.CLOSED)
 )
 
 fun OrgAnnouncementDto.toEntity(): OrgAnnouncementEntity = OrgAnnouncementEntity(
@@ -122,6 +130,8 @@ fun OrgResourceDto.toEntity(): OrgResourceEntity = OrgResourceEntity(
     id = id,
     orgId = orgId,
     title = title,
+    description = description,
+    subject = subject,
     type = type,
     url = url,
     addedBy = addedBy,
@@ -132,6 +142,8 @@ fun OrgResourceEntity.toDomain(): OrgResource = OrgResource(
     id = id,
     orgId = orgId,
     title = title,
+    description = description,
+    subject = subject,
     type = type,
     url = url,
     addedBy = addedBy,

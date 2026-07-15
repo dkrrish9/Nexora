@@ -29,6 +29,7 @@ object Routes {
     const val SUCCESS_SPLASH = "success_splash"
     const val DASHBOARD = "dashboard"
     const val SETTINGS = "settings"
+    const val DEVELOPER_DASHBOARD = "developer_dashboard"
 }
 
 @Composable
@@ -114,6 +115,12 @@ fun NexoraNavGraph(navController: NavHostController) {
                         popUpTo(0)
                     }
                 }
+            )
+        }
+
+        composable(Routes.DEVELOPER_DASHBOARD) {
+            com.example.nexora.features.dashboard.presentation.developer.DeveloperDashboardScreen(
+                onNavigateBack = { navController.popBackStack() }
             )
         }
         

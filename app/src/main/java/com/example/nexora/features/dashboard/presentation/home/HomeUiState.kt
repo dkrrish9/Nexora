@@ -19,5 +19,5 @@ data class HomeUiState(
     val events: List<EventModel> = emptyList(),
     val weather: WeatherModel? = null,
     val announcements: List<AnnouncementModel> = emptyList(),
-    // Removed joinedClubs for now
+    val isDeveloper: Boolean = false
 )

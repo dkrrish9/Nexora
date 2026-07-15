@@ -7,6 +7,13 @@ enum class OrganizationCategory {
     PLACEMENT
 }
 
+enum class RecruitmentStatus {
+    OPEN,
+    CLOSED,
+    COMING_SOON,
+    PAUSED
+}
+
 data class Organization(
     val organizationId: String,
     val name: String,
@@ -17,6 +24,7 @@ data class Organization(
     val hasChildren: Boolean,
     val childrenIds: List<String>,
     val recruitmentOpen: Boolean,
+    val recruitmentStatus: RecruitmentStatus = RecruitmentStatus.CLOSED,
     val memberCount: Int,
     val createdAt: Long,
     val updatedAt: Long
@@ -30,7 +38,8 @@ data class ChildOrganization(
     val bannerUrl: String,
     val logoUrl: String,
     val category: String, // E.g., "Competitive Programming", "Music"
-    val recruitmentOpen: Boolean
+    val recruitmentOpen: Boolean,
+    val recruitmentStatus: RecruitmentStatus = RecruitmentStatus.CLOSED
 )
 
 data class OrgAnnouncement(
@@ -68,6 +77,8 @@ data class OrgResource(
     val id: String,
     val orgId: String,
     val title: String,
+    val description: String = "",
+    val subject: String = "",
     val type: String,
     val url: String,
     val addedBy: String,

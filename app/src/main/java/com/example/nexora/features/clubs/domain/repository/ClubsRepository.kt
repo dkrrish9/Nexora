@@ -22,6 +22,7 @@ interface ClubsRepository {
     suspend fun createAnnouncement(announcement: OrgAnnouncement): Result<Unit>
     suspend fun createDiscussion(discussion: OrgDiscussion): Result<Unit>
     suspend fun addGalleryMedia(media: OrgGalleryMedia): Result<Unit>
+    suspend fun addResource(resource: OrgResource): Result<Unit>
     suspend fun addProject(project: OrgProject): Result<Unit>
     suspend fun addWallOfFame(entry: OrgWallOfFame): Result<Unit>
 
@@ -30,6 +31,7 @@ interface ClubsRepository {
     suspend fun syncOrgDiscussions(orgId: String): Result<Unit>
     suspend fun syncOrgGallery(orgId: String): Result<Unit>
     suspend fun syncOrgProjects(orgId: String): Result<Unit>
+    suspend fun syncOrgResources(orgId: String): Result<Unit>
     suspend fun syncOrgWallOfFame(orgId: String): Result<Unit>
 
     // Remote Sync (Optional explicit calls)
@@ -45,6 +47,7 @@ interface ClubsRepository {
     
     suspend fun applyToOrganization(application: OrgApplication): Result<Unit>
     suspend fun updateApplicationStatus(applicationId: String, orgId: String, status: ApplicationStatus, reviewerId: String, rejectionReason: String = ""): Result<Unit>
+    suspend fun updateRecruitmentStatus(orgId: String, childOrgId: String?, status: RecruitmentStatus): Result<Unit>
     suspend fun assignRole(member: OrgMember): Result<Unit>
     suspend fun removeMember(memberId: String, orgId: String): Result<Unit>
     suspend fun promoteMember(memberId: String, orgId: String, newRole: OrgRole): Result<Unit>
@@ -75,6 +78,7 @@ interface ClubsRepository {
     suspend fun deleteGalleryMedia(mediaId: String, orgId: String): Result<Unit>
     suspend fun deleteProject(projectId: String, orgId: String): Result<Unit>
     suspend fun deleteWallOfFameEntry(entryId: String, orgId: String): Result<Unit>
+    suspend fun deleteResource(resourceId: String, orgId: String): Result<Unit>
     suspend fun updateAnnouncement(announcement: OrgAnnouncement): Result<Unit>
     suspend fun updateWallOfFame(entry: OrgWallOfFame): Result<Unit>
 

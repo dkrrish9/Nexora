@@ -55,10 +55,13 @@ class PermissionManager @Inject constructor() {
         return isDeveloper(user) || user?.roles?.any {
             it.equals("club_manager", ignoreCase = true) ||
             it.equals("ClubManager", ignoreCase = true) ||
-            it.equals("axios_coordinator", ignoreCase = true) ||
-            it.equals("cultural_coordinator", ignoreCase = true) ||
+            it.equals("axios_overall_coordinator", ignoreCase = true) ||
+            it.equals("cultural_overall_coordinator", ignoreCase = true) ||
+            it.startsWith("coordinator_", ignoreCase = true) ||
+            it.equals("placement_coordinator", ignoreCase = true) ||
+            it.equals("placement_incharge", ignoreCase = true) ||
             it.equals("ecell_coordinator", ignoreCase = true) ||
-            it.equals("placement_coordinator", ignoreCase = true)
+            it.equals("ecell_core_member", ignoreCase = true)
         } == true
     }
 }

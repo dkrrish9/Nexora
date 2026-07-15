@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.example.nexora.data.repository.AuthRepository
 import com.example.nexora.features.clubs.domain.model.*
 import com.example.nexora.features.clubs.domain.repository.ClubsRepository
+import com.example.nexora.features.events.domain.model.Event
+import com.example.nexora.features.events.domain.repository.EventsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -22,18 +24,22 @@ data class DashboardUiState(
     val tasks: List<OrgTask> = emptyList(),
     val attendanceSessions: List<OrgAttendanceSession> = emptyList(),
     val contributions: List<OrgContributionLog> = emptyList(),
+    val resources: List<OrgResource> = emptyList(),
+    val events: List<Event> = emptyList(),
     val currentUserRole: OrgRole? = null,
     val permissions: RolePermissions = RolePermissions(),
     val isLoading: Boolean = false,
     val error: String? = null,
-    val orgName: String = ""
+    val orgName: String = "",
+    val recruitmentStatus: RecruitmentStatus = RecruitmentStatus.CLOSED
 )
 
 @HiltViewModel
 class CoordinatorDashboardViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val clubsRepository: ClubsRepository,
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val eventsRepository: EventsRepository
 ) : ViewModel() {
 
     val orgId: String = savedStateHandle["orgId"] ?: ""
@@ -69,10 +75,23 @@ class CoordinatorDashboardViewModel @Inject constructor(
             clubsRepository.syncOrgTasks(effectiveOrgId)
             clubsRepository.syncAttendanceSessions(effectiveOrgId)
             clubsRepository.syncContributions(effectiveOrgId)
+            clubsRepository.syncOrgResources(effectiveOrgId)
 
-            // Load org name
-            clubsRepository.getChildOrganizationById(effectiveOrgId).onSuccess { child ->
-                _uiState.value = _uiState.value.copy(orgName = child.name)
+            // Load org name and recruitment status
+            if (childOrgId == null || childOrgId == "none") {
+                clubsRepository.getOrganizationById(orgId).onSuccess { org ->
+                    _uiState.value = _uiState.value.copy(
+                        orgName = org.name,
+                        recruitmentStatus = org.recruitmentStatus
+                    )
+                }
+            } else {
+                clubsRepository.getChildOrganizationById(effectiveOrgId).onSuccess { child ->
+                    _uiState.value = _uiState.value.copy(
+                        orgName = child.name,
+                        recruitmentStatus = child.recruitmentStatus
+                    )
+                }
             }
 
             // Observe flows
@@ -126,6 +145,26 @@ class CoordinatorDashboardViewModel @Inject constructor(
                     _uiState.value = _uiState.value.copy(contributions = items)
                 }
             }
+            launch {
+                clubsRepository.observeOrgResources(effectiveOrgId).collectLatest { items ->
+                    _uiState.value = _uiState.value.copy(resources = items)
+                }
+            }
+            launch {
+                eventsRepository.observeEvents().collectLatest { allEvents ->
+                    val clubEvents = allEvents.filter { it.conductingClub == effectiveOrgId }
+                    _uiState.value = _uiState.value.copy(events = clubEvents)
+                }
+            }
+        }
+    }
+    
+    // Recruitment Settings
+    fun updateRecruitmentStatus(status: RecruitmentStatus) {
+        viewModelScope.launch {
+            clubsRepository.updateRecruitmentStatus(orgId, childOrgId, status).onSuccess {
+                _uiState.value = _uiState.value.copy(recruitmentStatus = status)
+            }
         }
     }
 
@@ -157,61 +196,7 @@ class CoordinatorDashboardViewModel @Inject constructor(
         }
     }
 
-    // Announcement Management
-    fun createAnnouncement(title: String, content: String, isPinned: Boolean = false) {
-        val userName = authRepository.getCurrentUser()?.displayName ?: "Coordinator"
-        viewModelScope.launch {
-            val announcement = OrgAnnouncement(
-                id = java.util.UUID.randomUUID().toString(),
-                orgId = effectiveOrgId,
-                title = title,
-                content = content,
-                authorName = userName,
-                timestamp = System.currentTimeMillis(),
-                isPinned = isPinned
-            )
-            clubsRepository.createAnnouncement(announcement)
-        }
-    }
 
-    fun deleteAnnouncement(announcement: OrgAnnouncement) {
-        viewModelScope.launch {
-            clubsRepository.deleteAnnouncement(announcement.id, effectiveOrgId)
-        }
-    }
-
-    fun pinAnnouncement(announcement: OrgAnnouncement) {
-        viewModelScope.launch {
-            clubsRepository.updateAnnouncement(announcement.copy(isPinned = !announcement.isPinned))
-        }
-    }
-
-    // Discussion Moderation
-    fun deleteDiscussion(discussion: OrgDiscussion) {
-        viewModelScope.launch {
-            clubsRepository.deleteDiscussion(discussion.id, effectiveOrgId)
-        }
-    }
-
-    fun pinDiscussion(discussion: OrgDiscussion) {
-        viewModelScope.launch {
-            clubsRepository.createDiscussion(discussion.copy(isPinned = !discussion.isPinned))
-        }
-    }
-
-    // Project Management
-    fun deleteProject(project: OrgProject) {
-        viewModelScope.launch {
-            clubsRepository.deleteProject(project.id, effectiveOrgId)
-        }
-    }
-
-    // Gallery Management
-    fun deleteGalleryMedia(media: OrgGalleryMedia) {
-        viewModelScope.launch {
-            clubsRepository.deleteGalleryMedia(media.id, effectiveOrgId)
-        }
-    }
 
     // Wall of Fame Management
     fun addWallOfFameEntry(title: String, studentName: String, achievement: String, year: String, imageUrl: String = "") {
@@ -235,63 +220,5 @@ class CoordinatorDashboardViewModel @Inject constructor(
         }
     }
 
-    // Task Management
-    fun createTask(title: String, description: String, assignedTo: String, assignedToName: String, deadline: Long) {
-        val uid = authRepository.getCurrentUser()?.uid ?: return
-        viewModelScope.launch {
-            val task = OrgTask(
-                id = java.util.UUID.randomUUID().toString(),
-                orgId = effectiveOrgId,
-                title = title,
-                description = description,
-                assignedTo = assignedTo,
-                assignedToName = assignedToName,
-                assignedBy = uid,
-                deadline = deadline
-            )
-            clubsRepository.createTask(task)
-        }
-    }
 
-    fun updateTaskStatus(task: OrgTask, status: TaskStatus) {
-        viewModelScope.launch {
-            clubsRepository.updateTaskStatus(task.id, effectiveOrgId, status)
-        }
-    }
-
-    fun deleteTask(task: OrgTask) {
-        viewModelScope.launch {
-            clubsRepository.deleteTask(task.id, effectiveOrgId)
-        }
-    }
-
-    // Attendance
-    fun createAttendanceSession(title: String, sessionType: AttendanceSessionType) {
-        val uid = authRepository.getCurrentUser()?.uid ?: return
-        viewModelScope.launch {
-            val session = OrgAttendanceSession(
-                id = java.util.UUID.randomUUID().toString(),
-                orgId = effectiveOrgId,
-                title = title,
-                sessionType = sessionType,
-                date = System.currentTimeMillis(),
-                createdBy = uid
-            )
-            clubsRepository.createAttendanceSession(session)
-        }
-    }
-
-    fun markAttendance(sessionId: String, memberId: String, memberName: String, status: AttendanceStatus) {
-        viewModelScope.launch {
-            val record = OrgAttendanceRecord(
-                id = java.util.UUID.randomUUID().toString(),
-                sessionId = sessionId,
-                orgId = effectiveOrgId,
-                memberId = memberId,
-                memberName = memberName,
-                status = status
-            )
-            clubsRepository.markAttendance(record)
-        }
-    }
 }

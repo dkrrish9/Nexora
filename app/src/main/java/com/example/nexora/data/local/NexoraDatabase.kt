@@ -55,7 +55,7 @@ import com.example.nexora.features.academics.data.local.AcademicsDao
         com.example.nexora.features.community.data.local.entities.NotificationEntity::class,
         com.example.nexora.features.community.data.local.entities.ReportEntity::class
     ],
-    version = 14,
+    version = 15,
     exportSchema = false
 )
 @TypeConverters(StringListConverter::class)

@@ -1,0 +1,149 @@
+package com.example.nexora.features.dashboard.presentation.developer
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.nexora.data.model.User
+import com.example.nexora.data.repository.UserRepository
+import com.example.nexora.features.community.domain.model.Notification
+import com.example.nexora.features.community.domain.repository.CommunityRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.util.UUID
+import javax.inject.Inject
+
+data class DeveloperDashboardUiState(
+    val users: List<User> = emptyList(),
+    val pendingRequestsUsers: List<User> = emptyList(),
+    val isLoading: Boolean = true,
+    val error: String? = null
+)
+
+@HiltViewModel
+class DeveloperDashboardViewModel @Inject constructor(
+    private val userRepository: UserRepository,
+    private val communityRepository: CommunityRepository
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(DeveloperDashboardUiState())
+    val uiState: StateFlow<DeveloperDashboardUiState> = _uiState.asStateFlow()
+
+    init {
+        loadUsers()
+    }
+
+    private fun loadUsers() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, error = null) }
+            try {
+                val allUsers = userRepository.getAllUsers()
+                val pending = allUsers.filter { it.pendingRoleRequests.isNotEmpty() }
+                _uiState.update { 
+                    it.copy(
+                        users = allUsers,
+                        pendingRequestsUsers = pending,
+                        isLoading = false
+                    ) 
+                }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isLoading = false, error = e.message) }
+            }
+        }
+    }
+
+    fun approveRequest(user: User, role: String) {
+        viewModelScope.launch {
+            val updatedRoles = user.roles.toMutableList()
+            if (!updatedRoles.contains(role)) {
+                updatedRoles.add(role)
+            }
+            val updatedPending = user.pendingRoleRequests.filter { it != role }
+            
+            try {
+                userRepository.updateUserRolesAndRequests(user.uid, updatedRoles, updatedPending)
+                
+                // Send Notification
+                communityRepository.sendNotification(
+                    Notification(
+                        id = UUID.randomUUID().toString(),
+                        recipientId = user.uid,
+                        senderId = "SYSTEM",
+                        senderName = "System",
+                        type = "SYSTEM",
+                        message = "Your request for the role '$role' has been approved by the Developer.",
+                        targetId = user.uid,
+                        targetType = "USER_ROLE",
+                        timestamp = System.currentTimeMillis()
+                    )
+                )
+                
+                // Reload
+                loadUsers()
+            } catch (e: Exception) {
+                _uiState.update { it.copy(error = e.message) }
+            }
+        }
+    }
+
+    fun rejectRequest(user: User, role: String) {
+        viewModelScope.launch {
+            val updatedPending = user.pendingRoleRequests.filter { it != role }
+            try {
+                userRepository.updateUserRolesAndRequests(user.uid, user.roles, updatedPending)
+                
+                // Send Notification
+                communityRepository.sendNotification(
+                    Notification(
+                        id = UUID.randomUUID().toString(),
+                        recipientId = user.uid,
+                        senderId = "SYSTEM",
+                        senderName = "System",
+                        type = "SYSTEM",
+                        message = "Your request for the role '$role' has been rejected.",
+                        targetId = user.uid,
+                        targetType = "USER_ROLE",
+                        timestamp = System.currentTimeMillis()
+                    )
+                )
+                
+                // Reload
+                loadUsers()
+            } catch (e: Exception) {
+                _uiState.update { it.copy(error = e.message) }
+            }
+        }
+    }
+
+    fun assignManualRoles(user: User, roles: List<String>) {
+        viewModelScope.launch {
+            if (user.roles == roles) return@launch
+            
+            try {
+                userRepository.updateUserRolesAndRequests(user.uid, roles, user.pendingRoleRequests)
+                
+                // Send Notification
+                communityRepository.sendNotification(
+                    Notification(
+                        id = UUID.randomUUID().toString(),
+                        recipientId = user.uid,
+                        senderId = "SYSTEM",
+                        senderName = "System",
+                        type = "SYSTEM",
+                        message = "Your roles have been updated by the Developer.",
+                        targetId = user.uid,
+                        targetType = "USER_ROLE",
+                        timestamp = System.currentTimeMillis()
+                    )
+                )
+                
+                // Reload
+                loadUsers()
+            } catch (e: Exception) {
+                _uiState.update { it.copy(error = e.message) }
+            }
+        }
+    }
+}

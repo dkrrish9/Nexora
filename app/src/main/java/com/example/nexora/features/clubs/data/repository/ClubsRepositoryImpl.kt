@@ -263,6 +263,25 @@ class ClubsRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun updateRecruitmentStatus(orgId: String, childOrgId: String?, status: RecruitmentStatus): Result<Unit> {
+        return try {
+            val update = mapOf("recruitmentStatus" to status.name)
+            if (childOrgId != null && childOrgId != "none") {
+                firestore.collection("organizations").document(orgId)
+                    .collection("children").document(childOrgId)
+                    .update(update).await()
+                syncChildOrganizations(orgId)
+            } else {
+                firestore.collection("organizations").document(orgId)
+                    .update(update).await()
+                syncOrganizations()
+            }
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     override suspend fun assignRole(member: OrgMember): Result<Unit> {
         return try {
             val dto = OrgMemberDto(
@@ -352,6 +371,17 @@ class ClubsRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun syncOrgResources(orgId: String): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            val snapshot = getFeatureCollection(orgId, "resources").get().await()
+            val dtos = snapshot.documents.mapNotNull { it.toObject(OrgResourceDto::class.java) }
+            clubsDao.insertOrgResources(dtos.map { it.toEntity() })
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     override suspend fun syncOrgWallOfFame(orgId: String): Result<Unit> = withContext(Dispatchers.IO) {
         try {
             val snapshot = getFeatureCollection(orgId, "wallOfFame").get().await()
@@ -415,6 +445,27 @@ class ClubsRepositoryImpl @Inject constructor(
             )
             getFeatureCollection(media.orgId, "gallery").document(dto.id).set(dto).await()
             clubsDao.insertOrgGallery(listOf(dto.toEntity()))
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun addResource(resource: OrgResource): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            val dto = OrgResourceDto(
+                id = resource.id,
+                orgId = resource.orgId,
+                title = resource.title,
+                description = resource.description,
+                subject = resource.subject,
+                type = resource.type,
+                url = resource.url,
+                addedBy = resource.addedBy,
+                timestamp = resource.timestamp
+            )
+            getFeatureCollection(resource.orgId, "resources").document(dto.id).set(dto).await()
+            clubsDao.insertOrgResources(listOf(dto.toEntity()))
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
@@ -611,6 +662,14 @@ class ClubsRepositoryImpl @Inject constructor(
         } catch (e: Exception) { Result.failure(e) }
     }
 
+    override suspend fun deleteResource(resourceId: String, orgId: String): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            getFeatureCollection(orgId, "resources").document(resourceId).delete().await()
+            clubsDao.deleteOrgResource(resourceId)
+            Result.success(Unit)
+        } catch (e: Exception) { Result.failure(e) }
+    }
+
     override suspend fun deleteProject(projectId: String, orgId: String): Result<Unit> = withContext(Dispatchers.IO) {
         try {
             getFeatureCollection(orgId, "projects").document(projectId).delete().await()
@@ -667,36 +726,7 @@ class ClubsRepositoryImpl @Inject constructor(
             // Fallback to global roles
             val userDoc = firestore.collection("users").document(uid).get().await()
             val globalRoles = userDoc.get("roles") as? List<String> ?: emptyList()
-            if (globalRoles.any { it.equals("super_admin", ignoreCase = true) }) {
-                return@withContext OrgRole.OVERALL_COORDINATOR
-            }
-
-            when (orgId) {
-                "axios" -> {
-                    if (globalRoles.any { it.equals("axios_coordinator", ignoreCase = true) }) return@withContext OrgRole.OVERALL_COORDINATOR
-                    if (globalRoles.any { it.equals("axios_wing_coordinator", ignoreCase = true) }) return@withContext OrgRole.WING_COORDINATOR
-                    if (globalRoles.any { it.equals("axios_senior_member", ignoreCase = true) }) return@withContext OrgRole.SENIOR_MEMBER
-                    if (globalRoles.any { it.equals("axios_member", ignoreCase = true) }) return@withContext OrgRole.MEMBER
-                    if (globalRoles.any { it.equals("axios_volunteer", ignoreCase = true) }) return@withContext OrgRole.VOLUNTEER
-                }
-                "cultural" -> {
-                    if (globalRoles.any { it.equals("cultural_coordinator", ignoreCase = true) }) return@withContext OrgRole.OVERALL_COORDINATOR
-                    if (globalRoles.any { it.equals("club_coordinator", ignoreCase = true) }) return@withContext OrgRole.WING_COORDINATOR
-                    if (globalRoles.any { it.equals("club_senior_member", ignoreCase = true) }) return@withContext OrgRole.SENIOR_MEMBER
-                    if (globalRoles.any { it.equals("club_member", ignoreCase = true) }) return@withContext OrgRole.MEMBER
-                    if (globalRoles.any { it.equals("club_volunteer", ignoreCase = true) }) return@withContext OrgRole.VOLUNTEER
-                }
-                "ecell" -> {
-                    if (globalRoles.any { it.equals("ecell_coordinator", ignoreCase = true) }) return@withContext OrgRole.OVERALL_COORDINATOR
-                    if (globalRoles.any { it.equals("ecell_core_member", ignoreCase = true) }) return@withContext OrgRole.WING_COORDINATOR
-                    if (globalRoles.any { it.equals("ecell_member", ignoreCase = true) }) return@withContext OrgRole.MEMBER
-                }
-                "placement" -> {
-                    if (globalRoles.any { it.equals("placement_coordinator", ignoreCase = true) }) return@withContext OrgRole.OVERALL_COORDINATOR
-                    if (globalRoles.any { it.equals("placement_volunteer", ignoreCase = true) }) return@withContext OrgRole.VOLUNTEER
-                }
-            }
-            null
+            RoleMapper.resolveRole(orgId, childOrgId, globalRoles)
         } catch (e: Exception) { null }
     }
 }

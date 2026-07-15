@@ -114,12 +114,12 @@ fun OrgRole.permissions(): RolePermissions = when (this) {
         canRemoveMembers = false,
         canManageRoles = false,
         canCreateAnnouncements = true,
-        canEditAnnouncements = false,
-        canDeleteAnnouncements = false,
-        canPinAnnouncements = false,
+        canEditAnnouncements = true,
+        canDeleteAnnouncements = true,
+        canPinAnnouncements = true,
         canCreateDiscussion = true,
-        canModerateDiscussions = false,
-        canDeleteDiscussions = false,
+        canModerateDiscussions = true,
+        canDeleteDiscussions = true,
         canPinDiscussions = false,
         canLockDiscussions = false,
         canAssignTasks = false,
@@ -139,8 +139,13 @@ fun OrgRole.permissions(): RolePermissions = when (this) {
 
     OrgRole.MEMBER -> RolePermissions(
         canCreateDiscussion = true,
+        canDeleteDiscussions = true,
         canUploadResources = true,
-        canManageProjects = true // Members can submit projects
+        canManageResources = true,
+        canManageGallery = true,
+        canCreateAnnouncements = true,
+        canDeleteAnnouncements = true,
+        canPinAnnouncements = true
     )
 
     OrgRole.VOLUNTEER -> RolePermissions(

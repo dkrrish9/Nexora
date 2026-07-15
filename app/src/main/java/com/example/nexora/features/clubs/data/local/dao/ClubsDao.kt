@@ -129,4 +129,7 @@ interface ClubsDao {
 
     @Query("DELETE FROM org_wall_of_fame WHERE id = :entryId")
     suspend fun deleteOrgWallOfFameEntry(entryId: String)
+
+    @Query("DELETE FROM org_resources WHERE id = :resourceId")
+    suspend fun deleteOrgResource(resourceId: String)
 }

@@ -9,11 +9,15 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.example.nexora.data.repository.UserRepository
+import com.google.firebase.auth.FirebaseAuth
 import javax.inject.Inject
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
-    private val getDashboardDataUseCase: GetDashboardDataUseCase
+    private val getDashboardDataUseCase: GetDashboardDataUseCase,
+    private val userRepository: UserRepository,
+    private val auth: FirebaseAuth
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -40,6 +44,15 @@ class HomeViewModel @Inject constructor(
                         weather = data.weather,
                         announcements = data.announcements
                     )
+                }
+                
+                // Check if user is developer
+                val uid = auth.currentUser?.uid
+                if (uid != null) {
+                    val user = userRepository.getUser(uid)
+                    if (user != null && user.roles.contains("Developer")) {
+                        _uiState.update { it.copy(isDeveloper = true) }
+                    }
                 }
             }.onFailure {
                 _uiState.update { it.copy(isLoading = false, isError = true) }

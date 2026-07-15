@@ -82,7 +82,7 @@ fun HomeScreenContent(
                     }
                     
                     item {
-                        QuickActionsSection(onNavigateToRoute = onNavigateToRoute)
+                        QuickActionsSection(isDeveloper = uiState.isDeveloper, onNavigateToRoute = onNavigateToRoute)
                     }
 
                     item {

@@ -12,6 +12,7 @@ data class OrganizationDto(
     val hasChildren: Boolean = false,
     val childrenIds: List<String> = emptyList(),
     val recruitmentOpen: Boolean = false,
+    val recruitmentStatus: String = "",
     val memberCount: Int = 0,
     val createdAt: Long = 0L,
     val updatedAt: Long = 0L
@@ -25,7 +26,8 @@ data class ChildOrganizationDto(
     val bannerUrl: String = "",
     val logoUrl: String = "",
     val category: String = "",
-    val recruitmentOpen: Boolean = false
+    val recruitmentOpen: Boolean = false,
+    val recruitmentStatus: String = ""
 )
 
 data class OrgAnnouncementDto(
@@ -63,6 +65,8 @@ data class OrgResourceDto(
     val id: String = "",
     val orgId: String = "",
     val title: String = "",
+    val description: String = "",
+    val subject: String = "",
     val type: String = "",
     val url: String = "",
     val addedBy: String = "",

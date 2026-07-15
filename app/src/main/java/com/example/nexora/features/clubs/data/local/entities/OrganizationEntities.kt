@@ -15,6 +15,7 @@ data class OrganizationEntity(
     val hasChildren: Boolean,
     val childrenIds: String, // Comma separated
     val recruitmentOpen: Boolean,
+    val recruitmentStatus: String = "CLOSED",
     val memberCount: Int,
     val createdAt: Long,
     val updatedAt: Long
@@ -29,7 +30,8 @@ data class ChildOrganizationEntity(
     val bannerUrl: String,
     val logoUrl: String,
     val category: String,
-    val recruitmentOpen: Boolean = false
+    val recruitmentOpen: Boolean = false,
+    val recruitmentStatus: String = "CLOSED"
 )
 
 @Entity(tableName = "org_announcements")
@@ -71,6 +73,8 @@ data class OrgResourceEntity(
     @PrimaryKey val id: String,
     val orgId: String,
     val title: String,
+    val description: String = "",
+    val subject: String = "",
     val type: String,
     val url: String,
     val addedBy: String,

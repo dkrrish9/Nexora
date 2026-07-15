@@ -116,8 +116,8 @@ fun GreetingSection(
 }
 
 @Composable
-fun QuickActionsSection(onNavigateToRoute: (String) -> Unit = {}) {
-    val actions = listOf(
+fun QuickActionsSection(isDeveloper: Boolean = false, onNavigateToRoute: (String) -> Unit = {}) {
+    val actions = mutableListOf(
         Pair("Attendance", Icons.Default.CheckCircle to com.example.nexora.features.academics.presentation.navigation.AcademicsDestinations.ATTENDANCE),
         Pair("Timetable", Icons.Default.DateRange to com.example.nexora.features.academics.presentation.navigation.AcademicsDestinations.TIMETABLE),
         Pair("Clubs", Icons.Default.AccountCircle to "clubs_list"),
@@ -125,6 +125,10 @@ fun QuickActionsSection(onNavigateToRoute: (String) -> Unit = {}) {
         Pair("Events", Icons.Default.Event to "events"),
         Pair("Settings", Icons.Default.Settings to com.example.nexora.ui.navigation.Routes.SETTINGS)
     )
+
+    if (isDeveloper) {
+        actions.add(Pair("Assign Roles", androidx.compose.material.icons.Icons.Default.Settings to com.example.nexora.ui.navigation.Routes.DEVELOPER_DASHBOARD)) // Using Settings icon temporarily or AdminPanelSettings if available
+    }
 
     Column {
         SectionHeader("Quick Actions")

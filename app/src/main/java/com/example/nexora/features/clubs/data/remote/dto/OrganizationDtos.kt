@@ -13,6 +13,7 @@ data class OrganizationDto(
     val childrenIds: List<String> = emptyList(),
     val recruitmentOpen: Boolean = false,
     val recruitmentStatus: String = "",
+    val currentRecruitmentCycleId: String? = null,
     val memberCount: Int = 0,
     val createdAt: Long = 0L,
     val updatedAt: Long = 0L
@@ -27,7 +28,8 @@ data class ChildOrganizationDto(
     val logoUrl: String = "",
     val category: String = "",
     val recruitmentOpen: Boolean = false,
-    val recruitmentStatus: String = ""
+    val recruitmentStatus: String = "",
+    val currentRecruitmentCycleId: String? = null
 )
 
 data class OrgAnnouncementDto(
@@ -114,9 +116,12 @@ data class OrgMemberDto(
 
 data class OrgApplicationDto(
     val applicationId: String = "",
+    val cycleId: String = "",
     val userId: String = "",
+    val applicantName: String = "",
     val organizationId: String = "",
     val childOrganizationId: String? = null,
+    val targetRole: String = "VOLUNTEER",
     val answers: Map<String, String> = emptyMap(),
     val status: String = "",
     val appliedAt: Long = 0L,
@@ -126,6 +131,19 @@ data class OrgApplicationDto(
     val resumeUrl: String = "",
     val githubUrl: String = "",
     val portfolioUrl: String = ""
+)
+
+data class RecruitmentCycleDto(
+    val cycleId: String = "",
+    val orgId: String = "",
+    val status: String = "CLOSED",
+    val targetRole: String = "VOLUNTEER",
+    val requiredCurrentRole: String? = null,
+    val description: String = "",
+    val deadline: Long? = null,
+    val customQuestions: List<String> = emptyList(),
+    val updatedBy: String = "",
+    val updatedAt: Long = 0L
 )
 
 data class OrgTaskDto(

@@ -11,6 +11,10 @@ import dagger.hilt.android.AndroidEntryPoint
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Modifier
 import com.example.nexora.core.theme.NexoraTheme
 import com.example.nexora.core.theme.ThemeViewModel
 
@@ -26,8 +30,10 @@ class MainActivity : ComponentActivity() {
             val themeMode by themeViewModel.themeMode.collectAsState()
             
             NexoraTheme(themeMode = themeMode) {
-                val navController = rememberNavController()
-                NexoraNavGraph(navController = navController)
+                Surface(modifier = Modifier.fillMaxSize().imePadding()) {
+                    val navController = rememberNavController()
+                    NexoraNavGraph(navController = navController)
+                }
             }
         }
     }

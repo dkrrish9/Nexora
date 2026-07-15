@@ -31,12 +31,34 @@ fun CoordinatorDashboardScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     var selectedTab by remember { mutableIntStateOf(0) }
+    
+    val snackbarHostState = remember { SnackbarHostState() }
+    
+    LaunchedEffect(uiState.error, uiState.successMessage) {
+        if (uiState.error != null) {
+            snackbarHostState.showSnackbar(uiState.error!!)
+            viewModel.clearMessages()
+        }
+        if (uiState.successMessage != null) {
+            snackbarHostState.showSnackbar(uiState.successMessage!!)
+            viewModel.clearMessages()
+        }
+    }
 
-    val tabs = listOf(
-        "Overview", "Recruitment", "Applications", "Wall of Fame"
-    )
+    val tabs = remember(uiState.permissions) {
+        val list = mutableListOf<String>()
+        if (uiState.permissions.canManageRecruitment) {
+            list.addAll(listOf("Overview", "Recruitment", "Applications", "Wall of Fame"))
+        } else if (uiState.permissions.canManageApplications) {
+            list.add("Applications")
+        } else {
+            list.add("Overview")
+        }
+        list
+    }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {
@@ -224,7 +246,8 @@ private fun ApplicationManagementCard(app: OrgApplication, viewModel: Coordinato
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Applicant: ${app.userId}", fontWeight = FontWeight.SemiBold)
+                    Text("Applicant: ${app.applicantName.ifEmpty { app.userId }}", fontWeight = FontWeight.SemiBold)
+                    Text("Target Role: ${app.targetRole.name.replace("_", " ")}", fontSize = 12.sp, fontWeight = FontWeight.Medium)
                     val dateStr = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault()).format(Date(app.appliedAt))
                     Text("Applied: $dateStr", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -257,7 +280,7 @@ private fun ApplicationManagementCard(app: OrgApplication, viewModel: Coordinato
                 }
             }
 
-            if (app.status == ApplicationStatus.PENDING && permissions.canApproveMembers) {
+            if (app.status == ApplicationStatus.PENDING && permissions.canManageApplications) {
                 Spacer(Modifier.height(12.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     OutlinedButton(onClick = { viewModel.rejectApplication(app) }, colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFF44336))) {
@@ -352,17 +375,23 @@ private fun WallOfFameTab(uiState: DashboardUiState, viewModel: CoordinatorDashb
 // ── Recruitment Tab ──────────────────────────────────────────────────────
 @Composable
 private fun RecruitmentTab(uiState: DashboardUiState, viewModel: CoordinatorDashboardViewModel) {
+    var cycleStatus by remember(uiState.currentCycle) { mutableStateOf(uiState.currentCycle?.status ?: uiState.recruitmentStatus) }
+    var targetRole by remember(uiState.currentCycle) { mutableStateOf(uiState.currentCycle?.targetRole ?: OrgRole.VOLUNTEER) }
+    var requiredRole by remember(uiState.currentCycle) { mutableStateOf(uiState.currentCycle?.requiredCurrentRole) }
+    var description by remember(uiState.currentCycle) { mutableStateOf(uiState.currentCycle?.description ?: "") }
+    var questions by remember(uiState.currentCycle) { mutableStateOf(uiState.currentCycle?.customQuestions?.joinToString("\n") ?: "") }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        item { Text("Recruitment Status", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
+        item { Text("Manage Recruitment Cycle", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
         
         item {
             Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Manage whether students can currently apply to join.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
+                    Text("Recruitment Status", fontWeight = FontWeight.SemiBold)
                     
                     val options = listOf(
                         RecruitmentStatus.OPEN to "Open",
@@ -372,21 +401,57 @@ private fun RecruitmentTab(uiState: DashboardUiState, viewModel: CoordinatorDash
                     )
                     
                     options.forEach { (status, label) ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                             RadioButton(
-                                selected = uiState.recruitmentStatus == status,
-                                onClick = { 
-                                    if (uiState.permissions.canManageRecruitment) {
-                                        viewModel.updateRecruitmentStatus(status)
-                                    }
-                                },
+                                selected = cycleStatus == status,
+                                onClick = { cycleStatus = status },
                                 enabled = uiState.permissions.canManageRecruitment
                             )
                             Text(label, modifier = Modifier.padding(start = 8.dp))
                         }
+                    }
+
+                    Spacer(Modifier.height(8.dp))
+                    Text("Role Configurations", fontWeight = FontWeight.SemiBold)
+
+                    OutlinedTextField(
+                        value = description,
+                        onValueChange = { description = it },
+                        label = { Text("Recruitment Description") },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 3
+                    )
+
+                    OutlinedTextField(
+                        value = questions,
+                        onValueChange = { questions = it },
+                        label = { Text("Custom Questions (One per line)") },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 4,
+                        maxLines = 10
+                    )
+
+                    Spacer(Modifier.height(8.dp))
+
+                    Button(
+                        onClick = {
+                            val cycleId = uiState.currentCycle?.cycleId ?: java.util.UUID.randomUUID().toString()
+                            val cycle = RecruitmentCycle(
+                                cycleId = cycleId,
+                                orgId = viewModel.childOrgId?.takeIf { it != "none" } ?: viewModel.orgId,
+                                status = cycleStatus,
+                                targetRole = targetRole,
+                                requiredCurrentRole = requiredRole,
+                                description = description,
+                                customQuestions = questions.split("\n").filter { it.isNotBlank() }.map { it.trim() },
+                                updatedBy = uiState.currentUserRole?.name ?: ""
+                            )
+                            viewModel.saveRecruitmentCycle(cycle)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = uiState.permissions.canManageRecruitment
+                    ) {
+                        Text("Save Recruitment Cycle")
                     }
                 }
             }

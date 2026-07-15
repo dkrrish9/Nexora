@@ -16,6 +16,7 @@ fun OrganizationDto.toEntity(): OrganizationEntity = OrganizationEntity(
     recruitmentOpen = recruitmentOpen,
     recruitmentStatus = if (recruitmentStatus.isNotBlank()) recruitmentStatus
         else if (recruitmentOpen) "OPEN" else "CLOSED",
+    currentRecruitmentCycleId = currentRecruitmentCycleId,
     memberCount = memberCount,
     createdAt = createdAt,
     updatedAt = updatedAt
@@ -33,6 +34,7 @@ fun OrganizationEntity.toDomain(): Organization = Organization(
     recruitmentOpen = recruitmentOpen,
     recruitmentStatus = runCatching { RecruitmentStatus.valueOf(recruitmentStatus) }
         .getOrDefault(if (recruitmentOpen) RecruitmentStatus.OPEN else RecruitmentStatus.CLOSED),
+    currentRecruitmentCycleId = currentRecruitmentCycleId,
     memberCount = memberCount,
     createdAt = createdAt,
     updatedAt = updatedAt
@@ -48,7 +50,8 @@ fun ChildOrganizationDto.toEntity(): ChildOrganizationEntity = ChildOrganization
     category = category,
     recruitmentOpen = recruitmentOpen,
     recruitmentStatus = if (recruitmentStatus.isNotBlank()) recruitmentStatus
-        else if (recruitmentOpen) "OPEN" else "CLOSED"
+        else if (recruitmentOpen) "OPEN" else "CLOSED",
+    currentRecruitmentCycleId = currentRecruitmentCycleId
 )
 
 fun ChildOrganizationEntity.toDomain(): ChildOrganization = ChildOrganization(
@@ -61,7 +64,8 @@ fun ChildOrganizationEntity.toDomain(): ChildOrganization = ChildOrganization(
     category = category,
     recruitmentOpen = recruitmentOpen,
     recruitmentStatus = runCatching { RecruitmentStatus.valueOf(recruitmentStatus) }
-        .getOrDefault(if (recruitmentOpen) RecruitmentStatus.OPEN else RecruitmentStatus.CLOSED)
+        .getOrDefault(if (recruitmentOpen) RecruitmentStatus.OPEN else RecruitmentStatus.CLOSED),
+    currentRecruitmentCycleId = currentRecruitmentCycleId
 )
 
 fun OrgAnnouncementDto.toEntity(): OrgAnnouncementEntity = OrgAnnouncementEntity(
@@ -233,9 +237,12 @@ fun OrgApplicationDto.toEntity(): OrgApplicationEntity {
     answers.forEach { (k, v) -> json.put(k, v) }
     return OrgApplicationEntity(
         applicationId = applicationId,
+        cycleId = cycleId,
         userId = userId,
+        applicantName = applicantName,
         organizationId = organizationId,
         childOrganizationId = childOrganizationId,
+        targetRole = targetRole,
         answersJson = json.toString(),
         status = status,
         appliedAt = appliedAt,
@@ -249,25 +256,23 @@ fun OrgApplicationDto.toEntity(): OrgApplicationEntity {
 }
 
 fun OrgApplicationEntity.toDomain(): OrgApplication {
-    val answersMap = mutableMapOf<String, String>()
-    try {
-        if (answersJson.isNotEmpty()) {
-            val json = org.json.JSONObject(answersJson)
-            val keys = json.keys()
-            while (keys.hasNext()) {
-                val key = keys.next()
-                answersMap[key] = json.getString(key)
-            }
+    val map = mutableMapOf<String, String>()
+    runCatching {
+        val json = org.json.JSONObject(answersJson)
+        json.keys().forEach { key ->
+            map[key] = json.getString(key)
         }
-    } catch (e: Exception) {}
-    
+    }
     return OrgApplication(
         applicationId = applicationId,
+        cycleId = cycleId,
         userId = userId,
+        applicantName = applicantName,
         organizationId = organizationId,
         childOrganizationId = childOrganizationId,
-        answers = answersMap,
-        status = ApplicationStatus.valueOf(status),
+        targetRole = runCatching { OrgRole.valueOf(targetRole) }.getOrDefault(OrgRole.VOLUNTEER),
+        answers = map,
+        status = runCatching { ApplicationStatus.valueOf(status) }.getOrDefault(ApplicationStatus.PENDING),
         appliedAt = appliedAt,
         reviewedBy = reviewedBy,
         reviewedAt = reviewedAt,
@@ -277,6 +282,47 @@ fun OrgApplicationEntity.toDomain(): OrgApplication {
         portfolioUrl = portfolioUrl
     )
 }
+
+fun RecruitmentCycleDto.toEntity(): RecruitmentCycleEntity {
+    val json = org.json.JSONArray()
+    customQuestions.forEach { json.put(it) }
+    return RecruitmentCycleEntity(
+        cycleId = cycleId,
+        orgId = orgId,
+        status = status,
+        targetRole = targetRole,
+        requiredCurrentRole = requiredCurrentRole,
+        description = description,
+        deadline = deadline,
+        customQuestionsJson = json.toString(),
+        updatedBy = updatedBy,
+        updatedAt = updatedAt
+    )
+}
+
+fun RecruitmentCycleEntity.toDomain(): RecruitmentCycle {
+    val questions = mutableListOf<String>()
+    runCatching {
+        val json = org.json.JSONArray(customQuestionsJson)
+        for (i in 0 until json.length()) {
+            questions.add(json.getString(i))
+        }
+    }
+    return RecruitmentCycle(
+        cycleId = cycleId,
+        orgId = orgId,
+        status = runCatching { RecruitmentStatus.valueOf(status) }.getOrDefault(RecruitmentStatus.CLOSED),
+        targetRole = runCatching { OrgRole.valueOf(targetRole) }.getOrDefault(OrgRole.VOLUNTEER),
+        requiredCurrentRole = requiredCurrentRole?.let { runCatching { OrgRole.valueOf(it) }.getOrNull() },
+        description = description,
+        deadline = deadline,
+        customQuestions = questions,
+        updatedBy = updatedBy,
+        updatedAt = updatedAt
+    )
+}
+
+
 
 // Task Mappers
 fun OrgTaskDto.toEntity(): OrgTaskEntity = OrgTaskEntity(

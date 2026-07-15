@@ -53,10 +53,13 @@ import android.webkit.URLUtil
 @Composable
 fun ChildOrgDetailScreen(
     onBackClick: () -> Unit,
-    onApplyClick: (String, String) -> Unit,
     onManageClick: (String, String) -> Unit,
     viewModel: ChildOrgDetailViewModel = hiltViewModel()
 ) {
+    LaunchedEffect(Unit) {
+        viewModel.refresh()
+    }
+    
     val child by viewModel.childOrg.collectAsState()
     val announcements by viewModel.announcements.collectAsState()
     val discussions by viewModel.discussions.collectAsState()
@@ -68,6 +71,7 @@ fun ChildOrgDetailScreen(
     val userRole by viewModel.userRole.collectAsState()
     val uploadState by viewModel.uploadState.collectAsState()
     val currentUserId = viewModel.currentUserId
+    val currentCycle by viewModel.currentCycle.collectAsState()
 
     var selectedTab by remember { mutableIntStateOf(0) }
     
@@ -489,10 +493,13 @@ fun ChildOrgDetailScreen(
                             }
                         }
                         "Recruitment" -> {
-                            Box(modifier = Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    when (child!!.recruitmentStatus) {
-                                        RecruitmentStatus.OPEN -> {
+                            Box(modifier = Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.TopCenter) {
+                                val cycle = currentCycle
+                                if (cycle != null && cycle.status == RecruitmentStatus.OPEN) {
+                                    var isApplying by remember { mutableStateOf(false) }
+                                    
+                                    if (!isApplying) {
+                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                             Surface(
                                                 shape = RoundedCornerShape(8.dp),
                                                 color = MaterialTheme.colorScheme.primaryContainer
@@ -505,46 +512,140 @@ fun ChildOrgDetailScreen(
                                                 )
                                             }
                                             Spacer(modifier = Modifier.height(16.dp))
-                                            Text("Applications are currently being accepted.", style = MaterialTheme.typography.bodyMedium)
+                                            Text(cycle.description.ifEmpty { "Applications are currently being accepted." }, style = MaterialTheme.typography.bodyMedium)
                                             Spacer(modifier = Modifier.height(16.dp))
-                                            Button(onClick = { 
-                                                onApplyClick(child!!.parentId, child!!.childId)
-                                            }) {
+                                            Button(onClick = { isApplying = true }) {
                                                 Text("Apply to this Wing")
                                             }
                                         }
-                                        RecruitmentStatus.COMING_SOON -> {
-                                            Surface(
-                                                shape = RoundedCornerShape(8.dp),
-                                                color = MaterialTheme.colorScheme.tertiaryContainer
-                                            ) {
-                                                Text(
-                                                    "Coming Soon",
-                                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = MaterialTheme.colorScheme.onTertiaryContainer
+                                    } else {
+                                        // Form Fields State
+                                        val answers = remember { mutableStateMapOf<String, String>() }
+                                        var githubUrl by remember { mutableStateOf("") }
+                                        var portfolioUrl by remember { mutableStateOf("") }
+                                        var resumeUri by remember { mutableStateOf<Uri?>(null) }
+                                        
+                                        val resumeLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+                                            resumeUri = uri
+                                        }
+
+                                        // Application Form
+                                        LazyColumn(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                                        ) {
+                                            item {
+                                                Text("Application Form", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                                Text("Role: ${cycle.targetRole.name.replace("_", " ")}", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
+                                                Spacer(modifier = Modifier.height(8.dp))
+                                            }
+
+                                            items(cycle.customQuestions) { question ->
+                                                OutlinedTextField(
+                                                    value = answers[question] ?: "",
+                                                    onValueChange = { answers[question] = it },
+                                                    label = { Text(question) },
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    minLines = 2
                                                 )
                                             }
-                                            Spacer(modifier = Modifier.height(16.dp))
-                                            Text("Recruitment will open soon. Stay tuned!", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        }
-                                        RecruitmentStatus.PAUSED -> {
-                                            Surface(
-                                                shape = RoundedCornerShape(8.dp),
-                                                color = MaterialTheme.colorScheme.secondaryContainer
-                                            ) {
-                                                Text(
-                                                    "Paused",
-                                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = MaterialTheme.colorScheme.onSecondaryContainer
+
+                                            item {
+                                                OutlinedTextField(
+                                                    value = githubUrl,
+                                                    onValueChange = { githubUrl = it },
+                                                    label = { Text("GitHub URL (Optional)") },
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    singleLine = true
                                                 )
+                                                
+                                                OutlinedTextField(
+                                                    value = portfolioUrl,
+                                                    onValueChange = { portfolioUrl = it },
+                                                    label = { Text("Portfolio URL (Optional)") },
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    singleLine = true
+                                                )
+
+                                                Spacer(modifier = Modifier.height(8.dp))
+                                                OutlinedButton(
+                                                    onClick = { resumeLauncher.launch("application/pdf") },
+                                                    modifier = Modifier.fillMaxWidth()
+                                                ) {
+                                                    Icon(Icons.Default.PictureAsPdf, contentDescription = null)
+                                                    Spacer(Modifier.width(8.dp))
+                                                    Text(if (resumeUri != null) "Resume Selected" else "Upload Resume (PDF)")
+                                                }
                                             }
-                                            Spacer(modifier = Modifier.height(16.dp))
-                                            Text("Recruitment is temporarily paused.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+                                            item {
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                                                    horizontalArrangement = Arrangement.End
+                                                ) {
+                                                    TextButton(onClick = { isApplying = false }) {
+                                                        Text("Cancel")
+                                                    }
+                                                    Spacer(modifier = Modifier.width(8.dp))
+                                                    Button(
+                                                        onClick = {
+                                                            viewModel.submitApplication(
+                                                                answers = answers.toMap(),
+                                                                resumeUri = resumeUri,
+                                                                githubUrl = githubUrl,
+                                                                portfolioUrl = portfolioUrl
+                                                            )
+                                                            isApplying = false
+                                                        },
+                                                        enabled = uploadState != UploadState.Uploading
+                                                    ) {
+                                                        if (uploadState == UploadState.Uploading) {
+                                                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                                                        } else {
+                                                            Text("Submit Application")
+                                                        }
+                                                    }
+                                                }
+                                            }
                                         }
-                                        RecruitmentStatus.CLOSED -> {
-                                            Text("Recruitment is currently closed.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                } else {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        when (cycle?.status ?: child!!.recruitmentStatus) {
+                                            RecruitmentStatus.OPEN -> { /* Handled above */ }
+                                            RecruitmentStatus.COMING_SOON -> {
+                                                Surface(
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    color = MaterialTheme.colorScheme.tertiaryContainer
+                                                ) {
+                                                    Text(
+                                                        "Coming Soon",
+                                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = MaterialTheme.colorScheme.onTertiaryContainer
+                                                    )
+                                                }
+                                                Spacer(modifier = Modifier.height(16.dp))
+                                                Text("Recruitment will open soon. Stay tuned!", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            }
+                                            RecruitmentStatus.PAUSED -> {
+                                                Surface(
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    color = MaterialTheme.colorScheme.secondaryContainer
+                                                ) {
+                                                    Text(
+                                                        "Paused",
+                                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                                                    )
+                                                }
+                                                Spacer(modifier = Modifier.height(16.dp))
+                                                Text("Recruitment is temporarily paused.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            }
+                                            RecruitmentStatus.CLOSED -> {
+                                                Text("Recruitment is currently closed.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            }
                                         }
                                     }
                                 }

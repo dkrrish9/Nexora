@@ -61,6 +61,9 @@ class ChildOrgDetailViewModel @Inject constructor(
 
     private val _teamMembers = MutableStateFlow<List<com.example.nexora.data.model.User>>(emptyList())
     val teamMembers: StateFlow<List<com.example.nexora.data.model.User>> = _teamMembers
+    
+    private val _currentCycle = MutableStateFlow<RecruitmentCycle?>(null)
+    val currentCycle: StateFlow<RecruitmentCycle?> = _currentCycle
 
     private val _uploadState = MutableStateFlow<UploadState>(UploadState.Idle)
     val uploadState: StateFlow<UploadState> = _uploadState
@@ -68,6 +71,10 @@ class ChildOrgDetailViewModel @Inject constructor(
     val currentUserId: String = authRepository.getCurrentUser()?.uid ?: ""
 
     init {
+        refresh()
+    }
+
+    fun refresh() {
         loadData()
     }
 
@@ -82,6 +89,11 @@ class ChildOrgDetailViewModel @Inject constructor(
                     
                     // Trigger member sync once parentId is known
                     repository.syncOrgMembers(org.parentId)
+                    
+                    // Load current recruitment cycle
+                    repository.getRecruitmentCycle(childId, org.parentId).onSuccess { cycle ->
+                        _currentCycle.value = cycle
+                    }
                 }
             }
             // Trigger sync
@@ -280,6 +292,59 @@ class ChildOrgDetailViewModel @Inject constructor(
             return null
         }
         return null
+    }
+
+    // --- Recruitment ---
+    fun submitApplication(
+        answers: Map<String, String>,
+        resumeUri: Uri? = null,
+        githubUrl: String = "",
+        portfolioUrl: String = ""
+    ) {
+        val uid = authRepository.getCurrentUser()?.uid ?: return
+        val userName = authRepository.getCurrentUser()?.displayName ?: "Applicant"
+        val cycle = _currentCycle.value ?: return
+        val org = _childOrg.value ?: return
+        
+        viewModelScope.launch {
+            _uploadState.value = UploadState.Uploading
+            
+            var uploadedResumeUrl = ""
+            if (resumeUri != null) {
+                val uploadResult = cloudinaryUploadService.uploadFile(resumeUri).getOrNull()
+                if (uploadResult != null) {
+                    uploadedResumeUrl = uploadResult.secureUrl
+                } else {
+                    _uploadState.value = UploadState.Error("Failed to upload resume")
+                    return@launch
+                }
+            }
+            
+            val application = OrgApplication(
+                applicationId = java.util.UUID.randomUUID().toString(),
+                cycleId = cycle.cycleId,
+                userId = uid,
+                applicantName = userName,
+                organizationId = org.parentId,
+                childOrganizationId = childId,
+                targetRole = cycle.targetRole,
+                answers = answers,
+                status = ApplicationStatus.PENDING,
+                appliedAt = System.currentTimeMillis(),
+                reviewedBy = null,
+                reviewedAt = null,
+                rejectionReason = "",
+                resumeUrl = uploadedResumeUrl,
+                githubUrl = githubUrl,
+                portfolioUrl = portfolioUrl
+            )
+            
+            repository.applyToOrganization(application).onSuccess {
+                _uploadState.value = UploadState.Success
+            }.onFailure {
+                _uploadState.value = UploadState.Error(it.message ?: "Failed to submit application")
+            }
+        }
     }
 }
 

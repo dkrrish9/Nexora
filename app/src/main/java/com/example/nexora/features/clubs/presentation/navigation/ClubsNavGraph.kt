@@ -10,7 +10,6 @@ import androidx.navigation.navigation
 import com.example.nexora.features.clubs.presentation.list.ClubsListScreen
 import com.example.nexora.features.clubs.presentation.details.OrganizationDetailScreen
 import com.example.nexora.features.clubs.presentation.details.ChildOrgDetailScreen
-import com.example.nexora.features.clubs.presentation.recruitment.ApplyToWingScreen
 import com.example.nexora.features.clubs.presentation.manager.CoordinatorDashboardScreen
 
 fun NavGraphBuilder.clubsNavGraph(navController: NavHostController) {
@@ -45,24 +44,9 @@ fun NavGraphBuilder.clubsNavGraph(navController: NavHostController) {
         ) {
             ChildOrgDetailScreen(
                 onBackClick = { navController.popBackStack() },
-                onApplyClick = { parentId, childId ->
-                    navController.navigate("apply_to_wing/$parentId/$childId")
-                },
                 onManageClick = { parentId, childId ->
                     navController.navigate("coordinator_dashboard/$parentId/$childId")
                 }
-            )
-        }
-
-        composable(
-            route = "apply_to_wing/{orgId}/{childOrgId}",
-            arguments = listOf(
-                navArgument("orgId") { type = NavType.StringType },
-                navArgument("childOrgId") { type = NavType.StringType }
-            )
-        ) {
-            ApplyToWingScreen(
-                onNavigateBack = { navController.popBackStack() }
             )
         }
 

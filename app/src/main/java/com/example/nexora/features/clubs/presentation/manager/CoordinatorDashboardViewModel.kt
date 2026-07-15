@@ -30,8 +30,10 @@ data class DashboardUiState(
     val permissions: RolePermissions = RolePermissions(),
     val isLoading: Boolean = false,
     val error: String? = null,
+    val successMessage: String? = null,
     val orgName: String = "",
-    val recruitmentStatus: RecruitmentStatus = RecruitmentStatus.CLOSED
+    val recruitmentStatus: RecruitmentStatus = RecruitmentStatus.CLOSED,
+    val currentCycle: RecruitmentCycle? = null
 )
 
 @HiltViewModel
@@ -156,10 +158,40 @@ class CoordinatorDashboardViewModel @Inject constructor(
                     _uiState.value = _uiState.value.copy(events = clubEvents)
                 }
             }
+            // Load recruitment cycle
+            val parentOrgId = if (childOrgId != null && childOrgId != "none") orgId else null
+            clubsRepository.getRecruitmentCycle(effectiveOrgId, parentOrgId).onSuccess { cycle ->
+                _uiState.value = _uiState.value.copy(currentCycle = cycle)
+            }
         }
     }
     
     // Recruitment Settings
+    fun saveRecruitmentCycle(cycle: RecruitmentCycle) {
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true, error = null, successMessage = null)
+            val parentOrgId = if (childOrgId != null && childOrgId != "none") orgId else null
+            clubsRepository.updateRecruitmentCycle(cycle, parentOrgId).onSuccess {
+                _uiState.value = _uiState.value.copy(
+                    currentCycle = cycle,
+                    recruitmentStatus = cycle.status,
+                    isLoading = false,
+                    successMessage = "Recruitment cycle saved successfully"
+                )
+                // Also update the org's recruitment status for backwards compatibility
+                clubsRepository.updateRecruitmentStatus(orgId, childOrgId, cycle.status)
+            }.onFailure { e ->
+                _uiState.value = _uiState.value.copy(
+                    isLoading = false,
+                    error = e.message ?: "Failed to save recruitment cycle"
+                )
+            }
+        }
+    }
+    
+    fun clearMessages() {
+        _uiState.value = _uiState.value.copy(error = null, successMessage = null)
+    }
     fun updateRecruitmentStatus(status: RecruitmentStatus) {
         viewModelScope.launch {
             clubsRepository.updateRecruitmentStatus(orgId, childOrgId, status).onSuccess {

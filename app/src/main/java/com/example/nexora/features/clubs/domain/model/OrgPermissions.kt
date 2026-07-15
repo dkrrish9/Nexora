@@ -33,7 +33,8 @@ data class RolePermissions(
     val canManageRecruitment: Boolean = false,
     val canAssignCoordinators: Boolean = false,
     val canManageAllWings: Boolean = false,
-    val canUploadResources: Boolean = false
+    val canUploadResources: Boolean = false,
+    val canManageApplications: Boolean = false
 )
 
 /**
@@ -70,7 +71,8 @@ fun OrgRole.permissions(): RolePermissions = when (this) {
         canManageRecruitment = true,
         canAssignCoordinators = true,
         canManageAllWings = true,
-        canUploadResources = true
+        canUploadResources = true,
+        canManageApplications = true
     )
 
     OrgRole.WING_COORDINATOR -> RolePermissions(
@@ -102,11 +104,12 @@ fun OrgRole.permissions(): RolePermissions = when (this) {
         canManageRecruitment = true,
         canAssignCoordinators = false,
         canManageAllWings = false,
-        canUploadResources = true
+        canUploadResources = true,
+        canManageApplications = true
     )
 
     OrgRole.SENIOR_MEMBER -> RolePermissions(
-        canViewDashboard = false,
+        canViewDashboard = true,
         canApproveMembers = true, // Seniors can approve 1st year volunteers
         canRejectMembers = false,
         canPromoteMembers = false,
@@ -134,10 +137,12 @@ fun OrgRole.permissions(): RolePermissions = when (this) {
         canManageRecruitment = false,
         canAssignCoordinators = false,
         canManageAllWings = false,
-        canUploadResources = true
+        canUploadResources = true,
+        canManageApplications = true
     )
 
     OrgRole.MEMBER -> RolePermissions(
+        canViewDashboard = true,
         canCreateDiscussion = true,
         canDeleteDiscussions = true,
         canUploadResources = true,
@@ -145,7 +150,8 @@ fun OrgRole.permissions(): RolePermissions = when (this) {
         canManageGallery = true,
         canCreateAnnouncements = true,
         canDeleteAnnouncements = true,
-        canPinAnnouncements = true
+        canPinAnnouncements = true,
+        canManageApplications = true
     )
 
     OrgRole.VOLUNTEER -> RolePermissions(

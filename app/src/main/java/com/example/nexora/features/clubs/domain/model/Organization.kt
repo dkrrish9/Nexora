@@ -25,6 +25,7 @@ data class Organization(
     val childrenIds: List<String>,
     val recruitmentOpen: Boolean,
     val recruitmentStatus: RecruitmentStatus = RecruitmentStatus.CLOSED,
+    val currentRecruitmentCycleId: String? = null,
     val memberCount: Int,
     val createdAt: Long,
     val updatedAt: Long
@@ -39,7 +40,8 @@ data class ChildOrganization(
     val logoUrl: String,
     val category: String, // E.g., "Competitive Programming", "Music"
     val recruitmentOpen: Boolean,
-    val recruitmentStatus: RecruitmentStatus = RecruitmentStatus.CLOSED
+    val recruitmentStatus: RecruitmentStatus = RecruitmentStatus.CLOSED,
+    val currentRecruitmentCycleId: String? = null
 )
 
 data class OrgAnnouncement(
@@ -147,9 +149,12 @@ data class OrgMember(
 
 data class OrgApplication(
     val applicationId: String,
+    val cycleId: String,
     val userId: String,
+    val applicantName: String = "",
     val organizationId: String,
     val childOrganizationId: String?,
+    val targetRole: OrgRole = OrgRole.VOLUNTEER,
     val answers: Map<String, String>, // e.g. "skills" -> "Android, Kotlin", "why_join" -> "..."
     val status: ApplicationStatus,
     val appliedAt: Long,
@@ -159,6 +164,19 @@ data class OrgApplication(
     val resumeUrl: String = "",
     val githubUrl: String = "",
     val portfolioUrl: String = ""
+)
+
+data class RecruitmentCycle(
+    val cycleId: String,
+    val orgId: String,
+    val status: RecruitmentStatus = RecruitmentStatus.CLOSED,
+    val targetRole: OrgRole = OrgRole.VOLUNTEER,
+    val requiredCurrentRole: OrgRole? = null,
+    val description: String = "",
+    val deadline: Long? = null,
+    val customQuestions: List<String> = emptyList(),
+    val updatedBy: String = "",
+    val updatedAt: Long = System.currentTimeMillis()
 )
 
 data class OrgTask(

@@ -181,6 +181,77 @@ class ClubsRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun getRecruitmentCycle(orgId: String, parentOrgId: String?): Result<RecruitmentCycle?> = withContext(Dispatchers.IO) {
+        try {
+            val targetDoc = if (parentOrgId != null) {
+                val collectionPath = if (parentOrgId == "axios") "organizations/axios/wings" else "organizations/cultural/clubs"
+                firestore.collection(collectionPath).document(orgId)
+            } else {
+                firestore.collection("organizations").document(orgId)
+            }
+            val orgDoc = targetDoc.get().await()
+            val cycleId = orgDoc.getString("currentRecruitmentCycleId")
+            if (cycleId.isNullOrBlank()) return@withContext Result.success(null)
+            
+            val snapshot = firestore.collection("organizations").document(orgId)
+                .collection("recruitmentCycles")
+                .document(cycleId)
+                .get()
+                .await()
+            
+            val dto = snapshot.toObject(RecruitmentCycleDto::class.java)
+            if (dto != null) {
+                // We don't cache this locally for now since we only need it on the fly
+                Result.success(dto.toEntity().toDomain())
+            } else {
+                Result.success(null)
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun updateRecruitmentCycle(cycle: RecruitmentCycle, parentOrgId: String?): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            val dto = RecruitmentCycleDto(
+                cycleId = cycle.cycleId,
+                orgId = cycle.orgId,
+                status = cycle.status.name,
+                targetRole = cycle.targetRole.name,
+                requiredCurrentRole = cycle.requiredCurrentRole?.name,
+                description = cycle.description,
+                deadline = cycle.deadline,
+                customQuestions = cycle.customQuestions,
+                updatedBy = cycle.updatedBy,
+                updatedAt = cycle.updatedAt
+            )
+            
+            firestore.collection("organizations").document(cycle.orgId)
+                .collection("recruitmentCycles")
+                .document(cycle.cycleId)
+                .set(dto)
+                .await()
+            
+            // Update the current cycle ID in the org document
+            val targetDoc = if (parentOrgId != null) {
+                val collectionPath = if (parentOrgId == "axios") "organizations/axios/wings" else "organizations/cultural/clubs"
+                firestore.collection(collectionPath).document(cycle.orgId)
+            } else {
+                firestore.collection("organizations").document(cycle.orgId)
+            }
+            targetDoc.set(mapOf("currentRecruitmentCycleId" to cycle.cycleId), com.google.firebase.firestore.SetOptions.merge()).await()
+            if (parentOrgId != null) {
+                syncChildOrganizations(parentOrgId)
+            } else {
+                syncOrganizations()
+            }
+                
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     override suspend fun syncOrgMembers(orgId: String): Result<Unit> {
         return try {
             val snapshot = firestore.collection("organizations").document(orgId)
@@ -213,14 +284,21 @@ class ClubsRepositoryImpl @Inject constructor(
         return try {
             val dto = OrgApplicationDto(
                 applicationId = application.applicationId,
+                cycleId = application.cycleId,
                 userId = application.userId,
+                applicantName = application.applicantName,
                 organizationId = application.organizationId,
                 childOrganizationId = application.childOrganizationId,
+                targetRole = application.targetRole.name,
                 answers = application.answers,
                 status = application.status.name,
                 appliedAt = application.appliedAt,
                 reviewedBy = application.reviewedBy,
-                reviewedAt = application.reviewedAt
+                reviewedAt = application.reviewedAt,
+                rejectionReason = application.rejectionReason,
+                resumeUrl = application.resumeUrl,
+                githubUrl = application.githubUrl,
+                portfolioUrl = application.portfolioUrl
             )
             firestore.collection("organizations").document(application.organizationId)
                 .collection("applications")
@@ -265,15 +343,16 @@ class ClubsRepositoryImpl @Inject constructor(
 
     override suspend fun updateRecruitmentStatus(orgId: String, childOrgId: String?, status: RecruitmentStatus): Result<Unit> {
         return try {
-            val update = mapOf("recruitmentStatus" to status.name)
-            if (childOrgId != null && childOrgId != "none") {
-                firestore.collection("organizations").document(orgId)
-                    .collection("children").document(childOrgId)
-                    .update(update).await()
-                syncChildOrganizations(orgId)
+            val targetDoc = if (!childOrgId.isNullOrBlank() && childOrgId != "none") {
+                val collectionPath = if (orgId == "axios") "organizations/axios/wings" else "organizations/cultural/clubs"
+                firestore.collection(collectionPath).document(childOrgId)
             } else {
                 firestore.collection("organizations").document(orgId)
-                    .update(update).await()
+            }
+            targetDoc.set(mapOf("recruitmentStatus" to status.name), com.google.firebase.firestore.SetOptions.merge()).await()
+            if (!childOrgId.isNullOrBlank() && childOrgId != "none") {
+                syncChildOrganizations(orgId)
+            } else {
                 syncOrganizations()
             }
             Result.success(Unit)

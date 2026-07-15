@@ -42,6 +42,9 @@ interface ClubsRepository {
     fun observeOrgMembers(orgId: String, childOrgId: String? = null): Flow<List<OrgMember>>
     fun observeOrgApplications(orgId: String, childOrgId: String? = null): Flow<List<OrgApplication>>
     
+    suspend fun getRecruitmentCycle(orgId: String, parentOrgId: String? = null): Result<RecruitmentCycle?>
+    suspend fun updateRecruitmentCycle(cycle: RecruitmentCycle, parentOrgId: String? = null): Result<Unit>
+    
     suspend fun syncOrgMembers(orgId: String): Result<Unit>
     suspend fun syncOrgApplications(orgId: String): Result<Unit>
     

@@ -15,7 +15,8 @@ data class OrganizationEntity(
     val hasChildren: Boolean,
     val childrenIds: String, // Comma separated
     val recruitmentOpen: Boolean,
-    val recruitmentStatus: String = "CLOSED",
+    val recruitmentStatus: String,
+    val currentRecruitmentCycleId: String?,
     val memberCount: Int,
     val createdAt: Long,
     val updatedAt: Long
@@ -30,8 +31,9 @@ data class ChildOrganizationEntity(
     val bannerUrl: String,
     val logoUrl: String,
     val category: String,
-    val recruitmentOpen: Boolean = false,
-    val recruitmentStatus: String = "CLOSED"
+    val recruitmentOpen: Boolean,
+    val recruitmentStatus: String,
+    val currentRecruitmentCycleId: String?
 )
 
 @Entity(tableName = "org_announcements")
@@ -126,9 +128,12 @@ data class OrgMemberEntity(
 @Entity(tableName = "org_applications")
 data class OrgApplicationEntity(
     @PrimaryKey val applicationId: String,
+    val cycleId: String,
     val userId: String,
+    val applicantName: String,
     val organizationId: String,
     val childOrganizationId: String?,
+    val targetRole: String,
     val answersJson: String,
     val status: String,
     val appliedAt: Long,
@@ -138,6 +143,20 @@ data class OrgApplicationEntity(
     val resumeUrl: String = "",
     val githubUrl: String = "",
     val portfolioUrl: String = ""
+)
+
+@Entity(tableName = "recruitment_cycles")
+data class RecruitmentCycleEntity(
+    @PrimaryKey val cycleId: String,
+    val orgId: String,
+    val status: String,
+    val targetRole: String,
+    val requiredCurrentRole: String?,
+    val description: String,
+    val deadline: Long?,
+    val customQuestionsJson: String,
+    val updatedBy: String,
+    val updatedAt: Long
 )
 
 @Entity(tableName = "org_tasks")

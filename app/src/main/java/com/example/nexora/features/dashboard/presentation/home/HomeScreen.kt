@@ -78,7 +78,12 @@ fun HomeScreenContent(
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     item {
-                        GreetingSection(greeting = uiState.greeting, weather = uiState.weather)
+                        GreetingSection(
+                            greeting = uiState.greeting,
+                            weather = uiState.weather,
+                            hasImportantBadge = uiState.hasImportantBadge,
+                            onCalendarClick = { onNavigateToRoute(Routes.CALENDAR) }
+                        )
                     }
                     
                     item {

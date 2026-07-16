@@ -30,6 +30,7 @@ object Routes {
     const val DASHBOARD = "dashboard"
     const val SETTINGS = "settings"
     const val DEVELOPER_DASHBOARD = "developer_dashboard"
+    const val CALENDAR = "calendar"
 }
 
 @Composable
@@ -132,6 +133,13 @@ fun NexoraNavGraph(navController: NavHostController) {
                 currentTheme = themeMode,
                 onThemeSelected = { themeViewModel.setThemeMode(it) },
                 onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(Routes.CALENDAR) {
+            com.example.nexora.features.calendar.presentation.CalendarScreen(
+                onNavigateBack = { navController.popBackStack() },
+                navController = navController
             )
         }
 

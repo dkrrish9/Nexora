@@ -59,5 +59,8 @@ object DatabaseModule {
     fun provideClubsDao(database: NexoraDatabase): ClubsDao =
         database.clubsDao()
 
-
+    @Provides
+    @Singleton
+    fun provideCalendarDao(database: NexoraDatabase): com.example.nexora.features.calendar.data.local.dao.CalendarDao =
+        database.calendarDao()
 }

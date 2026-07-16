@@ -19,5 +19,6 @@ data class HomeUiState(
     val events: List<EventModel> = emptyList(),
     val weather: WeatherModel? = null,
     val announcements: List<AnnouncementModel> = emptyList(),
-    val isDeveloper: Boolean = false
+    val isDeveloper: Boolean = false,
+    val hasImportantBadge: Boolean = false
 )

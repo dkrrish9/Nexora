@@ -63,4 +63,9 @@ object DatabaseModule {
     @Singleton
     fun provideCalendarDao(database: NexoraDatabase): com.example.nexora.features.calendar.data.local.dao.CalendarDao =
         database.calendarDao()
+
+    @Provides
+    @Singleton
+    fun provideSearchHistoryDao(database: NexoraDatabase): com.example.nexora.features.search.data.local.SearchHistoryDao =
+        database.searchHistoryDao()
 }

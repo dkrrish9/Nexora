@@ -33,6 +33,7 @@ object Routes {
     const val DEVELOPER_DASHBOARD = "developer_dashboard"
     const val CALENDAR = "calendar"
     const val NOTIFICATIONS = "notifications"
+    const val UNIVERSAL_SEARCH = "universal_search"
 }
 
 @Composable
@@ -148,7 +149,13 @@ fun NexoraNavGraph(navController: NavHostController) {
         composable(Routes.NOTIFICATIONS) {
             NotificationsScreen(
                 onNavigateBack = { navController.popBackStack() },
-                onNavigateToRoute = { route -> navController.navigate(route) }
+                onNavigateToRoute = { route -> 
+                    try {
+                        navController.navigate(route)
+                    } catch (e: Exception) {
+                        // Ignore invalid route from old notifications
+                    }
+                }
             )
         }
 
@@ -169,5 +176,18 @@ fun NexoraNavGraph(navController: NavHostController) {
 
         // Add Community Nav Graph
         communityNavGraph(navController)
+
+        composable(Routes.UNIVERSAL_SEARCH) {
+            com.example.nexora.features.search.presentation.UniversalSearchScreen(
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateToResult = { route -> 
+                    try {
+                        navController.navigate(route)
+                    } catch (e: Exception) {
+                        // Ignore invalid route
+                    }
+                }
+            )
+        }
     }
 }

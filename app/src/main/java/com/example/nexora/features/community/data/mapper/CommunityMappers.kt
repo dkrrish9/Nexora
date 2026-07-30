@@ -265,33 +265,6 @@ fun MarketplaceListing.toEntity() = MarketplaceEntity(
     timestamp = timestamp
 )
 
-// --- Notification Mappers ---
-fun NotificationEntity.toDomain() = Notification(
-    id = id,
-    recipientId = recipientId,
-    senderId = senderId,
-    senderName = senderName,
-    type = type,
-    message = message,
-    targetId = targetId,
-    targetType = targetType,
-    timestamp = timestamp,
-    isRead = isRead
-)
-
-fun Notification.toEntity() = NotificationEntity(
-    id = id,
-    recipientId = recipientId,
-    senderId = senderId,
-    senderName = senderName,
-    type = type,
-    message = message,
-    targetId = targetId,
-    targetType = targetType,
-    timestamp = timestamp,
-    isRead = isRead
-)
-
 // --- Report Mappers ---
 fun ReportEntity.toDomain() = Report(
     id = id,

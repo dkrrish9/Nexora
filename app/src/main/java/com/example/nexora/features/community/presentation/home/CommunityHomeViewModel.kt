@@ -20,12 +20,14 @@ data class CommunityHomeUiState(
     val peopleCount: Int = 0,
     val unreadNotificationsCount: Int = 0,
     val isModerator: Boolean = false,
-    val isLoading: Boolean = true
+    val isLoading: Boolean = true,
+    val error: String? = null
 )
 
 @HiltViewModel
 class CommunityHomeViewModel @Inject constructor(
     private val repository: CommunityRepository,
+    private val notificationsRepository: com.example.nexora.features.notifications.domain.repository.NotificationsRepository,
     private val userRepository: com.example.nexora.data.repository.UserRepository,
     private val auth: com.google.firebase.auth.FirebaseAuth
 ) : ViewModel() {
@@ -46,8 +48,8 @@ class CommunityHomeViewModel @Inject constructor(
                 repository.getLostFoundItems(),
                 repository.getTeams(),
                 repository.getMarketplaceListings(),
-                repository.getNotifications(userId)
-            ) { discussions, lostFound, teams, marketplace, notifications ->
+                notificationsRepository.observeUnreadCount(userId)
+            ) { discussions, lostFound, teams, marketplace, unreadNotifs ->
                 val now = System.currentTimeMillis()
                 val dayMillis = 24 * 60 * 60 * 1000L
                 
@@ -59,8 +61,6 @@ class CommunityHomeViewModel @Inject constructor(
                 val activeTeams = teams.filter { !it.isClosed }
                 val activeMarketplace = marketplace.filter { it.status == "AVAILABLE" }
                 val newMarketplace = activeMarketplace.filter { now - it.timestamp < dayMillis }
-                
-                val unreadNotifs = notifications.count { !it.isRead }
 
                 CommunityHomeUiState(
                     discussionsCount = activeDiscussions.size,
@@ -74,6 +74,8 @@ class CommunityHomeViewModel @Inject constructor(
                     unreadNotificationsCount = unreadNotifs,
                     isLoading = false
                 )
+            }.catch { e ->
+                _uiState.update { it.copy(error = e.message, isLoading = false) }
             }.collect { state ->
                 _uiState.update { prev ->
                     state.copy(

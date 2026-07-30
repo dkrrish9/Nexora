@@ -14,6 +14,7 @@ import com.example.nexora.data.repository.UserRepository
 import com.example.nexora.features.academics.domain.repository.AcademicsRepository
 import com.example.nexora.features.events.domain.repository.EventsRepository
 import com.google.firebase.auth.FirebaseAuth
+import com.example.nexora.features.notifications.domain.repository.NotificationsRepository
 import javax.inject.Inject
 
 @HiltViewModel
@@ -22,7 +23,8 @@ class HomeViewModel @Inject constructor(
     private val userRepository: UserRepository,
     private val auth: FirebaseAuth,
     private val academicsRepository: AcademicsRepository,
-    private val eventsRepository: EventsRepository
+    private val eventsRepository: EventsRepository,
+    private val notificationsRepository: NotificationsRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -84,7 +86,14 @@ class HomeViewModel @Inject constructor(
                             // ignore
                         }
                         
+                        
                         _uiState.update { it.copy(hasImportantBadge = hasBadge) }
+                        
+                        viewModelScope.launch {
+                            notificationsRepository.observeUnreadCount(uid).collect { unreadCount ->
+                                _uiState.update { it.copy(unreadNotificationsCount = unreadCount) }
+                            }
+                        }
                     }
                 }
             }.onFailure {

@@ -62,11 +62,6 @@ interface CommunityRepository {
     suspend fun incrementContributionScore(uid: String, amount: Int): Result<Unit>
     suspend fun awardBadge(uid: String, badge: String): Result<Unit>
 
-    // --- Notifications ---
-    fun getNotifications(userId: String): Flow<List<Notification>>
-    suspend fun sendNotification(notification: Notification): Result<Unit>
-    suspend fun markNotificationRead(notificationId: String): Result<Unit>
-    suspend fun markAllNotificationsAsRead(userId: String): Result<Unit>
 
     // --- Reports & Moderation ---
     fun getReports(): Flow<List<Report>>

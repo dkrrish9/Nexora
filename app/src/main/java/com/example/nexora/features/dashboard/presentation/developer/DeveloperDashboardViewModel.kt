@@ -4,7 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.nexora.data.model.User
 import com.example.nexora.data.repository.UserRepository
-import com.example.nexora.features.community.domain.model.Notification
+import com.example.nexora.features.notifications.domain.model.Notification
+import com.example.nexora.features.notifications.domain.model.NotificationType
+import com.example.nexora.features.notifications.domain.model.TargetType
+import com.example.nexora.features.notifications.domain.repository.NotificationsRepository
 import com.example.nexora.features.community.domain.repository.CommunityRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,7 +28,7 @@ data class DeveloperDashboardUiState(
 @HiltViewModel
 class DeveloperDashboardViewModel @Inject constructor(
     private val userRepository: UserRepository,
-    private val communityRepository: CommunityRepository
+    private val notificationsRepository: NotificationsRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DeveloperDashboardUiState())
@@ -66,17 +69,21 @@ class DeveloperDashboardViewModel @Inject constructor(
                 userRepository.updateUserRolesAndRequests(user.uid, updatedRoles, updatedPending)
                 
                 // Send Notification
-                communityRepository.sendNotification(
+                notificationsRepository.sendNotification(
                     Notification(
                         id = UUID.randomUUID().toString(),
                         recipientId = user.uid,
-                        senderId = "SYSTEM",
-                        senderName = "System",
-                        type = "SYSTEM",
+                        title = "System",
                         message = "Your request for the role '$role' has been approved by the Developer.",
+                        category = com.example.nexora.features.notifications.domain.model.NotificationCategory.SYSTEM,
+                        deliveryType = com.example.nexora.features.notifications.domain.model.DeliveryType.IN_APP,
                         targetId = user.uid,
-                        targetType = "USER_ROLE",
-                        timestamp = System.currentTimeMillis()
+                        targetType = TargetType.SYSTEM,
+                        sender = com.example.nexora.features.notifications.domain.model.NotificationSender(id = "SYSTEM", name = "System"),
+                        // Legacy fields
+                        senderIds = listOf("SYSTEM"),
+                        senderNames = listOf("System"),
+                        type = NotificationType.SYSTEM
                     )
                 )
                 
@@ -95,17 +102,21 @@ class DeveloperDashboardViewModel @Inject constructor(
                 userRepository.updateUserRolesAndRequests(user.uid, user.roles, updatedPending)
                 
                 // Send Notification
-                communityRepository.sendNotification(
+                notificationsRepository.sendNotification(
                     Notification(
                         id = UUID.randomUUID().toString(),
                         recipientId = user.uid,
-                        senderId = "SYSTEM",
-                        senderName = "System",
-                        type = "SYSTEM",
+                        title = "System",
                         message = "Your request for the role '$role' has been rejected.",
+                        category = com.example.nexora.features.notifications.domain.model.NotificationCategory.SYSTEM,
+                        deliveryType = com.example.nexora.features.notifications.domain.model.DeliveryType.IN_APP,
                         targetId = user.uid,
-                        targetType = "USER_ROLE",
-                        timestamp = System.currentTimeMillis()
+                        targetType = TargetType.SYSTEM,
+                        sender = com.example.nexora.features.notifications.domain.model.NotificationSender(id = "SYSTEM", name = "System"),
+                        // Legacy fields
+                        senderIds = listOf("SYSTEM"),
+                        senderNames = listOf("System"),
+                        type = NotificationType.SYSTEM
                     )
                 )
                 
@@ -125,17 +136,21 @@ class DeveloperDashboardViewModel @Inject constructor(
                 userRepository.updateUserRolesAndRequests(user.uid, roles, user.pendingRoleRequests)
                 
                 // Send Notification
-                communityRepository.sendNotification(
+                notificationsRepository.sendNotification(
                     Notification(
                         id = UUID.randomUUID().toString(),
                         recipientId = user.uid,
-                        senderId = "SYSTEM",
-                        senderName = "System",
-                        type = "SYSTEM",
+                        title = "System",
                         message = "Your roles have been updated by the Developer.",
+                        category = com.example.nexora.features.notifications.domain.model.NotificationCategory.SYSTEM,
+                        deliveryType = com.example.nexora.features.notifications.domain.model.DeliveryType.IN_APP,
                         targetId = user.uid,
-                        targetType = "USER_ROLE",
-                        timestamp = System.currentTimeMillis()
+                        targetType = TargetType.SYSTEM,
+                        sender = com.example.nexora.features.notifications.domain.model.NotificationSender(id = "SYSTEM", name = "System"),
+                        // Legacy fields
+                        senderIds = listOf("SYSTEM"),
+                        senderNames = listOf("System"),
+                        type = NotificationType.SYSTEM
                     )
                 )
                 

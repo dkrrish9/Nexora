@@ -82,7 +82,9 @@ fun HomeScreenContent(
                             greeting = uiState.greeting,
                             weather = uiState.weather,
                             hasImportantBadge = uiState.hasImportantBadge,
-                            onCalendarClick = { onNavigateToRoute(Routes.CALENDAR) }
+                            unreadNotificationsCount = uiState.unreadNotificationsCount,
+                            onCalendarClick = { onNavigateToRoute(Routes.CALENDAR) },
+                            onNotificationClick = { onNavigateToRoute("notifications") }
                         )
                     }
                     

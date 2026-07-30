@@ -14,6 +14,12 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
+import com.example.nexora.features.notifications.domain.util.AlarmScheduler
+import com.example.nexora.features.notifications.domain.model.Notification
+import com.example.nexora.features.notifications.domain.model.NotificationType
+import com.example.nexora.features.notifications.domain.model.TargetType
+import java.text.SimpleDateFormat
+import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -23,14 +29,15 @@ import kotlinx.coroutines.tasks.await
 class AcademicsRepositoryImpl @Inject constructor(
     private val academicsDao: AcademicsDao,
     private val firestoreDataSource: FirestoreAcademicsDataSource,
-    private val firestore: FirebaseFirestore
+    private val firestore: FirebaseFirestore,
+    private val alarmScheduler: AlarmScheduler
 ) : AcademicsRepository {
 
     private val scope = CoroutineScope(Dispatchers.IO)
     private val activeListeners = mutableMapOf<String, ListenerRegistration>()
 
     // --- Timetable ---
-    override fun observeTimetable(branch: String, semester: Int, isGlobal: Boolean): Flow<List<TimetableEntry>> {
+    override fun observeTimetable(branch: String, semester: Int, isGlobal: Boolean, scheduleAlarms: Boolean): Flow<List<TimetableEntry>> {
         setupGlobalFirestoreListener("timetables", if (isGlobal) null else "branch", if (isGlobal) null else branch, if (isGlobal) null else "semester", if (isGlobal) null else semester) { documents ->
             val entries = documents.map { doc ->
                 TimetableEntity(
@@ -53,6 +60,62 @@ class AcademicsRepositoryImpl @Inject constructor(
                     academicsDao.clearTimetableForClass(branch, semester)
                 }
                 academicsDao.insertTimetableEntries(entries)
+                
+                val parseFormats = listOf(
+                    SimpleDateFormat("hh:mm a", Locale.getDefault()),
+                    SimpleDateFormat("h:mm a", Locale.getDefault()),
+                    SimpleDateFormat("HH:mm", Locale.getDefault())
+                )
+                val now = System.currentTimeMillis()
+                
+                entries.forEach { entry ->
+                    try {
+                        var timeDate: java.util.Date? = null
+                        for (format in parseFormats) {
+                            try {
+                                timeDate = format.parse(entry.startTime)
+                                if (timeDate != null) break
+                            } catch (e: Exception) {
+                                // ignore and try next
+                            }
+                        }
+                        
+                        if (timeDate != null && entry.date > 0L) {
+                            val cal = java.util.Calendar.getInstance()
+                            cal.timeInMillis = entry.date
+                            
+                            val timeCal = java.util.Calendar.getInstance()
+                            timeCal.time = timeDate
+                            
+                            cal.set(java.util.Calendar.HOUR_OF_DAY, timeCal.get(java.util.Calendar.HOUR_OF_DAY))
+                            cal.set(java.util.Calendar.MINUTE, timeCal.get(java.util.Calendar.MINUTE))
+                            cal.set(java.util.Calendar.SECOND, 0)
+                            
+                            val triggerTime = cal.timeInMillis - (10 * 60 * 1000) // 10 mins before
+                            
+                            if (scheduleAlarms && triggerTime > now) {
+                                val notif = Notification(
+                                    id = "class_${entry.id}",
+                                    recipientId = "",
+                                    title = "Academics",
+                                    message = "Your class ${entry.subjectName} in ${entry.roomNumber} starts in 10 minutes.",
+                                    category = com.example.nexora.features.notifications.domain.model.NotificationCategory.ACADEMIC,
+                                    priority = com.example.nexora.features.notifications.domain.model.NotificationPriority.HIGH,
+                                    deliveryType = com.example.nexora.features.notifications.domain.model.DeliveryType.BOTH,
+                                    targetId = entry.id,
+                                    targetType = TargetType.CLASS,
+                                    actionRoute = "timetable",
+                                    sender = com.example.nexora.features.notifications.domain.model.NotificationSender(id = "system", name = "Academics"),
+                                    // Legacy fields
+                                    senderIds = listOf("system"),
+                                    senderNames = listOf("Academics"),
+                                    type = NotificationType.CLASS_REMINDER
+                                )
+                                alarmScheduler.scheduleNotification(notif, triggerTime)
+                            }
+                        }
+                    } catch(e: Exception) {}
+                }
             }
         }
         return if (isGlobal) {

@@ -97,8 +97,10 @@ class TimetableViewModel @Inject constructor(
         documentJob?.cancel()
         _state.value = _state.value.copy(isLoading = true, timetablePdf = null)
         
+        val shouldSchedule = (_state.value.branch == branch && _state.value.semester == semester)
+        
         timetableJob = viewModelScope.launch {
-            academicsRepository.observeTimetable(branch, semester, isGlobal = false).collect { entries ->
+            academicsRepository.observeTimetable(branch, semester, isGlobal = false, scheduleAlarms = shouldSchedule).collect { entries ->
                 _state.value = _state.value.copy(
                     entries = entries,
                     isLoading = false

@@ -6,7 +6,7 @@ import android.net.Uri
 
 interface AcademicsRepository {
     // Timetable
-    fun observeTimetable(branch: String, semester: Int, isGlobal: Boolean = false): Flow<List<TimetableEntry>>
+    fun observeTimetable(branch: String, semester: Int, isGlobal: Boolean = false, scheduleAlarms: Boolean = false): Flow<List<TimetableEntry>>
     suspend fun addTimetableEntry(entry: TimetableEntry): Result<Unit>
     suspend fun updateTimetableEntry(entry: TimetableEntry): Result<Unit>
     suspend fun deleteTimetableEntry(entryId: String): Result<Unit>

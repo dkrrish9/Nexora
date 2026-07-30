@@ -46,7 +46,7 @@ fun CommunityHomeScreen(
                     IconButton(onClick = { navController.navigate(CommunityRoutes.COMMUNITY_SEARCH) }) {
                         Icon(Icons.Default.Search, contentDescription = "Search Community")
                     }
-                    IconButton(onClick = { navController.navigate(CommunityRoutes.COMMUNITY_NOTIFICATIONS) }) {
+                    IconButton(onClick = { navController.navigate(com.example.nexora.ui.navigation.Routes.NOTIFICATIONS) }) {
                         BadgedBox(
                             badge = {
                                 if (uiState.unreadNotificationsCount > 0) {

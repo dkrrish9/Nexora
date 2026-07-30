@@ -20,5 +20,6 @@ data class HomeUiState(
     val weather: WeatherModel? = null,
     val announcements: List<AnnouncementModel> = emptyList(),
     val isDeveloper: Boolean = false,
-    val hasImportantBadge: Boolean = false
+    val hasImportantBadge: Boolean = false,
+    val unreadNotificationsCount: Int = 0
 )

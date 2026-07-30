@@ -123,18 +123,6 @@ enum class MarketplaceCategory {
     Books, Cycles, Laptops, Electronics, Hostel_Essentials, Furniture, Sports_Equipment, Miscellaneous
 }
 
-data class Notification(
-    val id: String = "",
-    val recipientId: String = "",
-    val senderId: String = "",
-    val senderName: String = "",
-    val type: String = "", // LIKE, COMMENT, TEAM_APPLY, CLAIM, INTEREST
-    val message: String = "",
-    val targetId: String = "",
-    val targetType: String = "", // DISCUSSION, LOST_FOUND, TEAM, MARKETPLACE
-    val timestamp: Long = System.currentTimeMillis(),
-    @get:PropertyName("isRead") @set:PropertyName("isRead") var isRead: Boolean = false
-)
 
 data class Report(
     val id: String = "",

@@ -12,14 +12,20 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
+import com.example.nexora.features.notifications.domain.repository.NotificationsRepository
+import com.example.nexora.features.notifications.domain.model.Notification
+import com.example.nexora.features.notifications.domain.model.NotificationType
+import com.example.nexora.features.notifications.domain.model.TargetType
 
 @Singleton
 class ClubsRepositoryImpl @Inject constructor(
     private val clubsDao: ClubsDao,
     private val firestore: FirebaseFirestore,
-    private val firebaseAuth: FirebaseAuth
+    private val firebaseAuth: FirebaseAuth,
+    private val notificationsRepository: NotificationsRepository
 ) : ClubsRepository {
 
     override fun observeOrganizations(): Flow<List<Organization>> =
@@ -307,6 +313,27 @@ class ClubsRepositoryImpl @Inject constructor(
                 .await()
             
             clubsDao.insertOrgApplications(listOf(dto.toEntity()))
+            
+            // Notify the applicant
+            val currentUser = firebaseAuth.currentUser
+            notificationsRepository.sendNotification(
+                Notification(
+                    id = "app_submitted_${application.applicationId}",
+                    recipientId = application.userId,
+                    title = "Clubs & Orgs",
+                    message = "Your application for ${application.targetRole.name} was successfully submitted.",
+                    category = com.example.nexora.features.notifications.domain.model.NotificationCategory.CLUB,
+                    deliveryType = com.example.nexora.features.notifications.domain.model.DeliveryType.IN_APP,
+                    targetId = application.applicationId,
+                    targetType = TargetType.TEAM,
+                    actionRoute = "clubs/application/${application.applicationId}",
+                    sender = com.example.nexora.features.notifications.domain.model.NotificationSender(id = "system", name = "Clubs & Orgs"),
+                    // Legacy fields
+                    senderIds = listOf("system"),
+                    senderNames = listOf("Clubs & Orgs"),
+                    type = NotificationType.TEAM_APPLY
+                )
+            )
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
@@ -332,9 +359,35 @@ class ClubsRepositoryImpl @Inject constructor(
             firestore.collection("organizations").document(orgId)
                 .collection("applications")
                 .document(applicationId)
-                .update(updates)
+                .set(mapOf("status" to status.name), com.google.firebase.firestore.SetOptions.merge())
                 .await()
             syncOrgApplications(orgId)
+            
+            // Fetch application to notify the user
+            val appDoc = firestore.collection("organizations").document(orgId)
+                .collection("applications").document(applicationId).get().await()
+            val userId = appDoc.getString("userId")
+            val role = appDoc.getString("targetRole")
+            if (userId != null) {
+                notificationsRepository.sendNotification(
+                    Notification(
+                        id = "app_status_${applicationId}",
+                        recipientId = userId,
+                        title = "Clubs & Orgs",
+                        message = "Your application status for $role has been updated to ${status.name}.",
+                        category = com.example.nexora.features.notifications.domain.model.NotificationCategory.CLUB,
+                        deliveryType = com.example.nexora.features.notifications.domain.model.DeliveryType.IN_APP,
+                        targetId = applicationId,
+                        targetType = TargetType.TEAM,
+                        actionRoute = "clubs/application/$applicationId",
+                        sender = com.example.nexora.features.notifications.domain.model.NotificationSender(id = "system", name = "Clubs & Orgs"),
+                        // Legacy fields
+                        senderIds = listOf("system"),
+                        senderNames = listOf("Clubs & Orgs"),
+                        type = NotificationType.SYSTEM
+                    )
+                )
+            }
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
@@ -485,6 +538,60 @@ class ClubsRepositoryImpl @Inject constructor(
             )
             getFeatureCollection(announcement.orgId, "announcements").document(dto.id).set(dto).await()
             clubsDao.insertOrgAnnouncements(listOf(dto.toEntity()))
+            
+            // Fan-out in-app notifications to all club members asynchronously
+            val currentUserId = firebaseAuth.currentUser?.uid
+            kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
+                try {
+                    val snapshot = firestore.collection("organizations").document(dto.orgId)
+                        .collection("members")
+                        .get()
+                        .await()
+                    
+                    val memberDtos = snapshot.documents.mapNotNull { it.toObject(OrgMemberDto::class.java) }
+                    
+                    memberDtos.forEach { member ->
+                        if (member.userId != currentUserId) {
+                            notificationsRepository.sendNotification(
+                                Notification(
+                                    id = "announcement_${dto.id}_${member.userId}",
+                                    recipientId = member.userId,
+                                    title = "New Announcement",
+                                    message = "${dto.authorName} posted: '${dto.title}'",
+                                    category = com.example.nexora.features.notifications.domain.model.NotificationCategory.CLUB,
+                                    deliveryType = com.example.nexora.features.notifications.domain.model.DeliveryType.BOTH,
+                                    targetId = dto.orgId,
+                                    targetType = TargetType.CLUB,
+                                    actionRoute = "clubs/announcement/${dto.id}",
+                                    sender = com.example.nexora.features.notifications.domain.model.NotificationSender(id = currentUserId ?: "system", name = dto.authorName),
+                                    type = NotificationType.CLUB_ANNOUNCEMENT
+                                )
+                            )
+                        }
+                    }
+                } catch (e: Exception) {
+                    android.util.Log.e("ClubsRepo", "Failed to fan-out announcement notifications", e)
+                }
+            }
+
+            // Also keep the success confirmation for the author
+            if (currentUserId != null) {
+                notificationsRepository.sendNotification(
+                    Notification(
+                        id = "announcement_confirm_${dto.id}",
+                        recipientId = currentUserId,
+                        title = "Clubs & Orgs",
+                        message = "Your announcement '${dto.title}' was published successfully.",
+                        category = com.example.nexora.features.notifications.domain.model.NotificationCategory.CLUB,
+                        deliveryType = com.example.nexora.features.notifications.domain.model.DeliveryType.IN_APP,
+                        targetId = dto.id,
+                        targetType = TargetType.SYSTEM,
+                        actionRoute = "clubs/announcement/${dto.id}",
+                        sender = com.example.nexora.features.notifications.domain.model.NotificationSender(id = "system", name = "Clubs & Orgs"),
+                        type = NotificationType.SYSTEM
+                    )
+                )
+            }
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)

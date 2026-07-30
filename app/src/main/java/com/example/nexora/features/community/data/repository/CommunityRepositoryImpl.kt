@@ -8,6 +8,10 @@ import com.example.nexora.data.model.User
 import com.example.nexora.features.community.data.local.dao.CommunityDao
 import com.example.nexora.features.community.data.mapper.*
 import com.example.nexora.features.community.domain.model.*
+import com.example.nexora.features.notifications.domain.model.Notification
+import com.example.nexora.features.notifications.domain.model.NotificationType
+import com.example.nexora.features.notifications.domain.model.TargetType
+import com.example.nexora.features.notifications.domain.repository.NotificationsRepository
 import com.example.nexora.features.community.domain.repository.CommunityRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -22,7 +26,8 @@ import javax.inject.Singleton
 class CommunityRepositoryImpl @Inject constructor(
     private val db: FirebaseFirestore,
     private val dao: CommunityDao,
-    private val auth: FirebaseAuth
+    private val auth: FirebaseAuth,
+    private val notificationsRepository: NotificationsRepository
 ) : CommunityRepository {
 
     private val scope = CoroutineScope(Dispatchers.IO)
@@ -220,15 +225,13 @@ class CommunityRepositoryImpl @Inject constructor(
             // Create notification if liked
             if (!liked && userId != discussion.authorId) {
                 sendNotification(
-                    Notification(
-                        recipientId = discussion.authorId,
-                        senderId = userId,
-                        senderName = auth.currentUser?.displayName ?: "Someone",
-                        type = "LIKE",
-                        message = "liked your post: \"${discussion.title}\"",
-                        targetId = discussionId,
-                        targetType = "DISCUSSION"
-                    )
+                    recipientId = discussion.authorId,
+                    senderId = userId,
+                    senderName = auth.currentUser?.displayName ?: "Someone",
+                    type = "LIKE",
+                    message = "liked your post: \"${discussion.title}\"",
+                    targetId = discussionId,
+                    targetType = "DISCUSSION"
                 )
             }
         }
@@ -313,15 +316,13 @@ class CommunityRepositoryImpl @Inject constructor(
             // Notify discussion author
             if (comment.authorId != discussion.authorId && comment.parentId == null) {
                 sendNotification(
-                    Notification(
-                        recipientId = discussion.authorId,
-                        senderId = comment.authorId,
-                        senderName = comment.authorName,
-                        type = "COMMENT",
-                        message = "commented on your post: \"${discussion.title}\"",
-                        targetId = comment.discussionId,
-                        targetType = "DISCUSSION"
-                    )
+                    recipientId = discussion.authorId,
+                    senderId = comment.authorId,
+                    senderName = comment.authorName,
+                    type = "COMMENT",
+                    message = "commented on your post: \"${discussion.title}\"",
+                    targetId = comment.discussionId,
+                    targetType = "DISCUSSION"
                 )
             }
             
@@ -331,15 +332,13 @@ class CommunityRepositoryImpl @Inject constructor(
                 val parentComment = parentDoc.toObject(Comment::class.java)
                 if (parentComment != null && parentComment.authorId != comment.authorId) {
                     sendNotification(
-                        Notification(
-                            recipientId = parentComment.authorId,
-                            senderId = comment.authorId,
-                            senderName = comment.authorName,
-                            type = "COMMENT",
-                            message = "replied to your comment",
-                            targetId = comment.discussionId,
-                            targetType = "DISCUSSION"
-                        )
+                        recipientId = parentComment.authorId,
+                        senderId = comment.authorId,
+                        senderName = comment.authorName,
+                        type = "COMMENT",
+                        message = "replied to your comment",
+                        targetId = comment.discussionId,
+                        targetType = "DISCUSSION"
                     )
                 }
             }
@@ -436,15 +435,13 @@ class CommunityRepositoryImpl @Inject constructor(
         val item = getLostFoundItem(itemId)
         if (item != null && item.reporterId != request.userId) {
             sendNotification(
-                Notification(
-                    recipientId = item.reporterId,
-                    senderId = request.userId,
-                    senderName = request.userName,
-                    type = "CLAIM",
-                    message = "submitted a claim request for your item: \"${item.title}\"",
-                    targetId = itemId,
-                    targetType = "LOST_FOUND"
-                )
+                recipientId = item.reporterId,
+                senderId = request.userId,
+                senderName = request.userName,
+                type = "CLAIM",
+                message = "submitted a claim request for your item: \"${item.title}\"",
+                targetId = itemId,
+                targetType = "LOST_FOUND"
             )
         }
         Result.success(Unit)
@@ -478,15 +475,13 @@ class CommunityRepositoryImpl @Inject constructor(
         val item = getLostFoundItem(itemId)
         if (item != null) {
             sendNotification(
-                Notification(
-                    recipientId = requesterId,
-                    senderId = item.reporterId,
-                    senderName = item.reporterName,
-                    type = "CLAIM",
-                    message = "has $status your claim request for: \"${item.title}\"",
-                    targetId = itemId,
-                    targetType = "LOST_FOUND"
-                )
+                recipientId = requesterId,
+                senderId = item.reporterId,
+                senderName = item.reporterName,
+                type = "CLAIM",
+                message = "has $status your claim request for: \"${item.title}\"",
+                targetId = itemId,
+                targetType = "LOST_FOUND"
             )
             if (status == "APPROVED") {
                 awardBadge(item.reporterId, "Community Helper")
@@ -560,15 +555,13 @@ class CommunityRepositoryImpl @Inject constructor(
         val team = getTeam(teamId)
         if (team != null) {
             sendNotification(
-                Notification(
-                    recipientId = team.leaderId,
-                    senderId = application.userId,
-                    senderName = application.userName,
-                    type = "TEAM_APPLY",
-                    message = "applied to join your team: \"${team.projectName}\"",
-                    targetId = teamId,
-                    targetType = "TEAM"
-                )
+                recipientId = team.leaderId,
+                senderId = application.userId,
+                senderName = application.userName,
+                type = "TEAM_APPLY",
+                message = "applied to join your team: \"${team.projectName}\"",
+                targetId = teamId,
+                targetType = "TEAM"
             )
         }
         Result.success(Unit)
@@ -620,15 +613,13 @@ class CommunityRepositoryImpl @Inject constructor(
         val team = getTeam(teamId)
         if (team != null) {
             sendNotification(
-                Notification(
-                    recipientId = userId,
-                    senderId = team.leaderId,
-                    senderName = team.leaderName,
-                    type = "TEAM_APPLY",
-                    message = "has ${if (approve) "accepted" else "rejected"} your application for \"${team.projectName}\"",
-                    targetId = teamId,
-                    targetType = "TEAM"
-                )
+                recipientId = userId,
+                senderId = team.leaderId,
+                senderName = team.leaderName,
+                type = "TEAM_APPLY",
+                message = "has ${if (approve) "accepted" else "rejected"} your application for \"${team.projectName}\"",
+                targetId = teamId,
+                targetType = "TEAM"
             )
             if (approve) {
                 awardBadge(team.leaderId, "Hackathon Leader")
@@ -744,15 +735,13 @@ class CommunityRepositoryImpl @Inject constructor(
             // Notify seller if interested
             if (!interested && userId != listing.sellerId) {
                 sendNotification(
-                    Notification(
-                        recipientId = listing.sellerId,
-                        senderId = userId,
-                        senderName = auth.currentUser?.displayName ?: "A student",
-                        type = "INTEREST",
-                        message = "expressed interest in your item: \"${listing.title}\"",
-                        targetId = listingId,
-                        targetType = "MARKETPLACE"
-                    )
+                    recipientId = listing.sellerId,
+                    senderId = userId,
+                    senderName = auth.currentUser?.displayName ?: "A student",
+                    type = "INTEREST",
+                    message = "expressed interest in your item: \"${listing.title}\"",
+                    targetId = listingId,
+                    targetType = "MARKETPLACE"
                 )
             }
         }
@@ -852,63 +841,28 @@ class CommunityRepositoryImpl @Inject constructor(
         Result.failure(e)
     }
 
-    // --- Notifications ---
-    override fun getNotifications(userId: String): Flow<List<Notification>> {
-        if (notificationsListener == null) {
-            notificationsListener = db.collection("notifications")
-                .whereEqualTo("recipientId", userId)
-                .addSnapshotListener { snapshot, error ->
-                    if (error != null) return@addSnapshotListener
-                    snapshot?.let { snap ->
-                        val list = snap.documents.mapNotNull { doc ->
-                            doc.toObject(Notification::class.java)?.copy(id = doc.id)
-                        }
-                        scope.launch {
-                            dao.clearNotifications()
-                            dao.upsertNotifications(list.map { it.toEntity() })
-                        }
-                    }
-                }
-        }
-        return dao.getAllNotifications().map { list -> list.map { it.toDomain() } }
-    }
 
-    override suspend fun sendNotification(notification: Notification): Result<Unit> = try {
-        val docRef = db.collection("notifications").document()
-        val finalNotification = notification.copy(id = docRef.id)
-        docRef.set(finalNotification).await()
-        Result.success(Unit)
-    } catch (e: Exception) {
-        Result.failure(e)
-    }
-
-    override suspend fun markNotificationRead(notificationId: String): Result<Unit> = try {
-        // Optimistically update local DB so badge count decreases instantly
-        dao.updateNotificationReadStatus(notificationId)
-        db.collection("notifications").document(notificationId).update("isRead", true).await()
-        Result.success(Unit)
-    } catch (e: Exception) {
-        Result.failure(e)
-    }
-
-    override suspend fun markAllNotificationsAsRead(userId: String): Result<Unit> = try {
-        dao.markAllNotificationsRead(userId)
-        val snapshot = db.collection("notifications")
-            .whereEqualTo("recipientId", userId)
-            .whereEqualTo("isRead", false)
-            .get()
-            .await()
+    private suspend fun sendNotification(recipientId: String, senderId: String, senderName: String, type: String, message: String, targetId: String, targetType: String) {
+        val nType = try { NotificationType.valueOf(type) } catch (e: Exception) { NotificationType.SYSTEM }
+        val tType = try { TargetType.valueOf(targetType) } catch (e: Exception) { TargetType.SYSTEM }
         
-        if (!snapshot.isEmpty) {
-            val batch = db.batch()
-            for (doc in snapshot.documents) {
-                batch.update(doc.reference, "isRead", true)
-            }
-            batch.commit().await()
-        }
-        Result.success(Unit)
-    } catch (e: Exception) {
-        Result.failure(e)
+        notificationsRepository.sendNotification(
+            Notification(
+                recipientId = recipientId,
+                title = "Community",
+                message = message,
+                category = com.example.nexora.features.notifications.domain.model.NotificationCategory.COMMUNITY,
+                deliveryType = com.example.nexora.features.notifications.domain.model.DeliveryType.IN_APP,
+                targetId = targetId,
+                targetType = tType,
+                actionRoute = "community/${tType.name.lowercase()}/$targetId",
+                sender = com.example.nexora.features.notifications.domain.model.NotificationSender(id = senderId, name = senderName),
+                // Legacy fields for backward compatibility
+                senderIds = listOf(senderId),
+                senderNames = listOf(senderName),
+                type = nType
+            )
+        )
     }
 
     // --- Reports & Moderation ---
@@ -1058,40 +1012,34 @@ class CommunityRepositoryImpl @Inject constructor(
                 if (authorId.isNotBlank()) {
                     // Notify Author
                     sendNotification(
-                        Notification(
-                            recipientId = authorId,
-                            senderId = "system",
-                            senderName = "Moderator",
-                            type = "MODERATION",
-                            message = "Your content \"$contentSnippet\" was deleted by a moderator. Reason: ${deletionReason ?: report.reason}",
-                            targetId = report.targetId,
-                            timestamp = System.currentTimeMillis()
-                        )
+                        recipientId = authorId,
+                        senderId = "system",
+                        senderName = "Moderator",
+                        type = "SYSTEM",
+                        message = "Your content \"$contentSnippet\" was deleted by a moderator. Reason: ${deletionReason ?: report.reason}",
+                        targetId = report.targetId,
+                        targetType = "SYSTEM"
                     )
                     // Notify Reporter
                     sendNotification(
-                        Notification(
-                            recipientId = report.reportedById,
-                            senderId = "system",
-                            senderName = "Moderator",
-                            type = "MODERATION",
-                            message = "Thank you for your report. The reported content \"$contentSnippet\" has been deleted.",
-                            targetId = report.targetId,
-                            timestamp = System.currentTimeMillis()
-                        )
+                        recipientId = report.reportedById,
+                        senderId = "system",
+                        senderName = "Moderator",
+                        type = "SYSTEM",
+                        message = "Thank you for your report. The reported content \"$contentSnippet\" has been deleted.",
+                        targetId = report.targetId,
+                        targetType = "SYSTEM"
                     )
                 }
             } else if (action == "RESOLVE") {
                 sendNotification(
-                    Notification(
-                        recipientId = report.reportedById,
-                        senderId = "system",
-                        senderName = "Moderator",
-                        type = "MODERATION",
-                        message = "Your report on ${report.targetTitle} was reviewed and dismissed. Reason: ${deletionReason ?: "Content cleared"}",
-                        targetId = report.targetId,
-                        timestamp = System.currentTimeMillis()
-                    )
+                    recipientId = report.reportedById,
+                    senderId = "system",
+                    senderName = "Moderator",
+                    type = "SYSTEM",
+                    message = "Your report on ${report.targetTitle} was reviewed and dismissed. Reason: ${deletionReason ?: "Content cleared"}",
+                    targetId = report.targetId,
+                    targetType = "SYSTEM"
                 )
             }
             // Mark report resolved

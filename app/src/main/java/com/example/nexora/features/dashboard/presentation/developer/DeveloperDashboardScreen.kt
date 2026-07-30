@@ -23,7 +23,7 @@ fun DeveloperDashboardScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     var selectedTab by remember { mutableIntStateOf(0) }
-    val tabs = listOf("Pending Requests", "Assign Roles")
+    val tabs = listOf("Pending Requests", "Assign Roles", "Testing")
 
     Scaffold(
         topBar = {
@@ -71,7 +71,47 @@ fun DeveloperDashboardScreen(
                         users = uiState.users,
                         onAssign = viewModel::assignManualRoles
                     )
+                    2 -> TestingTab()
                 }
+            }
+        }
+    }
+}
+
+@Composable
+fun TestingTab() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var isTriggered by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        if (!isTriggered) {
+            Button(onClick = {
+                val workRequest = androidx.work.OneTimeWorkRequestBuilder<com.example.nexora.features.academics.data.worker.BackgroundSyncWorker>().build()
+                androidx.work.WorkManager.getInstance(context).enqueue(workRequest)
+                isTriggered = true
+            }) {
+                Text("Force Run Background Sync (Alarms)")
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                "Clicking this will instantly run the BackgroundSyncWorker.\n" +
+                "Any pending notifications (Events in <30 mins, Assignments in <24h) will instantly pop up.",
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
+        } else {
+            Text("Background Sync Triggered!", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+            Spacer(modifier = Modifier.height(8.dp))
+            Text("Check your notifications panel.")
+            Spacer(modifier = Modifier.height(16.dp))
+            Button(onClick = { isTriggered = false }) {
+                Text("Run Again")
             }
         }
     }

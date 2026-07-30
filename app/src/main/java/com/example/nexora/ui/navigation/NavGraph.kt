@@ -19,6 +19,7 @@ import com.example.nexora.features.mess.navigation.messNavGraph
 import com.example.nexora.features.events.presentation.navigation.eventsNavGraph
 import com.example.nexora.features.clubs.presentation.navigation.clubsNavGraph
 import com.example.nexora.features.community.presentation.navigation.communityNavGraph
+import com.example.nexora.features.notifications.presentation.notifications.NotificationsScreen
 
 object Routes {
     const val SPLASH = "splash"
@@ -31,6 +32,7 @@ object Routes {
     const val SETTINGS = "settings"
     const val DEVELOPER_DASHBOARD = "developer_dashboard"
     const val CALENDAR = "calendar"
+    const val NOTIFICATIONS = "notifications"
 }
 
 @Composable
@@ -140,6 +142,13 @@ fun NexoraNavGraph(navController: NavHostController) {
             com.example.nexora.features.calendar.presentation.CalendarScreen(
                 onNavigateBack = { navController.popBackStack() },
                 navController = navController
+            )
+        }
+
+        composable(Routes.NOTIFICATIONS) {
+            NotificationsScreen(
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateToRoute = { route -> navController.navigate(route) }
             )
         }
 

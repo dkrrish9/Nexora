@@ -14,7 +14,6 @@ import com.example.nexora.features.community.presentation.lostfound.LostFoundLis
 import com.example.nexora.features.community.presentation.marketplace.CreateListingScreen
 import com.example.nexora.features.community.presentation.marketplace.MarketplaceDetailScreen
 import com.example.nexora.features.community.presentation.marketplace.MarketplaceListScreen
-import com.example.nexora.features.community.presentation.notifications.NotificationsScreen
 import com.example.nexora.features.community.presentation.people.PeopleDirectoryScreen
 import com.example.nexora.features.community.presentation.people.PeopleProfileScreen
 import com.example.nexora.features.community.presentation.search.CommunitySearchScreen
@@ -43,7 +42,6 @@ object CommunityRoutes {
     const val PEOPLE_PROFILE = "people_profile/{uid}"
     
     const val COMMUNITY_SEARCH = "community_search"
-    const val COMMUNITY_NOTIFICATIONS = "community_notifications"
     const val MODERATION_PANEL = "moderation_panel"
 }
 
@@ -182,20 +180,6 @@ fun NavGraphBuilder.communityNavGraph(navController: NavController) {
         )
     }
     
-    composable(CommunityRoutes.COMMUNITY_NOTIFICATIONS) {
-        NotificationsScreen(
-            onNavigateBack = { navController.popBackStack() },
-            onNavigateToTarget = { targetId, targetType ->
-                when (targetType) {
-                    "DISCUSSION" -> navController.navigate("discussion_details/$targetId")
-                    "LOST_FOUND" -> navController.navigate("lost_found/$targetId")
-                    "TEAM" -> navController.navigate("team_details/$targetId")
-                    "MARKETPLACE" -> navController.navigate("marketplace/$targetId")
-                }
-            }
-        )
-    }
-
     composable(CommunityRoutes.MODERATION_PANEL) {
         com.example.nexora.features.community.presentation.moderation.ModerationPanelScreen(
             onNavigateBack = { navController.popBackStack() },

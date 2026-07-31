@@ -16,17 +16,35 @@ class FirestoreUserDataSource @Inject constructor(
         val data = mapOf(
             "name" to user.name,
             "email" to user.email,
+            "personalEmail" to user.personalEmail,
+            "phoneNumber" to user.phoneNumber,
             "rollNumber" to user.rollNumber,
             "branch" to user.branch,
             "year" to user.year,
             "semester" to user.semester,
+            "section" to user.section,
             "hostelStatus" to user.hostelStatus,
+            "hostelName" to user.hostelName,
+            "roomNumber" to user.roomNumber,
+            "gender" to user.gender,
+            "dob" to user.dob,
+            "profilePicUrl" to user.profilePicUrl,
             "batchId" to user.batchId,
             "joinedClubIds" to user.joinedClubIds,
             "pendingRoleRequests" to user.pendingRoleRequests,
-            "roles" to user.roles
+            "roles" to user.roles,
+            "bio" to user.bio,
+            "skills" to user.skills,
+            "interests" to user.interests,
+            "techStack" to user.techStack,
+            "githubUrl" to user.githubUrl,
+            "linkedinUrl" to user.linkedinUrl,
+            "contributionScore" to user.contributionScore,
+            "communityReputation" to user.communityReputation,
+            "badges" to user.badges,
+            "projects" to user.projects
         )
-        userDoc(user.uid).set(data).await()
+        userDoc(user.uid).set(data, com.google.firebase.firestore.SetOptions.merge()).await()
     }
 
     suspend fun getUser(uid: String): User? {
@@ -36,11 +54,19 @@ class FirestoreUserDataSource @Inject constructor(
             uid = uid,
             name = snap.getString("name") ?: "",
             email = snap.getString("email") ?: "",
+            personalEmail = snap.getString("personalEmail") ?: "",
+            phoneNumber = snap.getString("phoneNumber") ?: "",
             rollNumber = snap.getString("rollNumber") ?: "",
             branch = snap.getString("branch") ?: "",
             year = snap.getString("year") ?: "",
             semester = snap.getLong("semester")?.toInt() ?: 1,
-            hostelStatus = snap.getString("hostelStatus") ?: "",
+            section = snap.getString("section") ?: "",
+            hostelStatus = snap.getString("hostelStatus") ?: "Day Scholar",
+            hostelName = snap.getString("hostelName") ?: "",
+            roomNumber = snap.getString("roomNumber") ?: "",
+            gender = snap.getString("gender") ?: "",
+            dob = snap.getString("dob") ?: "",
+            profilePicUrl = snap.getString("profilePicUrl") ?: "",
             batchId = snap.getString("batchId") ?: "",
             joinedClubIds = (snap.get("joinedClubIds") as? List<*>)?.filterIsInstance<String>() ?: emptyList(),
             pendingRoleRequests = (snap.get("pendingRoleRequests") as? List<*>)?.filterIsInstance<String>() ?: emptyList(),

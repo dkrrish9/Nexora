@@ -56,9 +56,15 @@ import com.example.nexora.features.academics.data.local.AcademicsDao
         com.example.nexora.features.community.data.local.entities.ReportEntity::class,
         com.example.nexora.features.calendar.data.local.entities.HolidayEntity::class,
         com.example.nexora.features.calendar.data.local.entities.PersonalTaskEntity::class,
-        com.example.nexora.features.search.data.local.SearchHistoryEntity::class
+        com.example.nexora.features.search.data.local.SearchHistoryEntity::class,
+        com.example.nexora.features.dashboard.data.local.SkillEntity::class,
+        com.example.nexora.features.dashboard.data.local.AchievementEntity::class,
+        com.example.nexora.features.dashboard.data.local.RoleRequestEntity::class,
+        com.example.nexora.features.dashboard.data.local.PrivacySettingsEntity::class,
+        com.example.nexora.features.dashboard.data.local.NotificationPreferencesEntity::class,
+        com.example.nexora.features.dashboard.data.local.LinkedAccountsEntity::class
     ],
-    version = 17,
+    version = 18,
     exportSchema = false
 )
 @TypeConverters(StringListConverter::class)
@@ -74,4 +80,5 @@ abstract class NexoraDatabase : RoomDatabase() {
     abstract fun communityDao(): com.example.nexora.features.community.data.local.dao.CommunityDao
     abstract fun calendarDao(): com.example.nexora.features.calendar.data.local.dao.CalendarDao
     abstract fun searchHistoryDao(): com.example.nexora.features.search.data.local.SearchHistoryDao
+    abstract fun profileDao(): com.example.nexora.features.dashboard.data.local.ProfileDao
 }

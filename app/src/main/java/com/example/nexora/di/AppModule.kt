@@ -35,4 +35,10 @@ abstract class AppModule {
     abstract fun bindDocumentRepository(
         impl: com.example.nexora.features.document.data.repository.DocumentRepositoryImpl
     ): com.example.nexora.features.document.domain.repository.DocumentRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindProfileRepository(
+        impl: com.example.nexora.features.dashboard.data.repository.ProfileRepositoryImpl
+    ): com.example.nexora.features.dashboard.domain.repository.ProfileRepository
 }

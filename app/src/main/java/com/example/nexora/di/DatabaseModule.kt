@@ -68,4 +68,9 @@ object DatabaseModule {
     @Singleton
     fun provideSearchHistoryDao(database: NexoraDatabase): com.example.nexora.features.search.data.local.SearchHistoryDao =
         database.searchHistoryDao()
+
+    @Provides
+    @Singleton
+    fun provideProfileDao(database: NexoraDatabase): com.example.nexora.features.dashboard.data.local.ProfileDao =
+        database.profileDao()
 }

@@ -46,7 +46,13 @@ fun DashboardNavGraph(
         }
         composable(BottomNavItem.Profile.route) {
             com.example.nexora.features.dashboard.presentation.profile.ProfileScreen(
-                onLogoutSuccess = onLogoutSuccess
+                onLogoutSuccess = onLogoutSuccess,
+                onNavigateToClubDetails = { orgId ->
+                    rootNavController.navigate("organization_detail/$orgId")
+                },
+                onNavigateToEventDetails = { eventId ->
+                    rootNavController.navigate(com.example.nexora.features.events.presentation.navigation.EventsRoutes.createDetailsRoute(eventId))
+                }
             )
         }
     }

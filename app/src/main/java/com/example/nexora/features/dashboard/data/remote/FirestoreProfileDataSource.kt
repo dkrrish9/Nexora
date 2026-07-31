@@ -1,0 +1,211 @@
+package com.example.nexora.features.dashboard.data.remote
+
+import com.example.nexora.features.dashboard.domain.model.*
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
+import kotlinx.coroutines.tasks.await
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class FirestoreProfileDataSource @Inject constructor(
+    private val firestore: FirebaseFirestore
+) {
+    private fun userRef(userId: String) = firestore.collection("users").document(userId)
+
+    // --- Skills ---
+    suspend fun getSkills(userId: String): List<Skill> {
+        val snap = userRef(userId).collection("skills").get().await()
+        return snap.documents.mapNotNull { doc ->
+            val id = doc.id
+            val name = doc.getString("name") ?: return@mapNotNull null
+            val catStr = doc.getString("category") ?: "OTHER"
+            val profStr = doc.getString("proficiency") ?: "BEGINNER"
+            
+            val category = try { SkillCategory.valueOf(catStr) } catch (e: Exception) { SkillCategory.OTHER }
+            val proficiency = try { SkillProficiency.valueOf(profStr) } catch (e: Exception) { SkillProficiency.BEGINNER }
+            
+            Skill(id = id, userId = userId, name = name, category = category, proficiency = proficiency)
+        }
+    }
+
+    suspend fun saveSkill(skill: Skill) {
+        val skillId = if (skill.id.isBlank()) userRef(skill.userId).collection("skills").document().id else skill.id
+        val data = mapOf(
+            "name" to skill.name,
+            "category" to skill.category.name,
+            "proficiency" to skill.proficiency.name,
+            "userId" to skill.userId
+        )
+        userRef(skill.userId).collection("skills").document(skillId).set(data, SetOptions.merge()).await()
+    }
+
+    suspend fun deleteSkill(userId: String, skillId: String) {
+        userRef(userId).collection("skills").document(skillId).delete().await()
+    }
+
+    // --- Achievements ---
+    suspend fun getAchievements(userId: String): List<Achievement> {
+        val snap = userRef(userId).collection("achievements").get().await()
+        return snap.documents.mapNotNull { doc ->
+            val id = doc.id
+            val title = doc.getString("title") ?: return@mapNotNull null
+            val catStr = doc.getString("category") ?: "OTHER"
+            val category = try { AchievementCategory.valueOf(catStr) } catch (e: Exception) { AchievementCategory.OTHER }
+            
+            Achievement(
+                id = id,
+                userId = userId,
+                title = title,
+                category = category,
+                description = doc.getString("description") ?: "",
+                date = doc.getString("date") ?: "",
+                certificateImageUrl = doc.getString("certificateImageUrl") ?: "",
+                certificatePdfUrl = doc.getString("certificatePdfUrl") ?: "",
+                issuedBy = doc.getString("issuedBy") ?: ""
+            )
+        }
+    }
+
+    suspend fun saveAchievement(achievement: Achievement) {
+        val achId = if (achievement.id.isBlank()) userRef(achievement.userId).collection("achievements").document().id else achievement.id
+        val data = mapOf(
+            "title" to achievement.title,
+            "category" to achievement.category.name,
+            "description" to achievement.description,
+            "date" to achievement.date,
+            "certificateImageUrl" to achievement.certificateImageUrl,
+            "certificatePdfUrl" to achievement.certificatePdfUrl,
+            "issuedBy" to achievement.issuedBy,
+            "userId" to achievement.userId
+        )
+        userRef(achievement.userId).collection("achievements").document(achId).set(data, SetOptions.merge()).await()
+    }
+
+    suspend fun deleteAchievement(userId: String, achievementId: String) {
+        userRef(userId).collection("achievements").document(achievementId).delete().await()
+    }
+
+    // --- Role Requests ---
+    suspend fun createRoleRequest(request: RoleRequest): RoleRequest {
+        val reqId = if (request.id.isBlank()) firestore.collection("roleRequests").document().id else request.id
+        val data = mapOf(
+            "userId" to request.userId,
+            "userName" to request.userName,
+            "requestedRole" to request.requestedRole,
+            "organization" to request.organization,
+            "reason" to request.reason,
+            "supportingDocumentUrl" to request.supportingDocumentUrl,
+            "status" to request.status.name,
+            "createdAt" to request.createdAt
+        )
+        firestore.collection("roleRequests").document(reqId).set(data, SetOptions.merge()).await()
+        return request.copy(id = reqId)
+    }
+
+    suspend fun getRoleRequestsForUser(userId: String): List<RoleRequest> {
+        val snap = firestore.collection("roleRequests").whereEqualTo("userId", userId).get().await()
+        return snap.documents.mapNotNull { doc ->
+            val statusStr = doc.getString("status") ?: "PENDING"
+            val status = try { RoleRequestStatus.valueOf(statusStr) } catch (e: Exception) { RoleRequestStatus.PENDING }
+            RoleRequest(
+                id = doc.id,
+                userId = doc.getString("userId") ?: userId,
+                userName = doc.getString("userName") ?: "",
+                requestedRole = doc.getString("requestedRole") ?: "",
+                organization = doc.getString("organization") ?: "",
+                reason = doc.getString("reason") ?: "",
+                supportingDocumentUrl = doc.getString("supportingDocumentUrl") ?: "",
+                status = status,
+                createdAt = doc.getLong("createdAt") ?: System.currentTimeMillis()
+            )
+        }
+    }
+
+    // --- Privacy Settings ---
+    suspend fun getPrivacySettings(userId: String): PrivacySettings {
+        val snap = userRef(userId).collection("settings").document("privacy").get().await()
+        if (!snap.exists()) return PrivacySettings(userId = userId)
+        return PrivacySettings(
+            userId = userId,
+            showSkills = snap.getBoolean("showSkills") ?: true,
+            showAchievements = snap.getBoolean("showAchievements") ?: true,
+            showPhoneNumber = snap.getBoolean("showPhoneNumber") ?: false,
+            showEmail = snap.getBoolean("showEmail") ?: true,
+            showCommunityProfile = snap.getBoolean("showCommunityProfile") ?: true
+        )
+    }
+
+    suspend fun savePrivacySettings(settings: PrivacySettings) {
+        val data = mapOf(
+            "showSkills" to settings.showSkills,
+            "showAchievements" to settings.showAchievements,
+            "showPhoneNumber" to settings.showPhoneNumber,
+            "showEmail" to settings.showEmail,
+            "showCommunityProfile" to settings.showCommunityProfile
+        )
+        userRef(settings.userId).collection("settings").document("privacy").set(data, SetOptions.merge()).await()
+    }
+
+    // --- Notification Preferences ---
+    suspend fun getNotificationPreferences(userId: String): NotificationPreferences {
+        val snap = userRef(userId).collection("settings").document("notifications").get().await()
+        if (!snap.exists()) return NotificationPreferences(userId = userId)
+        return NotificationPreferences(
+            userId = userId,
+            assignments = snap.getBoolean("assignments") ?: true,
+            exams = snap.getBoolean("exams") ?: true,
+            events = snap.getBoolean("events") ?: true,
+            clubs = snap.getBoolean("clubs") ?: true,
+            community = snap.getBoolean("community") ?: true,
+            marketplace = snap.getBoolean("marketplace") ?: true,
+            lostAndFound = snap.getBoolean("lostAndFound") ?: true,
+            placement = snap.getBoolean("placement") ?: true,
+            generalAnnouncements = snap.getBoolean("generalAnnouncements") ?: true
+        )
+    }
+
+    suspend fun saveNotificationPreferences(prefs: NotificationPreferences) {
+        val data = mapOf(
+            "assignments" to prefs.assignments,
+            "exams" to prefs.exams,
+            "events" to prefs.events,
+            "clubs" to prefs.clubs,
+            "community" to prefs.community,
+            "marketplace" to prefs.marketplace,
+            "lostAndFound" to prefs.lostAndFound,
+            "placement" to prefs.placement,
+            "generalAnnouncements" to prefs.generalAnnouncements
+        )
+        userRef(prefs.userId).collection("settings").document("notifications").set(data, SetOptions.merge()).await()
+    }
+
+    // --- Linked Accounts ---
+    suspend fun getLinkedAccounts(userId: String): LinkedAccounts {
+        val snap = userRef(userId).collection("linkedAccounts").document("accounts").get().await()
+        if (!snap.exists()) return LinkedAccounts(userId = userId)
+        return LinkedAccounts(
+            userId = userId,
+            githubUrl = snap.getString("githubUrl") ?: "",
+            linkedinUrl = snap.getString("linkedinUrl") ?: "",
+            portfolioUrl = snap.getString("portfolioUrl") ?: "",
+            leetcodeUrl = snap.getString("leetcodeUrl") ?: "",
+            codeforcesUrl = snap.getString("codeforcesUrl") ?: "",
+            codechefUrl = snap.getString("codechefUrl") ?: "",
+            hackerrankUrl = snap.getString("hackerrankUrl") ?: ""
+        )
+    }
+
+    suspend fun saveLinkedAccounts(accounts: LinkedAccounts) {
+        val data = mapOf(
+            "githubUrl" to accounts.githubUrl,
+            "linkedinUrl" to accounts.linkedinUrl,
+            "portfolioUrl" to accounts.portfolioUrl,
+            "leetcodeUrl" to accounts.leetcodeUrl,
+            "codeforcesUrl" to accounts.codeforcesUrl,
+            "codechefUrl" to accounts.codechefUrl,
+            "hackerrankUrl" to accounts.hackerrankUrl
+        )
+        userRef(accounts.userId).collection("linkedAccounts").document("accounts").set(data, SetOptions.merge()).await()
+    }
+}

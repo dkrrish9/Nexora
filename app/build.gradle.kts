@@ -114,6 +114,11 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.coil.compose)
     implementation(libs.androidx.browser)
+    
+    // Performance and Cold Start Optimizations
+    implementation(libs.androidx.core.splashscreen)
+    implementation(libs.kotlinx.collections.immutable)
+    implementation(libs.androidx.lifecycle.runtime.compose)
 
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))

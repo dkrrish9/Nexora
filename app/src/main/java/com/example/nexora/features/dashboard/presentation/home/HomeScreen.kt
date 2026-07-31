@@ -1,5 +1,7 @@
 package com.example.nexora.features.dashboard.presentation.home
 
+import kotlinx.collections.immutable.persistentListOf
+
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,13 +37,15 @@ import com.example.nexora.ui.components.NexoraBackground
 import androidx.navigation.NavHostController
 import com.example.nexora.ui.navigation.Routes
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 @Composable
 fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
     rootNavController: NavHostController? = null,
     innerNavController: NavHostController? = null
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     HomeScreenContent(
         uiState = uiState,
         onNavigateToRoute = { route ->
@@ -171,12 +175,12 @@ fun HomeScreenPreview() {
                 isLoading = false,
                 greeting = "Good Morning, Krrish!",
                 weather = com.example.nexora.features.dashboard.domain.model.WeatherModel("28°C", "Sunny", "Lucknow"),
-                classes = emptyList(),
-                assignments = emptyList(),
+                classes = persistentListOf(),
+                assignments = persistentListOf(),
                 attendance = null,
                 messMenu = null,
-                events = emptyList(),
-                announcements = emptyList()
+                events = persistentListOf(),
+                announcements = persistentListOf()
             )
         )
     }

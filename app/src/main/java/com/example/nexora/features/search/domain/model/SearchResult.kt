@@ -94,4 +94,54 @@ sealed interface SearchResult {
     ) : SearchResult {
         override val category = SearchCategory.ANNOUNCEMENTS
     }
+
+    data class ModuleResult(
+        override val id: String,
+        override val title: String,
+        override val subtitle: String,
+        override val matchScore: Int,
+        override val navigationRoute: String
+    ) : SearchResult {
+        override val category = SearchCategory.MODULES
+    }
+
+    data class LostFoundResult(
+        override val id: String,
+        override val title: String,
+        override val subtitle: String,
+        override val matchScore: Int,
+        override val navigationRoute: String
+    ) : SearchResult {
+        override val category = SearchCategory.COMMUNITY
+    }
+
+    data class MarketplaceResult(
+        override val id: String,
+        override val title: String,
+        override val subtitle: String,
+        override val matchScore: Int,
+        override val navigationRoute: String
+    ) : SearchResult {
+        override val category = SearchCategory.COMMUNITY
+    }
+
+    data class TeamResult(
+        override val id: String,
+        override val title: String,
+        override val subtitle: String,
+        override val matchScore: Int,
+        override val navigationRoute: String
+    ) : SearchResult {
+        override val category = SearchCategory.COMMUNITY
+    }
+
+    data class PeopleResult(
+        override val id: String,
+        override val title: String,
+        override val subtitle: String,
+        override val matchScore: Int,
+        override val navigationRoute: String
+    ) : SearchResult {
+        override val category = SearchCategory.COMMUNITY
+    }
 }

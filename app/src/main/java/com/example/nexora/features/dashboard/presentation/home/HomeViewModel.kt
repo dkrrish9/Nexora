@@ -1,5 +1,7 @@
 package com.example.nexora.features.dashboard.presentation.home
 
+import kotlinx.collections.immutable.toImmutableList
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.nexora.features.dashboard.domain.usecase.GetDashboardDataUseCase
@@ -43,13 +45,13 @@ class HomeViewModel @Inject constructor(
                     it.copy(
                         isLoading = false,
                         greeting = data.greeting,
-                        classes = data.classes,
-                        assignments = data.assignments,
+                        classes = data.classes.toImmutableList(),
+                        assignments = data.assignments.toImmutableList(),
                         attendance = data.attendance,
                         messMenu = data.messMenu,
-                        events = data.events,
+                        events = data.events.toImmutableList(),
                         weather = data.weather,
-                        announcements = data.announcements
+                        announcements = data.announcements.toImmutableList()
                     )
                 }
                 

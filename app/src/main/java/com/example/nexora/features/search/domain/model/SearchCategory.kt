@@ -8,5 +8,6 @@ enum class SearchCategory(val title: String) {
     CLUBS("Clubs"),
     COMMUNITY("Community"),
     MESS("Mess"),
-    ANNOUNCEMENTS("Announcements")
+    ANNOUNCEMENTS("Announcements"),
+    MODULES("Modules")
 }

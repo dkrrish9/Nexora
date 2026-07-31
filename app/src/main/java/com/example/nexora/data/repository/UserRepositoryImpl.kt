@@ -4,6 +4,8 @@ import com.example.nexora.data.local.UserDao
 import com.example.nexora.data.local.UserEntity
 import com.example.nexora.data.model.User
 import com.example.nexora.data.remote.FirestoreUserDataSource
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -32,6 +34,10 @@ class UserRepositoryImpl @Inject constructor(
         } catch (e: Exception) {
             userDao.getUserById(uid)?.toDomain()
         }
+    }
+
+    override fun observeUser(uid: String): Flow<User?> {
+        return userDao.observeUserById(uid).map { entity -> entity?.toDomain() }
     }
 
     override suspend fun userProfileExists(uid: String): Boolean {

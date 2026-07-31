@@ -37,6 +37,8 @@ fun ClubsListScreen(
     val organizations by viewModel.organizations.collectAsState()
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = { Text("Clubs & Communities", fontWeight = FontWeight.Bold) },

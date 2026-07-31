@@ -9,7 +9,7 @@ data class User(
     val rollNumber: String = "",
     val branch: String = "",
     val year: String = "",
-    val semester: Int = 1,
+    val semester: Int = 3,
     val section: String = "",
     val hostelStatus: String = "Day Scholar",   // "Hostel" or "Day Scholar"
     val hostelName: String = "",

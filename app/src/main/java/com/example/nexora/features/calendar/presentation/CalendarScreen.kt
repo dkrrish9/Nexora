@@ -52,6 +52,8 @@ fun CalendarScreen(
     var showAddHolidayDialog by remember { mutableStateOf(false) }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = { Text("Nexora Calendar", fontWeight = FontWeight.Bold) },

@@ -8,7 +8,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -66,12 +68,14 @@ fun DashboardMainScreen(
     )
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
             
             NavigationBar(
-                containerColor = if (isDarkTheme) Color(0xFF1A1A2E) else MaterialTheme.colorScheme.surfaceVariant,
-                contentColor = if (isDarkTheme) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+                containerColor = if (isDarkTheme) Color(0xFF161626) else MaterialTheme.colorScheme.surface,
+                contentColor = if (isDarkTheme) Color.White else MaterialTheme.colorScheme.onSurface,
+                tonalElevation = 8.dp
             ) {
                 val navBackStackEntry by navController.currentBackStackEntryAsState()
                 val currentDestination = navBackStackEntry?.destination
@@ -84,13 +88,10 @@ fun DashboardMainScreen(
                         selected = selected,
                         onClick = {
                             navController.navigate(item.route) {
-                                // Pop up to the start destination of the graph to avoid building up a large stack
                                 popUpTo(navController.graph.findStartDestination().id) {
                                     saveState = true
                                 }
-                                // Avoid multiple copies of the same destination
                                 launchSingleTop = true
-                                // Restore state when reselecting a previously selected item
                                 restoreState = true
                             }
                         },
@@ -106,8 +107,11 @@ fun DashboardMainScreen(
             }
         }
     ) { innerPadding ->
-        // Apply padding to NavGraph to ensure bottom bar doesn't overlap content
-        androidx.compose.foundation.layout.Box(modifier = Modifier.padding(innerPadding)) {
+        androidx.compose.foundation.layout.Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
             DashboardNavGraph(
                 navController = navController,
                 rootNavController = rootNavController,

@@ -77,15 +77,19 @@ class PeopleViewModel @Inject constructor(
     fun loadProfile(uid: String) {
         viewModelScope.launch {
             _profileUiState.update { it.copy(isLoading = true) }
-            try {
-                val user = userRepository.getUser(uid)
-                _profileUiState.update { state ->
-                    state.copy(
-                        user = user,
-                        isCurrentUser = uid == auth.currentUser?.uid,
-                        isLoading = false
-                    )
+            launch {
+                userRepository.observeUser(uid).collect { user ->
+                    _profileUiState.update { state ->
+                        state.copy(
+                            user = user,
+                            isCurrentUser = uid == auth.currentUser?.uid,
+                            isLoading = false
+                        )
+                    }
                 }
+            }
+            try {
+                userRepository.getUser(uid)
             } catch (e: Exception) {
                 _profileUiState.update { it.copy(errorMessage = e.localizedMessage, isLoading = false) }
             }

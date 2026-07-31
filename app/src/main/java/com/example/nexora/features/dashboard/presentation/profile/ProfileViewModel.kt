@@ -32,7 +32,7 @@ data class ProfileUiState(
     val notificationPreferences: NotificationPreferences = NotificationPreferences(),
     val linkedAccounts: LinkedAccounts = LinkedAccounts(),
     val completeness: ProfileCompleteness = ProfileCompleteness(),
-    val attendancePercentage: Float = 84.5f,
+    val attendancePercentage: Float = 0f,
     val cgpa: Float = 8.8f,
     val joinedClubs: List<Organization> = emptyList(),
     val registeredEvents: List<Event> = emptyList(),
@@ -68,9 +68,23 @@ class ProfileViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
             
-            // 1. Fetch User details
-            val user = userRepository.getUser(currentUid) ?: User(uid = currentUid, name = "Student User", email = authRepository.getCurrentUser()?.email ?: "")
-            _uiState.update { it.copy(user = user) }
+            // 1. Observe User details reactively
+            launch {
+                userRepository.observeUser(currentUid).collect { user ->
+                    if (user != null) {
+                        _uiState.update { state ->
+                            val updated = state.copy(user = user)
+                            updated.copy(completeness = calculateCompleteness(updated))
+                        }
+                    }
+                }
+            }
+
+            try {
+                userRepository.getUser(currentUid)
+            } catch (e: Exception) {
+                // Ignore silent sync errors
+            }
 
             // 2. Observe Skills
             launch {
@@ -126,7 +140,7 @@ class ProfileViewModel @Inject constructor(
             // 8. Observe Joined Clubs
             launch {
                 clubsRepository.observeOrganizations().collect { orgs ->
-                    val userClubIds = user.joinedClubIds
+                    val userClubIds = _uiState.value.user?.joinedClubIds ?: emptyList()
                     val joined = orgs.filter { it.organizationId in userClubIds || userClubIds.isEmpty() }.take(5)
                     _uiState.update { state ->
                         val updatedState = state.copy(joinedClubs = joined)
@@ -142,7 +156,7 @@ class ProfileViewModel @Inject constructor(
                 }
             }
 
-            // 10. Academics calculation
+            // 10. Academics calculation (Attendance & CGPA)
             launch {
                 academicsRepository.observeAttendance(currentUid).collect { records ->
                     if (records.isNotEmpty()) {
@@ -152,6 +166,21 @@ class ProfileViewModel @Inject constructor(
                             val pct = (attendedClasses.toFloat() / totalClasses.toFloat()) * 100f
                             _uiState.update { it.copy(attendancePercentage = pct) }
                         }
+                    }
+                }
+            }
+
+            launch {
+                academicsRepository.observeGrades().collect { grades ->
+                    if (grades.isNotEmpty()) {
+                        val totalCredits = grades.sumOf { it.credits }
+                        if (totalCredits > 0) {
+                            val weightedSum = grades.sumOf { (it.gradeValue * it.credits).toDouble() }
+                            val calculatedCgpa = (weightedSum / totalCredits).toFloat()
+                            _uiState.update { it.copy(cgpa = calculatedCgpa) }
+                        }
+                    } else {
+                        _uiState.update { it.copy(cgpa = 0f) }
                     }
                 }
             }
@@ -251,6 +280,23 @@ class ProfileViewModel @Inject constructor(
                 bio = bio
             )
             if (res.isSuccess) {
+                // Also sync with Campus Network Directory
+                try {
+                    val skillNames = _uiState.value.skills.map { it.name }
+                    communityRepository.updateProfile(
+                        uid = currentUser.uid,
+                        bio = bio,
+                        skills = skillNames,
+                        interests = currentUser.interests,
+                        techStack = currentUser.techStack,
+                        githubUrl = _uiState.value.linkedAccounts.githubUrl,
+                        linkedinUrl = _uiState.value.linkedAccounts.linkedinUrl,
+                        projects = currentUser.projects
+                    )
+                } catch (e: Exception) {
+                    // Ignore directory sync error if offline
+                }
+
                 _uiState.update { it.copy(successMessage = "Personal details updated successfully!") }
                 loadProfileData()
             } else {

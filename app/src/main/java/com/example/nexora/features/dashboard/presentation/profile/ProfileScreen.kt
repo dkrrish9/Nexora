@@ -4,8 +4,6 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.*
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -21,7 +19,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -29,7 +26,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
-import coil.compose.AsyncImage
 import com.example.nexora.core.theme.ThemeMode
 import com.example.nexora.core.theme.ThemeViewModel
 import com.example.nexora.data.model.User
@@ -52,7 +48,7 @@ fun ProfileScreen(
     val themeMode by themeViewModel.themeMode.collectAsState()
     val context = LocalContext.current
 
-    // Dialog state controllers
+    // Dialog controllers
     var showPersonalDetailsDialog by remember { mutableStateOf(false) }
     var showAddSkillDialog by remember { mutableStateOf(false) }
     var showAddAchievementDialog by remember { mutableStateOf(false) }
@@ -61,7 +57,7 @@ fun ProfileScreen(
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
     var showExportDataDialog by remember { mutableStateOf(false) }
 
-    // Cloudinary Profile Pic Launcher
+    // Cloudinary Profile Photo Launcher
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) {
             viewModel.uploadProfilePicture(uri)
@@ -85,9 +81,8 @@ fun ProfileScreen(
                 TopAppBar(
                     title = {
                         Text(
-                            text = "Student Profile & Portfolio",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp
+                            text = "Profile & Portfolio",
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
                         )
                     },
                     actions = {
@@ -95,9 +90,7 @@ fun ProfileScreen(
                             Icon(Icons.Default.Refresh, contentDescription = "Refresh Profile")
                         }
                     },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = Color.Transparent
-                    )
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
                 )
             },
             containerColor = Color.Transparent
@@ -119,10 +112,11 @@ fun ProfileScreen(
                         .padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    // HERO PROFILE HEADER
+                    // HERO HEADER CARD WITH COMPACT COMPLETENESS
                     item {
                         HeroHeaderCard(
                             user = uiState.user,
+                            completenessPct = uiState.completeness.percentage,
                             onEditPicClick = { imagePicker.launch("image/*") },
                             onEditDetailsClick = { showPersonalDetailsDialog = true }
                         )
@@ -140,32 +134,24 @@ fun ProfileScreen(
                         )
                     }
 
-                    // SECTION 11 - PROFILE COMPLETENESS INDICATOR
+                    // PERSONAL INFORMATION
                     item {
-                        ProfileCompletenessCard(
-                            completeness = uiState.completeness,
-                            onCompleteActionClick = { showPersonalDetailsDialog = true }
-                        )
-                    }
-
-                    // SECTION 1 - PERSONAL DETAILS CARD
-                    item {
-                        PersonalDetailsSection(
+                        PersonalInformationSection(
                             user = uiState.user,
                             onEditClick = { showPersonalDetailsDialog = true }
                         )
                     }
 
-                    // SECTION 2 - ACADEMIC DETAILS CARD
+                    // ACADEMIC INFORMATION
                     item {
-                        AcademicDetailsSection(
+                        AcademicInformationSection(
                             user = uiState.user,
                             attendancePct = uiState.attendancePercentage,
                             cgpa = uiState.cgpa
                         )
                     }
 
-                    // SECTION 3 - SKILLS SECTION
+                    // SKILLS
                     item {
                         SkillsSection(
                             skills = uiState.skills,
@@ -174,7 +160,7 @@ fun ProfileScreen(
                         )
                     }
 
-                    // SECTION 4 - ACHIEVEMENTS SECTION
+                    // ACHIEVEMENTS
                     item {
                         AchievementsSection(
                             achievements = uiState.achievements,
@@ -183,15 +169,16 @@ fun ProfileScreen(
                         )
                     }
 
-                    // SECTION 5 - JOINED CLUBS SECTION
+                    // MY CLUBS
                     item {
-                        JoinedClubsSection(
+                        MyClubsSection(
                             clubs = uiState.joinedClubs,
-                            onClubClick = { onNavigateToClubDetails(it) }
+                            onClubClick = { onNavigateToClubDetails(it) },
+                            onExploreClubsClick = { /* Handled in Clubs tab */ }
                         )
                     }
 
-                    // SECTION 6 - MY EVENTS SECTION
+                    // MY EVENTS
                     item {
                         MyEventsSection(
                             events = uiState.registeredEvents,
@@ -199,7 +186,7 @@ fun ProfileScreen(
                         )
                     }
 
-                    // SECTION 7 - COMMUNITY SECTION
+                    // COMMUNITY
                     item {
                         CommunitySection(
                             user = uiState.user,
@@ -207,7 +194,7 @@ fun ProfileScreen(
                         )
                     }
 
-                    // SECTION 10 - LINKED ACCOUNTS SECTION
+                    // LINKED ACCOUNTS
                     item {
                         LinkedAccountsSection(
                             linkedAccounts = uiState.linkedAccounts,
@@ -215,7 +202,7 @@ fun ProfileScreen(
                         )
                     }
 
-                    // SECTION 9 - ROLE REQUESTS SECTION
+                    // ROLE REQUESTS
                     item {
                         RoleRequestsSection(
                             roleRequests = uiState.roleRequests,
@@ -223,7 +210,7 @@ fun ProfileScreen(
                         )
                     }
 
-                    // SECTION 8 - SETTINGS SECTION
+                    // SETTINGS
                     item {
                         SettingsSection(
                             themeMode = themeMode,
@@ -235,9 +222,9 @@ fun ProfileScreen(
                         )
                     }
 
-                    // SECTION 12 - LOGOUT & ACCOUNT MANAGEMENT
+                    // ACCOUNT ACTIONS
                     item {
-                        AccountManagementSection(
+                        AccountActionsSection(
                             onExportData = { showExportDataDialog = true },
                             onDeleteAccount = { showDeleteAccountDialog = true },
                             onLogout = {
@@ -327,7 +314,7 @@ fun ProfileScreen(
     if (showExportDataDialog) {
         AlertDialog(
             onDismissRequest = { showExportDataDialog = false },
-            title = { Text("Export My Data") },
+            title = { Text("Export My Data", fontWeight = FontWeight.Bold) },
             text = { Text("Your complete profile data, academic records, and community interactions will be compiled into a JSON archive and emailed to your registered address.") },
             confirmButton = {
                 Button(onClick = {
@@ -347,10 +334,11 @@ fun ProfileScreen(
 // ==================== SECTION SUB-COMPONENTS ====================
 
 @Composable
-fun PersonalDetailsSection(user: User?, onEditClick: () -> Unit) {
+fun PersonalInformationSection(user: User?, onEditClick: () -> Unit) {
     ElevatedCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp)
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -359,7 +347,7 @@ fun PersonalDetailsSection(user: User?, onEditClick: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Section 1 • Personal Details",
+                    text = "Personal Information",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                 )
                 TextButton(onClick = onEditClick) {
@@ -371,33 +359,38 @@ fun PersonalDetailsSection(user: User?, onEditClick: () -> Unit) {
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
-            DetailRow(label = "Full Name", value = user?.name?.ifBlank { "Student" } ?: "Student")
-            DetailRow(label = "Roll Number (Read-Only)", value = user?.rollNumber?.ifBlank { "2024CS101" } ?: "2024CS101", isReadOnly = true)
-            DetailRow(label = "Institute Email (Read-Only)", value = user?.email?.ifBlank { "student@nexora.edu" } ?: "student@nexora.edu", isReadOnly = true)
-            DetailRow(label = "Personal Email", value = user?.personalEmail?.ifBlank { "Not provided" } ?: "Not provided")
-            DetailRow(label = "Phone Number", value = user?.phoneNumber?.ifBlank { "Not provided" } ?: "Not provided")
-            DetailRow(label = "Gender / DOB", value = "${user?.gender?.ifBlank { "Unspecified" }} | ${user?.dob?.ifBlank { "Unspecified" }}")
-            DetailRow(label = "Residence", value = if (user?.hostelStatus == "Hostel") "Hostel (${user.hostelName} - ${user.roomNumber})" else "Day Scholar")
-            DetailRow(label = "Bio / About Me", value = user?.bio?.ifBlank { "No bio added yet." } ?: "No bio added yet.")
+            ContactListItem(label = "Full Name", value = user?.name?.ifBlank { "Student" } ?: "Student")
+            ContactListItem(label = "Roll Number", value = user?.rollNumber?.ifBlank { "2024CS101" } ?: "2024CS101", isReadOnly = true)
+            ContactListItem(label = "Institute Email", value = user?.email?.ifBlank { "student@nexora.edu" } ?: "student@nexora.edu", isReadOnly = true)
+            ContactListItem(label = "Personal Email", value = user?.personalEmail?.ifBlank { "Not provided" } ?: "Not provided")
+            ContactListItem(label = "Phone Number", value = user?.phoneNumber?.ifBlank { "Not provided" } ?: "Not provided")
+            ContactListItem(label = "Gender / DOB", value = "${user?.gender?.ifBlank { "Unspecified" }} • ${user?.dob?.ifBlank { "Unspecified" }}")
+            ContactListItem(label = "Residence", value = if (user?.hostelStatus == "Hostel") "Hostel (${user.hostelName} - ${user.roomNumber})" else "Day Scholar")
+            ContactListItem(label = "Bio / About Me", value = user?.bio?.ifBlank { "No bio added yet." } ?: "No bio added yet.")
         }
     }
 }
 
 @Composable
-fun DetailRow(label: String, value: String, isReadOnly: Boolean = false) {
+fun ContactListItem(label: String, value: String, isReadOnly: Boolean = false) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp),
+            .padding(vertical = 6.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(0.4f)
         )
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier.weight(0.6f),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Text(
                 text = value,
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
@@ -407,21 +400,27 @@ fun DetailRow(label: String, value: String, isReadOnly: Boolean = false) {
             )
             if (isReadOnly) {
                 Spacer(modifier = Modifier.width(4.dp))
-                Icon(Icons.Default.Lock, contentDescription = "Institute Controlled", modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
+                Icon(
+                    imageVector = Icons.Default.Lock,
+                    contentDescription = "Institute Controlled",
+                    modifier = Modifier.size(14.dp),
+                    tint = MaterialTheme.colorScheme.primary
+                )
             }
         }
     }
 }
 
 @Composable
-fun AcademicDetailsSection(user: User?, attendancePct: Float, cgpa: Float) {
+fun AcademicInformationSection(user: User?, attendancePct: Float, cgpa: Float) {
     ElevatedCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp)
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "Section 2 • Academic Details (Live Sync)",
+                text = "Academic Information",
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
             )
 
@@ -429,20 +428,21 @@ fun AcademicDetailsSection(user: User?, attendancePct: Float, cgpa: Float) {
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(modifier = Modifier.weight(1f)) {
-                    DetailRow("Branch", user?.branch?.ifBlank { "Computer Science" } ?: "Computer Science")
-                    DetailRow("Year", user?.year?.ifBlank { "2nd Year" } ?: "2nd Year")
-                    DetailRow("Semester", "Semester ${user?.semester ?: 4}")
+                    ContactListItem("Branch", user?.branch?.ifBlank { "Computer Science" } ?: "Computer Science")
+                    ContactListItem("Year", user?.year?.ifBlank { "2nd Year" } ?: "2nd Year")
+                    ContactListItem("Semester", "Semester ${user?.semester ?: 4}")
                 }
                 Column(modifier = Modifier.weight(1f)) {
-                    DetailRow("Section", user?.section?.ifBlank { "A" } ?: "A")
-                    DetailRow("CGPA", String.format("%.2f", cgpa))
-                    DetailRow("Attendance", "${String.format("%.1f", attendancePct)}%")
+                    ContactListItem("Section", user?.section?.ifBlank { "A" } ?: "A")
+                    ContactListItem("CGPA", String.format("%.2f", cgpa))
+                    ContactListItem("Attendance", "${String.format("%.1f", attendancePct)}%")
                 }
             }
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SkillsSection(
     skills: List<Skill>,
@@ -451,7 +451,8 @@ fun SkillsSection(
 ) {
     ElevatedCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp)
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -460,7 +461,7 @@ fun SkillsSection(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Section 3 • Technical & Professional Skills",
+                    text = "Skills",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                 )
                 Button(onClick = onAddSkillClick, shape = CircleShape) {
@@ -473,45 +474,36 @@ fun SkillsSection(
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
             if (skills.isEmpty()) {
-                Text(
-                    text = "No skills added yet. Click 'Add Skill' to highlight your tech stack!",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                EmptyStateView(
+                    icon = Icons.Outlined.Psychology,
+                    title = "No Skills Added",
+                    description = "Highlight your programming languages, frameworks, and cloud skills.",
+                    actionLabel = "Add Skill",
+                    onActionClick = onAddSkillClick
                 )
             } else {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     skills.forEach { skill ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        text = skill.name,
-                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    AssistChip(
-                                        onClick = {},
-                                        label = { Text(skill.category.displayName, fontSize = 10.sp) }
-                                    )
-                                }
-                                LinearProgressIndicator(
-                                    progress = { skill.proficiency.level },
+                        InputChip(
+                            selected = false,
+                            onClick = {},
+                            label = {
+                                Text("${skill.name} (${skill.proficiency.displayName})")
+                            },
+                            trailingIcon = {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "Delete Skill",
                                     modifier = Modifier
-                                        .fillMaxWidth(0.9f)
-                                        .height(6.dp)
-                                        .clip(CircleShape),
-                                    color = MaterialTheme.colorScheme.primary
+                                        .size(16.dp)
+                                        .clickable { onDeleteSkill(skill.id) }
                                 )
                             }
-
-                            IconButton(onClick = { onDeleteSkill(skill.id) }) {
-                                Icon(Icons.Default.Delete, contentDescription = "Delete Skill", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
-                            }
-                        }
+                        )
                     }
                 }
             }
@@ -527,7 +519,8 @@ fun AchievementsSection(
 ) {
     ElevatedCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp)
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -536,7 +529,7 @@ fun AchievementsSection(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Section 4 • Achievements & Honors",
+                    text = "Achievements",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                 )
                 Button(onClick = onAddAchievementClick, shape = CircleShape) {
@@ -549,17 +542,19 @@ fun AchievementsSection(
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
             if (achievements.isEmpty()) {
-                Text(
-                    text = "No achievements recorded yet. Showcase your hackathons, coding contests & academic honors!",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                EmptyStateView(
+                    icon = Icons.Outlined.EmojiEvents,
+                    title = "No Achievements Recorded",
+                    description = "Add hackathons, research papers, coding awards, and certificates.",
+                    actionLabel = "Add Achievement",
+                    onActionClick = onAddAchievementClick
                 )
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     achievements.forEach { ach ->
-                        Card(
+                        OutlinedCard(
                             modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                            shape = RoundedCornerShape(16.dp)
                         ) {
                             Row(
                                 modifier = Modifier
@@ -567,22 +562,55 @@ fun AchievementsSection(
                                     .padding(12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(
-                                    imageVector = Icons.Default.EmojiEvents,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(32.dp)
-                                )
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(ach.title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
-                                    Text("${ach.category.displayName} • ${ach.issuedBy} (${ach.date})", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    if (ach.description.isNotBlank()) {
-                                        Text(ach.description, style = MaterialTheme.typography.bodySmall, maxLines = 2)
+                                Surface(
+                                    modifier = Modifier.size(44.dp),
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.primaryContainer
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Default.EmojiEvents,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            modifier = Modifier.size(24.dp)
+                                        )
                                     }
                                 }
+
+                                Spacer(modifier = Modifier.width(12.dp))
+
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = ach.title,
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "${ach.category.displayName} • ${ach.issuedBy} (${ach.date})",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    if (ach.description.isNotBlank()) {
+                                        Spacer(modifier = Modifier.height(2.dp))
+                                        Text(
+                                            text = ach.description,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+
                                 IconButton(onClick = { onDeleteAchievement(ach.id) }) {
-                                    Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
+                                    Icon(
+                                        imageVector = Icons.Default.Delete,
+                                        contentDescription = "Delete Achievement",
+                                        tint = MaterialTheme.colorScheme.error,
+                                        modifier = Modifier.size(18.dp)
+                                    )
                                 }
                             }
                         }
@@ -594,24 +622,31 @@ fun AchievementsSection(
 }
 
 @Composable
-fun JoinedClubsSection(clubs: List<Organization>, onClubClick: (String) -> Unit) {
+fun MyClubsSection(
+    clubs: List<Organization>,
+    onClubClick: (String) -> Unit,
+    onExploreClubsClick: () -> Unit
+) {
     ElevatedCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp)
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "Section 5 • Joined Clubs & Societies",
+                text = "My Clubs",
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
             )
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
             if (clubs.isEmpty()) {
-                Text(
-                    text = "You haven't joined any clubs yet. Explore clubs from the Clubs module!",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                EmptyStateView(
+                    icon = Icons.Outlined.Groups,
+                    title = "No Clubs Joined",
+                    description = "Explore campus clubs and technical societies to participate in activities.",
+                    actionLabel = "Explore Clubs",
+                    onActionClick = onExploreClubsClick
                 )
             } else {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -640,21 +675,22 @@ fun JoinedClubsSection(clubs: List<Organization>, onClubClick: (String) -> Unit)
 fun MyEventsSection(events: List<Event>, onEventClick: (String) -> Unit) {
     ElevatedCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp)
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "Section 6 • My Events Portfolio",
+                text = "My Events",
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
             )
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
             if (events.isEmpty()) {
-                Text(
-                    text = "No events registered yet. Check the Events tab to join hackathons & workshops!",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                EmptyStateView(
+                    icon = Icons.Outlined.Event,
+                    title = "No Events Registered",
+                    description = "Join upcoming hackathons, tech talks, and cultural events."
                 )
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -662,7 +698,8 @@ fun MyEventsSection(events: List<Event>, onEventClick: (String) -> Unit) {
                         OutlinedCard(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { onEventClick(ev.eventId) }
+                                .clickable { onEventClick(ev.eventId) },
+                            shape = RoundedCornerShape(14.dp)
                         ) {
                             Row(
                                 modifier = Modifier
@@ -673,8 +710,8 @@ fun MyEventsSection(events: List<Event>, onEventClick: (String) -> Unit) {
                                 Icon(Icons.Default.Event, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(ev.title, fontWeight = FontWeight.SemiBold)
-                                    Text(ev.venue, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(ev.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(ev.venue, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                                 Icon(Icons.Default.ChevronRight, contentDescription = null)
                             }
@@ -690,11 +727,12 @@ fun MyEventsSection(events: List<Event>, onEventClick: (String) -> Unit) {
 fun CommunitySection(user: User?, stats: Map<String, Int>) {
     ElevatedCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp)
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "Section 7 • Community Statistics & Badges",
+                text = "Community",
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
             )
 
@@ -722,11 +760,13 @@ fun CommunitySection(user: User?, stats: Map<String, Int>) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LinkedAccountsSection(linkedAccounts: LinkedAccounts, onEditClick: () -> Unit) {
     ElevatedCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp)
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -735,7 +775,7 @@ fun LinkedAccountsSection(linkedAccounts: LinkedAccounts, onEditClick: () -> Uni
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Section 10 • Linked Profiles & Accounts",
+                    text = "Linked Accounts",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                 )
                 IconButton(onClick = onEditClick) {
@@ -745,11 +785,16 @@ fun LinkedAccountsSection(linkedAccounts: LinkedAccounts, onEditClick: () -> Uni
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 if (linkedAccounts.githubUrl.isNotBlank()) AssistChip(onClick = {}, label = { Text("GitHub") }, leadingIcon = { Icon(Icons.Default.Code, contentDescription = null) })
                 if (linkedAccounts.linkedinUrl.isNotBlank()) AssistChip(onClick = {}, label = { Text("LinkedIn") }, leadingIcon = { Icon(Icons.Default.Link, contentDescription = null) })
                 if (linkedAccounts.portfolioUrl.isNotBlank()) AssistChip(onClick = {}, label = { Text("Portfolio") }, leadingIcon = { Icon(Icons.Default.Language, contentDescription = null) })
                 if (linkedAccounts.leetcodeUrl.isNotBlank()) AssistChip(onClick = {}, label = { Text("LeetCode") })
+                if (linkedAccounts.codeforcesUrl.isNotBlank()) AssistChip(onClick = {}, label = { Text("Codeforces") })
             }
         }
     }
@@ -759,7 +804,8 @@ fun LinkedAccountsSection(linkedAccounts: LinkedAccounts, onEditClick: () -> Uni
 fun RoleRequestsSection(roleRequests: List<RoleRequest>, onRequestNewRoleClick: () -> Unit) {
     ElevatedCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp)
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -768,23 +814,25 @@ fun RoleRequestsSection(roleRequests: List<RoleRequest>, onRequestNewRoleClick: 
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Section 9 • Role Requests",
+                    text = "Role Requests",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                 )
                 Button(onClick = onRequestNewRoleClick, shape = CircleShape) {
                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Apply Role", fontSize = 11.sp)
+                    Text("Apply", fontSize = 11.sp)
                 }
             }
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
             if (roleRequests.isEmpty()) {
-                Text(
-                    text = "No role requests submitted. Apply for CR, Mess Committee, or Club Volunteer roles!",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                EmptyStateView(
+                    icon = Icons.Outlined.AssignmentInd,
+                    title = "No Role Requests",
+                    description = "Apply for Class Representative (CR), Mess Committee, or Club Volunteer roles.",
+                    actionLabel = "Apply For Role",
+                    onActionClick = onRequestNewRoleClick
                 )
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -797,9 +845,9 @@ fun RoleRequestsSection(roleRequests: List<RoleRequest>, onRequestNewRoleClick: 
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column {
-                                    Text(req.requestedRole, fontWeight = FontWeight.Bold)
-                                    Text(req.reason, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(req.requestedRole, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(req.reason, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                                 SuggestionChip(
                                     onClick = {},
@@ -825,18 +873,20 @@ fun SettingsSection(
 ) {
     ElevatedCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp)
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "Section 8 • Preferences & Settings",
+                text = "Settings",
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
             )
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
-            // Theme Mode Selector
-            Text("App Theme", style = MaterialTheme.typography.labelMedium)
+            // Appearance Category
+            Text("Appearance", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+            Spacer(modifier = Modifier.height(4.dp))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 FilterChip(
                     selected = themeMode == ThemeMode.SYSTEM,
@@ -860,8 +910,9 @@ fun SettingsSection(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Privacy Switches
-            Text("Privacy Visibility", style = MaterialTheme.typography.labelMedium)
+            // Privacy Category
+            Text("Privacy", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+            Spacer(modifier = Modifier.height(4.dp))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("Show Skills & Achievements", fontSize = 12.sp)
                 Switch(
@@ -879,8 +930,9 @@ fun SettingsSection(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Notification Switches
-            Text("Notification Categories", style = MaterialTheme.typography.labelMedium)
+            // Notifications Category
+            Text("Notifications", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+            Spacer(modifier = Modifier.height(4.dp))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("Assignments & Exams", fontSize = 12.sp)
                 Switch(
@@ -900,21 +952,22 @@ fun SettingsSection(
 }
 
 @Composable
-fun AccountManagementSection(
+fun AccountActionsSection(
     onExportData: () -> Unit,
     onDeleteAccount: () -> Unit,
     onLogout: () -> Unit
 ) {
     ElevatedCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp)
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(
-                text = "Section 12 • Account & Data Actions",
+                text = "Account Actions",
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
             )
 
@@ -922,7 +975,8 @@ fun AccountManagementSection(
 
             OutlinedButton(
                 onClick = onExportData,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp)
             ) {
                 Icon(Icons.Default.Download, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
@@ -932,7 +986,8 @@ fun AccountManagementSection(
             Button(
                 onClick = onLogout,
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp)
             ) {
                 Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))

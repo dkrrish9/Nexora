@@ -30,9 +30,98 @@ import coil.compose.AsyncImage
 import com.example.nexora.data.model.User
 import com.example.nexora.features.dashboard.domain.model.*
 
+// --- Role Badge Formatting Helper ---
+fun formatRoleBadge(rawRole: String): String {
+    if (rawRole.isBlank()) return "Student"
+    val cleaned = rawRole.trim()
+    return when (cleaned.lowercase()) {
+        "student" -> "Student"
+        "cr" -> "Class Representative (CR)"
+        "mess_committee" -> "Mess Committee"
+        "club_volunteer" -> "Club Volunteer"
+        "club_member" -> "Club Member"
+        "e_cell_member" -> "E-Cell Member"
+        "placement_volunteer" -> "Placement Volunteer"
+        "overall_coordinator" -> "Overall Coordinator"
+        "wing_coordinator" -> "Wing Coordinator"
+        "senior_member" -> "Senior Member"
+        else -> {
+            // Handle raw strings like senior_member_axios_appdev
+            cleaned.split("_")
+                .joinToString(" ") { word ->
+                    word.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
+                }
+                .replace("Appdev", "App Dev")
+                .replace("Webdev", "Web Dev")
+        }
+    }
+}
+
+// --- Generic Empty State Component ---
+@Composable
+fun EmptyStateView(
+    icon: ImageVector,
+    title: String,
+    description: String,
+    actionLabel: String? = null,
+    onActionClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Surface(
+            modifier = Modifier.size(56.dp),
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(28.dp)
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = description,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 16.dp)
+        )
+        if (actionLabel != null && onActionClick != null) {
+            Spacer(modifier = Modifier.height(14.dp))
+            Button(
+                onClick = onActionClick,
+                shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+            ) {
+                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(actionLabel, fontSize = 12.sp)
+            }
+        }
+    }
+}
+
+// --- Hero Header Card ---
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HeroHeaderCard(
     user: User?,
+    completenessPct: Int,
     onEditPicClick: () -> Unit,
     onEditDetailsClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -41,19 +130,21 @@ fun HeroHeaderCard(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
-        )
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp)
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
-            // Background Header Gradient
+            // Gradient Banner Cover
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(110.dp)
+                    .height(115.dp)
                     .background(
                         Brush.horizontalGradient(
                             colors = listOf(
                                 MaterialTheme.colorScheme.primary,
+                                MaterialTheme.colorScheme.secondary,
                                 MaterialTheme.colorScheme.tertiary
                             )
                         )
@@ -63,18 +154,18 @@ fun HeroHeaderCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp)
-                    .padding(top = 40.dp, bottom = 20.dp),
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 45.dp, bottom = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Profile Avatar with Cloudinary Edit Badge
+                // Profile Avatar with Camera Edit FAB
                 Box(
-                    modifier = Modifier.size(104.dp),
+                    modifier = Modifier.size(108.dp),
                     contentAlignment = Alignment.BottomEnd
                 ) {
                     Surface(
                         modifier = Modifier
-                            .size(100.dp)
+                            .size(104.dp)
                             .border(4.dp, MaterialTheme.colorScheme.surface, CircleShape),
                         shape = CircleShape,
                         color = MaterialTheme.colorScheme.primaryContainer
@@ -94,101 +185,135 @@ fun HeroHeaderCard(
                                 Icon(
                                     imageVector = Icons.Default.Person,
                                     contentDescription = null,
-                                    modifier = Modifier.size(52.dp),
+                                    modifier = Modifier.size(56.dp),
                                     tint = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
                             }
                         }
                     }
 
-                    // Edit Picture Fab Button
+                    // Cloudinary Picture Edit FAB
                     SmallFloatingActionButton(
                         onClick = onEditPicClick,
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
                         shape = CircleShape,
-                        modifier = Modifier.size(32.dp)
+                        modifier = Modifier.size(34.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.CameraAlt,
-                            contentDescription = "Edit Picture",
+                            contentDescription = "Edit Photo",
                             modifier = Modifier.size(16.dp)
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
-                // Name
-                Text(
-                    text = user?.name?.ifBlank { "Student User" } ?: "Student User",
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 22.sp
-                    ),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
+                // Name & Edit Button
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = user?.name?.ifBlank { "Student User" } ?: "Student User",
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 22.sp
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    IconButton(
+                        onClick = onEditDetailsClick,
+                        modifier = Modifier.size(32.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Edit,
+                            contentDescription = "Edit Profile",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
 
-                Spacer(modifier = Modifier.height(4.dp))
-
-                // Academic Line (Roll No | Branch | Year - Sem)
+                // Subtitle (Roll No • Branch • Sem)
                 Text(
                     text = listOfNotNull(
                         user?.rollNumber?.takeIf { it.isNotBlank() } ?: "2024CS101",
                         user?.branch?.takeIf { it.isNotBlank() } ?: "Computer Science",
                         "${user?.year ?: "2nd Year"} • Sem ${user?.semester ?: 4}"
-                    ).joinToString(" | "),
+                    ).joinToString(" • "),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
-                // Contact Chips (Email & Optional Phone)
-                Row(
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
+                // Compact Profile Completion Progress Line
+                Surface(
+                    modifier = Modifier.fillMaxWidth(0.9f),
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.6f)
                 ) {
-                    AssistChip(
-                        onClick = {},
-                        label = { Text(user?.email?.ifBlank { "student@nexora.edu" } ?: "student@nexora.edu") },
-                        leadingIcon = { Icon(Icons.Outlined.Email, contentDescription = null, modifier = Modifier.size(14.dp)) }
-                    )
-
-                    if (user?.phoneNumber?.isNotBlank() == true) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "Profile Completion",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                         Spacer(modifier = Modifier.width(8.dp))
-                        AssistChip(
-                            onClick = {},
-                            label = { Text(user.phoneNumber) },
-                            leadingIcon = { Icon(Icons.Outlined.Phone, contentDescription = null, modifier = Modifier.size(14.dp)) }
+                        LinearProgressIndicator(
+                            progress = { completenessPct / 100f },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(6.dp)
+                                .clip(CircleShape),
+                            color = MaterialTheme.colorScheme.primary,
+                            trackColor = MaterialTheme.colorScheme.surfaceVariant
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "$completenessPct%",
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.primary
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
-                // Roles Chips
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                // Humanized Wrapping Role Badges
+                FlowRow(
+                    horizontalArrangement = Arrangement.Center,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     val roles = user?.roles?.ifEmpty { listOf("Student") } ?: listOf("Student")
-                    roles.forEach { role ->
-                        SuggestionChip(
+                    roles.forEach { rawRole ->
+                        AssistChip(
                             onClick = {},
-                            label = { Text(role, fontWeight = FontWeight.SemiBold, fontSize = 12.sp) },
-                            colors = SuggestionChipDefaults.suggestionChipColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            label = {
+                                Text(
+                                    text = formatRoleBadge(rawRole),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold)
+                                )
+                            },
+                            colors = AssistChipDefaults.assistChipColors(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
                                 labelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        )
-                    }
-
-                    IconButton(onClick = onEditDetailsClick) {
-                        Icon(
-                            imageVector = Icons.Default.Edit,
-                            contentDescription = "Edit Details",
-                            tint = MaterialTheme.colorScheme.primary
+                            ),
+                            modifier = Modifier.padding(horizontal = 3.dp)
                         )
                     }
                 }
@@ -197,6 +322,7 @@ fun HeroHeaderCard(
     }
 }
 
+// --- Quick Stats Responsive Grid ---
 @Composable
 fun QuickStatsGrid(
     attendancePct: Float,
@@ -207,37 +333,37 @@ fun QuickStatsGrid(
     reputation: Int,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StatCard(
                 title = "Attendance",
                 value = "${String.format("%.1f", attendancePct)}%",
-                subtitle = "Academic Record",
+                subtitle = "Academic",
                 icon = Icons.Default.CheckCircle,
-                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
                 modifier = Modifier.weight(1f)
             )
 
             StatCard(
                 title = "CGPA",
                 value = String.format("%.2f", cgpa),
-                subtitle = "Current Score",
+                subtitle = "Score",
                 icon = Icons.Default.Star,
-                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f),
                 modifier = Modifier.weight(1f)
             )
 
             StatCard(
                 title = "Clubs",
                 value = joinedClubsCount.toString(),
-                subtitle = "Joined Societies",
+                subtitle = "Societies",
                 icon = Icons.Default.Groups,
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
                 modifier = Modifier.weight(1f)
             )
         }
 
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StatCard(
                 title = "Events",
                 value = eventsAttendedCount.toString(),
@@ -250,7 +376,7 @@ fun QuickStatsGrid(
             StatCard(
                 title = "Achievements",
                 value = achievementsCount.toString(),
-                subtitle = "Certificates",
+                subtitle = "Honors",
                 icon = Icons.Default.EmojiEvents,
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 modifier = Modifier.weight(1f)
@@ -259,7 +385,7 @@ fun QuickStatsGrid(
             StatCard(
                 title = "Reputation",
                 value = reputation.toString(),
-                subtitle = "Community Points",
+                subtitle = "Points",
                 icon = Icons.Default.Verified,
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 modifier = Modifier.weight(1f)
@@ -285,7 +411,7 @@ fun StatCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp)
+                .padding(10.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -302,18 +428,20 @@ fun StatCard(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(16.dp),
                     tint = MaterialTheme.colorScheme.primary
                 )
             }
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = value,
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 10.sp,
                 maxLines = 1,
@@ -323,71 +451,7 @@ fun StatCard(
     }
 }
 
-@Composable
-fun ProfileCompletenessCard(
-    completeness: ProfileCompleteness,
-    onCompleteActionClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-        )
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.TaskAlt,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "Profile Completeness",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                    )
-                }
-
-                Text(
-                    text = "${completeness.percentage}%",
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                )
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            LinearProgressIndicator(
-                progress = { completeness.percentage / 100f },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(8.dp)
-                    .clip(CircleShape),
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant
-            )
-
-            if (completeness.missingItems.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    text = "Add missing: ${completeness.missingItems.take(3).joinToString(", ")}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    }
-}
-
+// --- Personal Details Dialog ---
 @Composable
 fun PersonalDetailsEditDialog(
     user: User?,
@@ -414,30 +478,32 @@ fun PersonalDetailsEditDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Edit Personal Details") },
+        title = { Text("Edit Personal Information", fontWeight = FontWeight.Bold) },
         text = {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 8.dp),
+                    .padding(vertical = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 // Read-Only Fields Notice
                 OutlinedTextField(
                     value = user?.name ?: "",
                     onValueChange = {},
-                    label = { Text("Full Name (Read-Only)") },
+                    label = { Text("Full Name (Institute Control)") },
                     readOnly = true,
                     enabled = false,
+                    trailingIcon = { Icon(Icons.Default.Lock, contentDescription = "Read Only") },
                     modifier = Modifier.fillMaxWidth()
                 )
 
                 OutlinedTextField(
                     value = user?.rollNumber ?: "",
                     onValueChange = {},
-                    label = { Text("Roll Number (Institute Control)") },
+                    label = { Text("Roll Number (Read-Only)") },
                     readOnly = true,
                     enabled = false,
+                    trailingIcon = { Icon(Icons.Default.Lock, contentDescription = "Read Only") },
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -447,6 +513,7 @@ fun PersonalDetailsEditDialog(
                     label = { Text("Institute Email (Read-Only)") },
                     readOnly = true,
                     enabled = false,
+                    trailingIcon = { Icon(Icons.Default.Lock, contentDescription = "Read Only") },
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -455,6 +522,7 @@ fun PersonalDetailsEditDialog(
                     value = personalEmail,
                     onValueChange = { personalEmail = it },
                     label = { Text("Personal Email") },
+                    singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -462,6 +530,7 @@ fun PersonalDetailsEditDialog(
                     value = phoneNumber,
                     onValueChange = { phoneNumber = it },
                     label = { Text("Phone Number") },
+                    singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -470,29 +539,31 @@ fun PersonalDetailsEditDialog(
                         value = gender,
                         onValueChange = { gender = it },
                         label = { Text("Gender") },
+                        singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
                     OutlinedTextField(
                         value = dob,
                         onValueChange = { dob = it },
                         label = { Text("Date of Birth") },
+                        singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Residence: ", fontWeight = FontWeight.Medium)
+                    Text("Residence:", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                     Spacer(modifier = Modifier.width(8.dp))
                     FilterChip(
                         selected = hostelStatus == "Day Scholar",
                         onClick = { hostelStatus = "Day Scholar" },
-                        label = { Text("Day Scholar") }
+                        label = { Text("Day Scholar", fontSize = 12.sp) }
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     FilterChip(
                         selected = hostelStatus == "Hostel",
                         onClick = { hostelStatus = "Hostel" },
-                        label = { Text("Hostel") }
+                        label = { Text("Hostel", fontSize = 12.sp) }
                     )
                 }
 
@@ -502,12 +573,14 @@ fun PersonalDetailsEditDialog(
                             value = hostelName,
                             onValueChange = { hostelName = it },
                             label = { Text("Hostel Name") },
+                            singleLine = true,
                             modifier = Modifier.weight(1f)
                         )
                         OutlinedTextField(
                             value = roomNumber,
                             onValueChange = { roomNumber = it },
                             label = { Text("Room No") },
+                            singleLine = true,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -534,13 +607,12 @@ fun PersonalDetailsEditDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel")
-            }
+            TextButton(onClick = onDismiss) { Text("Cancel") }
         }
     )
 }
 
+// --- Skill Add Dialog ---
 @Composable
 fun SkillAddDialog(
     onDismiss: () -> Unit,
@@ -552,20 +624,21 @@ fun SkillAddDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add Skill") },
+        title = { Text("Add Skill", fontWeight = FontWeight.Bold) },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 OutlinedTextField(
                     value = skillName,
                     onValueChange = { skillName = it },
                     label = { Text("Skill Name (e.g. Kotlin, React, Docker)") },
+                    singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Text("Category", style = MaterialTheme.typography.labelMedium)
+                Text("Category", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                 ScrollableTabRow(selectedTabIndex = selectedCategory.ordinal, edgePadding = 0.dp) {
                     SkillCategory.values().forEach { cat ->
                         Tab(
@@ -576,7 +649,7 @@ fun SkillAddDialog(
                     }
                 }
 
-                Text("Proficiency Level", style = MaterialTheme.typography.labelMedium)
+                Text("Proficiency Level", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -585,7 +658,7 @@ fun SkillAddDialog(
                         FilterChip(
                             selected = selectedProficiency == prof,
                             onClick = { selectedProficiency = prof },
-                            label = { Text(prof.displayName, fontSize = 11.sp) },
+                            label = { Text(prof.displayName, fontSize = 10.sp) },
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -610,6 +683,7 @@ fun SkillAddDialog(
     )
 }
 
+// --- Achievement Add Dialog ---
 @Composable
 fun AchievementAddDialog(
     onDismiss: () -> Unit,
@@ -631,16 +705,12 @@ fun AchievementAddDialog(
     var imageUri by remember { mutableStateOf<Uri?>(null) }
     var pdfUri by remember { mutableStateOf<Uri?>(null) }
 
-    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        imageUri = uri
-    }
-    val pdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        pdfUri = uri
-    }
+    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> imageUri = uri }
+    val pdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> pdfUri = uri }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add Achievement") },
+        title = { Text("Add Achievement", fontWeight = FontWeight.Bold) },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -650,6 +720,7 @@ fun AchievementAddDialog(
                     value = title,
                     onValueChange = { title = it },
                     label = { Text("Title (e.g. Smart India Hackathon Winner)") },
+                    singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -657,17 +728,17 @@ fun AchievementAddDialog(
                     value = issuedBy,
                     onValueChange = { issuedBy = it },
                     label = { Text("Issued By (e.g. Ministry of Education)") },
+                    singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = date,
-                        onValueChange = { date = it },
-                        label = { Text("Date (e.g. Aug 2024)") },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+                OutlinedTextField(
+                    value = date,
+                    onValueChange = { date = it },
+                    label = { Text("Date (e.g. Aug 2024)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
 
                 OutlinedTextField(
                     value = description,
@@ -677,7 +748,7 @@ fun AchievementAddDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Text("Upload Certificate", style = MaterialTheme.typography.labelMedium)
+                Text("Certificate Attachments", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
                         onClick = { imagePicker.launch("image/*") },
@@ -685,7 +756,7 @@ fun AchievementAddDialog(
                     ) {
                         Icon(Icons.Default.Image, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text(if (imageUri != null) "Image Selected" else "Add Image", fontSize = 11.sp)
+                        Text(if (imageUri != null) "Photo Set" else "Add Photo", fontSize = 11.sp)
                     }
 
                     OutlinedButton(
@@ -694,7 +765,7 @@ fun AchievementAddDialog(
                     ) {
                         Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text(if (pdfUri != null) "PDF Selected" else "Add PDF", fontSize = 11.sp)
+                        Text(if (pdfUri != null) "PDF Set" else "Add PDF", fontSize = 11.sp)
                     }
                 }
             }
@@ -717,38 +788,29 @@ fun AchievementAddDialog(
     )
 }
 
+// --- Role Request Dialog ---
 @Composable
 fun RoleRequestDialog(
     onDismiss: () -> Unit,
     onSubmit: (requestedRole: String, org: String, reason: String, docUri: Uri?) -> Unit
 ) {
-    var selectedRole by remember { mutableStateOf("Class Representative (CR)") }
+    var selectedRole by remember { mutableStateOf("CR") }
     var organization by remember { mutableStateOf("") }
     var reason by remember { mutableStateOf("") }
     var docUri by remember { mutableStateOf<Uri?>(null) }
 
-    val docPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        docUri = uri
-    }
-
-    val rolesList = listOf(
-        "CR",
-        "Mess Committee",
-        "Club Volunteer",
-        "Club Member",
-        "E-Cell Member",
-        "Placement Volunteer"
-    )
+    val docPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> docUri = uri }
+    val rolesList = listOf("CR", "Mess Committee", "Club Volunteer", "Club Member", "E-Cell Member", "Placement Volunteer")
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Request Organizational Role") },
+        title = { Text("Request Organizational Role", fontWeight = FontWeight.Bold) },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("Select Requested Role", style = MaterialTheme.typography.labelMedium)
+                Text("Target Role", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     rolesList.chunked(2).forEach { row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -768,6 +830,7 @@ fun RoleRequestDialog(
                     value = organization,
                     onValueChange = { organization = it },
                     label = { Text("Organization / Wing (Optional)") },
+                    singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -785,7 +848,7 @@ fun RoleRequestDialog(
                 ) {
                     Icon(Icons.Default.AttachFile, contentDescription = null)
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(if (docUri != null) "Supporting Document Attached" else "Attach Supporting Document (Optional)")
+                    Text(if (docUri != null) "Document Attached" else "Attach Document (Optional)")
                 }
             }
         },
@@ -807,6 +870,7 @@ fun RoleRequestDialog(
     )
 }
 
+// --- Linked Accounts Dialog ---
 @Composable
 fun LinkedAccountsDialog(
     currentAccounts: LinkedAccounts,
@@ -818,12 +882,10 @@ fun LinkedAccountsDialog(
     var portfolio by remember { mutableStateOf(currentAccounts.portfolioUrl) }
     var leetcode by remember { mutableStateOf(currentAccounts.leetcodeUrl) }
     var codeforces by remember { mutableStateOf(currentAccounts.codeforcesUrl) }
-    var codechef by remember { mutableStateOf(currentAccounts.codechefUrl) }
-    var hackerrank by remember { mutableStateOf(currentAccounts.hackerrankUrl) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Linked Accounts") },
+        title = { Text("Linked Accounts & Profiles", fontWeight = FontWeight.Bold) },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -832,8 +894,9 @@ fun LinkedAccountsDialog(
                 OutlinedTextField(
                     value = github,
                     onValueChange = { github = it },
-                    label = { Text("GitHub URL") },
+                    label = { Text("GitHub Profile URL") },
                     leadingIcon = { Icon(Icons.Default.Code, contentDescription = null) },
+                    singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
@@ -841,31 +904,29 @@ fun LinkedAccountsDialog(
                     onValueChange = { linkedin = it },
                     label = { Text("LinkedIn Profile URL") },
                     leadingIcon = { Icon(Icons.Default.Link, contentDescription = null) },
+                    singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = portfolio,
                     onValueChange = { portfolio = it },
-                    label = { Text("Portfolio Website") },
+                    label = { Text("Portfolio Website URL") },
                     leadingIcon = { Icon(Icons.Default.Language, contentDescription = null) },
+                    singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = leetcode,
                     onValueChange = { leetcode = it },
                     label = { Text("LeetCode Profile URL") },
+                    singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = codeforces,
                     onValueChange = { codeforces = it },
                     label = { Text("Codeforces Profile URL") },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = codechef,
-                    onValueChange = { codechef = it },
-                    label = { Text("CodeChef Profile URL") },
+                    singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -879,9 +940,7 @@ fun LinkedAccountsDialog(
                             linkedinUrl = linkedin,
                             portfolioUrl = portfolio,
                             leetcodeUrl = leetcode,
-                            codeforcesUrl = codeforces,
-                            codechefUrl = codechef,
-                            hackerrankUrl = hackerrank
+                            codeforcesUrl = codeforces
                         )
                     )
                     onDismiss()

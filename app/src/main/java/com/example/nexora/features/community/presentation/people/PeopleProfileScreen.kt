@@ -1,30 +1,23 @@
 package com.example.nexora.features.community.presentation.people
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Launch
-import androidx.compose.material.icons.filled.WorkspacePremium
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.nexora.data.model.User
+import com.example.nexora.features.dashboard.domain.model.*
+import com.example.nexora.features.dashboard.presentation.profile.*
 import com.example.nexora.ui.components.NexoraBackground
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -35,8 +28,9 @@ fun PeopleProfileScreen(
 ) {
     val uiState by viewModel.profileUiState.collectAsState()
     var showEditDialog by remember { mutableStateOf(false) }
+    var selectedTab by remember { mutableStateOf(ProfileTab.OVERVIEW) }
 
-    // Dialog state variables
+    // Edit dialog state
     var bio by remember { mutableStateOf("") }
     var skillsInput by remember { mutableStateOf("") }
     var interestsInput by remember { mutableStateOf("") }
@@ -45,7 +39,6 @@ fun PeopleProfileScreen(
     var linkedinUrl by remember { mutableStateOf("") }
     var projectsInput by remember { mutableStateOf("") }
 
-    // Synchronize edit state when user details load
     LaunchedEffect(uiState.user) {
         uiState.user?.let { u ->
             bio = u.bio
@@ -61,7 +54,7 @@ fun PeopleProfileScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Student Profile", fontWeight = FontWeight.Bold) },
+                title = { Text("Profile", fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.Default.ArrowBack, contentDescription = "Back")
@@ -89,156 +82,147 @@ fun PeopleProfileScreen(
                 }
             } else {
                 val user = uiState.user!!
+                val privacy = uiState.privacySettings
 
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(innerPadding)
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                        .padding(innerPadding),
+                    contentPadding = PaddingValues(bottom = 32.dp)
                 ) {
-                    // Header Card (Avatar + Basic Info)
+                    // ─── Cover + Avatar + Identity ───
                     item {
-                        ProfileHeaderCard(user = user)
+                        ProfileCoverHeader(
+                            user = user,
+                            completenessPct = 0, // Not shown for other students
+                            isOwnProfile = false
+                        )
                     }
 
-                    // Reputation stats
+                    // ─── Community Standing ───
                     item {
-                        var showGamificationInfo by remember { mutableStateOf(false) }
-                        Column {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text("Community Standing", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                                IconButton(onClick = { showGamificationInfo = true }, modifier = Modifier.size(24.dp)) {
-                                    Icon(Icons.Default.Info, contentDescription = "Info", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
-                                }
-                            }
-                            Spacer(modifier = Modifier.height(8.dp))
-                            ReputationStatsRow(user = user)
-                        }
-
-                        if (showGamificationInfo) {
-                            AlertDialog(
-                                onDismissRequest = { showGamificationInfo = false },
-                                title = { Text("Gamification Metrics") },
-                                text = {
-                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Text("Reputation points are earned when other students interact positively with your content (like upvoting your posts).", fontSize = 13.sp)
-                                        Text("Contribution score is earned when you actively participate in the community (posting, replying, claiming items).", fontSize = 13.sp)
-                                    }
-                                },
-                                confirmButton = {
-                                    TextButton(onClick = { showGamificationInfo = false }) {
-                                        Text("Got it")
-                                    }
-                                }
-                            )
-                        }
+                        CommunityStatsSection(
+                            user = user,
+                            stats = mapOf(
+                                "reputation" to user.communityReputation,
+                                "contribution" to user.contributionScore
+                            ),
+                            modifier = Modifier.padding(horizontal = 20.dp)
+                        )
                     }
 
-                    // Bio Card
-                    if (user.bio.isNotBlank()) {
-                        item {
-                            ProfileCard(title = "About Me") {
-                                Text(user.bio, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
+                    // ─── Tab Row ───
+                    item {
+                        Spacer(Modifier.height(16.dp))
+                        ProfileTabRow(
+                            selectedTab = selectedTab,
+                            onTabSelected = { selectedTab = it },
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+                        Spacer(Modifier.height(16.dp))
                     }
 
-                    // Skills
-                    if (user.skills.isNotEmpty()) {
-                        item {
-                            ProfileCard(title = "Skills") {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    user.skills.forEach { skill ->
-                                        SuggestionChip(onClick = {}, label = { Text(skill) })
-                                    }
+                    // ─── Tab Content ───
+                    when (selectedTab) {
+                        ProfileTab.OVERVIEW -> {
+                            // Bio
+                            if (user.bio.isNotBlank()) {
+                                item {
+                                    AboutMeSection(
+                                        bio = user.bio,
+                                        isOwnProfile = false,
+                                        modifier = Modifier.padding(horizontal = 20.dp)
+                                    )
+                                }
+                                item { ProfileSectionDivider(Modifier.padding(horizontal = 20.dp)) }
+                            }
+
+                            // Personal Info (privacy-gated)
+                            item {
+                                PersonalInfoSection(
+                                    user = user,
+                                    showEmail = privacy.showEmail,
+                                    showPhone = privacy.showPhoneNumber,
+                                    isOwnProfile = false,
+                                    modifier = Modifier.padding(horizontal = 20.dp)
+                                )
+                            }
+                        }
+
+                        ProfileTab.PORTFOLIO -> {
+                            // Skills (privacy-gated)
+                            if (user.skills.isNotEmpty() && privacy.showSkills) {
+                                item {
+                                    SkillsByCategorySection(
+                                        skills = user.skills.map { Skill(name = it) },
+                                        isOwnProfile = false,
+                                        modifier = Modifier.padding(horizontal = 20.dp)
+                                    )
+                                }
+                                item { ProfileSectionDivider(Modifier.padding(horizontal = 20.dp)) }
+                            }
+
+                            // Tech Stack (privacy-gated)
+                            if (user.techStack.isNotEmpty() && privacy.showSkills) {
+                                item {
+                                    TechStackSection(
+                                        techStack = user.techStack,
+                                        modifier = Modifier.padding(horizontal = 20.dp)
+                                    )
+                                }
+                                item { ProfileSectionDivider(Modifier.padding(horizontal = 20.dp)) }
+                            }
+
+                            // Interests (privacy-gated)
+                            if (user.interests.isNotEmpty() && privacy.showSkills) {
+                                item {
+                                    InterestsSection(
+                                        interests = user.interests,
+                                        modifier = Modifier.padding(horizontal = 20.dp)
+                                    )
+                                }
+                                item { ProfileSectionDivider(Modifier.padding(horizontal = 20.dp)) }
+                            }
+
+                            // Projects (privacy-gated)
+                            if (user.projects.isNotEmpty() && privacy.showAchievements) {
+                                item {
+                                    ProjectsSection(
+                                        projects = user.projects,
+                                        modifier = Modifier.padding(horizontal = 20.dp)
+                                    )
+                                }
+                                item { ProfileSectionDivider(Modifier.padding(horizontal = 20.dp)) }
+                            }
+
+                            // External Links (privacy-gated)
+                            if ((user.githubUrl.isNotBlank() || user.linkedinUrl.isNotBlank()) && privacy.showAchievements) {
+                                item {
+                                    LinkedAccountChips(
+                                        linkedAccounts = LinkedAccounts(
+                                            githubUrl = user.githubUrl,
+                                            linkedinUrl = user.linkedinUrl
+                                        ),
+                                        isOwnProfile = false,
+                                        modifier = Modifier.padding(horizontal = 20.dp)
+                                    )
                                 }
                             }
                         }
-                    }
 
-                    // Tech Stack
-                    if (user.techStack.isNotEmpty()) {
-                        item {
-                            ProfileCard(title = "Tech Stack") {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    user.techStack.forEach { tech ->
-                                        SuggestionChip(onClick = {}, label = { Text(tech) })
-                                    }
-                                }
+                        ProfileTab.ACTIVITY -> {
+                            item {
+                                CommunityStatsSection(
+                                    user = user,
+                                    stats = emptyMap(),
+                                    modifier = Modifier.padding(horizontal = 20.dp)
+                                )
                             }
-                        }
-                    }
-
-                    // Interests
-                    if (user.interests.isNotEmpty()) {
-                        item {
-                            ProfileCard(title = "Interests") {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    user.interests.forEach { interest ->
-                                        SuggestionChip(onClick = {}, label = { Text(interest) })
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // Projects list
-                    if (user.projects.isNotEmpty()) {
-                        item {
-                            ProfileCard(title = "Projects") {
-                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    user.projects.forEach { proj ->
-                                        Text("• $proj", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-
-
-                    // External Links
-                    if (user.githubUrl.isNotBlank() || user.linkedinUrl.isNotBlank()) {
-                        item {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(16.dp)
-                            ) {
-                                if (user.githubUrl.isNotBlank()) {
-                                    OutlinedButton(
-                                        onClick = {},
-                                        modifier = Modifier.weight(1f)
-                                    ) {
-                                        Text("GitHub")
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        Icon(Icons.Default.Launch, contentDescription = null, modifier = Modifier.size(14.dp))
-                                    }
-                                }
-                                if (user.linkedinUrl.isNotBlank()) {
-                                    Button(
-                                        onClick = {},
-                                        modifier = Modifier.weight(1f)
-                                    ) {
-                                        Text("LinkedIn")
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        Icon(Icons.Default.Launch, contentDescription = null, modifier = Modifier.size(14.dp))
-                                    }
-                                }
+                            item {
+                                EmptyHint(
+                                    "Activity feed coming soon.",
+                                    modifier = Modifier.padding(horizontal = 20.dp)
+                                )
                             }
                         }
                     }
@@ -247,7 +231,7 @@ fun PeopleProfileScreen(
         }
     }
 
-    // Edit Profile Dialog
+    // Edit Profile Dialog (only for own profile)
     if (showEditDialog) {
         AlertDialog(
             onDismissRequest = { showEditDialog = false },
@@ -268,130 +252,69 @@ fun PeopleProfileScreen(
                 }
             },
             confirmButton = {
-                Button(
-                    onClick = {
-                        val skills = skillsInput.split(",").map { it.trim() }.filter { it.isNotEmpty() }
-                        val interests = interestsInput.split(",").map { it.trim() }.filter { it.isNotEmpty() }
-                        val techStack = techStackInput.split(",").map { it.trim() }.filter { it.isNotEmpty() }
-                        val projects = projectsInput.split(",").map { it.trim() }.filter { it.isNotEmpty() }
-                        viewModel.updateMyProfile(bio, skills, interests, techStack, githubUrl, linkedinUrl, projects) {
-                            showEditDialog = false
-                        }
+                Button(onClick = {
+                    val skills = skillsInput.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+                    val interests = interestsInput.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+                    val techStack = techStackInput.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+                    val projects = projectsInput.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+                    viewModel.updateMyProfile(bio, skills, interests, techStack, githubUrl, linkedinUrl, projects) {
+                        showEditDialog = false
                     }
-                ) {
-                    Text("Save Changes")
-                }
+                }) { Text("Save Changes") }
             },
-            dismissButton = {
-                TextButton(onClick = { showEditDialog = false }) {
-                    Text("Cancel")
-                }
-            }
+            dismissButton = { TextButton(onClick = { showEditDialog = false }) { Text("Cancel") } }
         )
     }
 }
 
+
+// ═══════════════════════════════════════════════════════════════
+//  SIMPLE LIST SECTIONS (used by PeopleProfileScreen for
+//  the flat User.skills/techStack/interests/projects lists)
+// ═══════════════════════════════════════════════════════════════
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ProfileHeaderCard(user: User) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f))
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(80.dp)
-                    .clip(CircleShape)
-                    .background(
-                        Brush.linearGradient(
-                            colors = listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary)
-                        )
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
+fun TechStackSection(techStack: List<String>, modifier: Modifier = Modifier) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        SectionHeader(title = "Tech Stack", icon = Icons.Outlined.Code)
+        Spacer(Modifier.height(8.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            techStack.forEach { tech ->
+                SuggestionChip(onClick = {}, label = { Text(tech, fontSize = 12.sp) })
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun InterestsSection(interests: List<String>, modifier: Modifier = Modifier) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        SectionHeader(title = "Interests", icon = Icons.Outlined.FavoriteBorder)
+        Spacer(Modifier.height(8.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            interests.forEach { interest ->
+                SuggestionChip(onClick = {}, label = { Text(interest, fontSize = 12.sp) })
+            }
+        }
+    }
+}
+
+@Composable
+fun ProjectsSection(projects: List<String>, modifier: Modifier = Modifier) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        SectionHeader(title = "Projects", icon = Icons.Outlined.Folder)
+        Spacer(Modifier.height(8.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            projects.forEach { proj ->
                 Text(
-                    text = user.name.take(1).uppercase(),
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 32.sp
+                    text = proj,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(vertical = 2.dp)
                 )
             }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Text(user.name, fontWeight = FontWeight.Bold, fontSize = 20.sp)
-            Text(
-                text = "${user.branch} • Year ${user.year}",
-                fontSize = 13.sp,
-                color = Color.Gray
-            )
-            Text(
-                text = user.email,
-                fontSize = 11.sp,
-                color = Color.Gray
-            )
-        }
-    }
-}
-
-@Composable
-fun ReputationStatsRow(user: User) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        ReputationStatBox(
-            title = "Reputation",
-            value = user.communityReputation.toString(),
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.weight(1f)
-        )
-        ReputationStatBox(
-            title = "Contribution",
-            value = user.contributionScore.toString(),
-            color = MaterialTheme.colorScheme.secondary,
-            modifier = Modifier.weight(1f)
-        )
-    }
-}
-
-@Composable
-fun ReputationStatBox(
-    title: String,
-    value: String,
-    color: Color,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        modifier = modifier,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f))
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(value, fontWeight = FontWeight.ExtraBold, fontSize = 24.sp, color = color)
-            Text(title, fontSize = 11.sp, color = Color.Gray)
-        }
-    }
-}
-
-@Composable
-fun ProfileCard(
-    title: String,
-    content: @Composable () -> Unit
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f))
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(title, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-            Spacer(modifier = Modifier.height(8.dp))
-            content()
         }
     }
 }

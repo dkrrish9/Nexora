@@ -7,6 +7,8 @@ import com.google.firebase.auth.FirebaseAuth
 import com.example.nexora.data.model.User
 import com.example.nexora.data.repository.UserRepository
 import com.example.nexora.features.community.domain.repository.CommunityRepository
+import com.example.nexora.features.dashboard.domain.model.PrivacySettings
+import com.example.nexora.features.dashboard.domain.repository.ProfileRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,6 +31,7 @@ data class PeopleUiState(
 
 data class PeopleProfileUiState(
     val user: User? = null,
+    val privacySettings: PrivacySettings = PrivacySettings(),
     val isCurrentUser: Boolean = false,
     val isLoading: Boolean = true,
     val errorMessage: String? = null
@@ -38,6 +41,7 @@ data class PeopleProfileUiState(
 class PeopleViewModel @Inject constructor(
     private val repository: CommunityRepository,
     private val userRepository: UserRepository,
+    private val profileRepository: ProfileRepository,
     private val auth: FirebaseAuth,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
@@ -85,6 +89,13 @@ class PeopleViewModel @Inject constructor(
                             isCurrentUser = uid == auth.currentUser?.uid,
                             isLoading = false
                         )
+                    }
+                }
+            }
+            launch {
+                profileRepository.observePrivacySettings(uid).collect { privacy ->
+                    _profileUiState.update { state ->
+                        state.copy(privacySettings = privacy)
                     }
                 }
             }

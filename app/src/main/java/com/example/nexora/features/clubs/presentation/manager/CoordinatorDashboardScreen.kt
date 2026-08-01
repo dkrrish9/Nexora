@@ -48,9 +48,9 @@ fun CoordinatorDashboardScreen(
     val tabs = remember(uiState.permissions) {
         val list = mutableListOf<String>()
         if (uiState.permissions.canManageRecruitment) {
-            list.addAll(listOf("Overview", "Recruitment", "Applications", "Wall of Fame"))
+            list.addAll(listOf("Overview", "Recruitment", "Applications", "Volunteer Requests", "Wall of Fame"))
         } else if (uiState.permissions.canManageApplications) {
-            list.add("Applications")
+            list.addAll(listOf("Applications", "Volunteer Requests"))
         } else {
             list.add("Overview")
         }
@@ -115,6 +115,7 @@ fun CoordinatorDashboardScreen(
                 "Overview" -> OverviewTab(uiState)
                 "Recruitment" -> RecruitmentTab(uiState, viewModel)
                 "Applications" -> ApplicationsTab(uiState, viewModel)
+                "Volunteer Requests" -> VolunteerRequestsTab(uiState, viewModel)
                 "Wall of Fame" -> WallOfFameTab(uiState, viewModel)
             }
         }
@@ -192,6 +193,48 @@ private fun StatCard(label: String, value: String, color: Color, modifier: Modif
         Column(modifier = Modifier.padding(16.dp)) {
             Text(value, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = color)
             Text(label, fontSize = 13.sp, color = color.copy(alpha = 0.8f))
+        }
+    }
+}
+
+// ── Volunteer Requests Tab ───────────────────────────────────────────
+@Composable
+private fun VolunteerRequestsTab(uiState: DashboardUiState, viewModel: CoordinatorDashboardViewModel) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        if (uiState.volunteerRequests.isEmpty()) {
+            item {
+                Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+                    Text("No pending volunteer requests.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        items(uiState.volunteerRequests) { request ->
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(text = "Student: ${request.userName}", fontWeight = FontWeight.Bold)
+                    Text(text = "Reason: ${request.reason}", style = MaterialTheme.typography.bodyMedium)
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        TextButton(onClick = { viewModel.rejectVolunteerRequest(request) }) {
+                            Text("Reject", color = MaterialTheme.colorScheme.error)
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Button(onClick = { viewModel.approveVolunteerRequest(request) }) {
+                            Text("Approve")
+                        }
+                    }
+                }
+            }
         }
     }
 }

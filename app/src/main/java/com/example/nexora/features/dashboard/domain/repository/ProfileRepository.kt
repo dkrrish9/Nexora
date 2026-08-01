@@ -21,6 +21,8 @@ interface ProfileRepository {
     // --- Role Requests ---
     fun observeRoleRequests(userId: String): Flow<List<RoleRequest>>
     suspend fun submitRoleRequest(request: RoleRequest, documentUri: Uri? = null): Result<Unit>
+    suspend fun getAllRoleRequests(): Result<List<RoleRequest>>
+    suspend fun updateRoleRequestStatus(requestId: String, status: RoleRequestStatus): Result<Unit>
 
     // --- Privacy Settings ---
     fun observePrivacySettings(userId: String): Flow<PrivacySettings>
@@ -36,6 +38,7 @@ interface ProfileRepository {
 
     // --- Profile Picture Upload ---
     suspend fun uploadProfilePicture(userId: String, imageUri: Uri): Result<String>
+    suspend fun uploadBannerPicture(userId: String, imageUri: Uri): Result<String>
 
     // --- User Profile Update ---
     suspend fun updatePersonalDetails(

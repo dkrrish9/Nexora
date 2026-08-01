@@ -24,6 +24,7 @@ data class UserEntity(
     val gender: String = "",
     val dob: String = "",
     val profilePicUrl: String = "",
+    val bannerPicUrl: String = "",
     val batchId: String,
     val joinedClubIds: List<String>,
     val pendingRoleRequests: List<String>,

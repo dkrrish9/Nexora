@@ -122,6 +122,69 @@ class FirestoreProfileDataSource @Inject constructor(
         }
     }
 
+    suspend fun getRoleRequestById(requestId: String): RoleRequest? {
+        val doc = firestore.collection("roleRequests").document(requestId).get().await()
+        if (!doc.exists()) return null
+        val statusStr = doc.getString("status") ?: "PENDING"
+        val status = try { RoleRequestStatus.valueOf(statusStr) } catch (e: Exception) { RoleRequestStatus.PENDING }
+        return RoleRequest(
+            id = doc.id,
+            userId = doc.getString("userId") ?: "",
+            userName = doc.getString("userName") ?: "",
+            requestedRole = doc.getString("requestedRole") ?: "",
+            organization = doc.getString("organization") ?: "",
+            reason = doc.getString("reason") ?: "",
+            supportingDocumentUrl = doc.getString("supportingDocumentUrl") ?: "",
+            status = status,
+            createdAt = doc.getLong("createdAt") ?: System.currentTimeMillis()
+        )
+    }
+    suspend fun getAllRoleRequests(): List<RoleRequest> {
+        val snap = firestore.collection("roleRequests").get().await()
+        return snap.documents.mapNotNull { doc ->
+            val statusStr = doc.getString("status") ?: "PENDING"
+            val status = try { RoleRequestStatus.valueOf(statusStr) } catch (e: Exception) { RoleRequestStatus.PENDING }
+            RoleRequest(
+                id = doc.id,
+                userId = doc.getString("userId") ?: "",
+                userName = doc.getString("userName") ?: "",
+                requestedRole = doc.getString("requestedRole") ?: "",
+                organization = doc.getString("organization") ?: "",
+                reason = doc.getString("reason") ?: "",
+                supportingDocumentUrl = doc.getString("supportingDocumentUrl") ?: "",
+                status = status,
+                createdAt = doc.getLong("createdAt") ?: System.currentTimeMillis()
+            )
+        }
+    }
+
+    suspend fun updateRoleRequestStatus(requestId: String, status: RoleRequestStatus) {
+        val ref = firestore.collection("roleRequests").document(requestId)
+        ref.update("status", status.name).await()
+        
+        // Also update the User's pendingRequests list if approved or rejected!
+        val snap = ref.get().await()
+        val userId = snap.getString("userId") ?: return
+        val role = snap.getString("requestedRole") ?: return
+        val userSnap = userRef(userId).get().await()
+        if (userSnap.exists()) {
+            val pending = (userSnap.get("pendingRoleRequests") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
+            val updatedPending = pending.filter { it != role }
+            val roles = (userSnap.get("roles") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
+            val updatedRoles = if (status == RoleRequestStatus.APPROVED && !roles.contains(role)) {
+                roles + role
+            } else {
+                roles
+            }
+            userRef(userId).update(
+                mapOf(
+                    "roles" to updatedRoles,
+                    "pendingRoleRequests" to updatedPending
+                )
+            ).await()
+        }
+    }
+
     // --- Privacy Settings ---
     suspend fun getPrivacySettings(userId: String): PrivacySettings {
         val snap = userRef(userId).collection("settings").document("privacy").get().await()

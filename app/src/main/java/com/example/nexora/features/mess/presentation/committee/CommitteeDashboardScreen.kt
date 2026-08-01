@@ -16,7 +16,8 @@ fun CommitteeDashboardScreen(
     onNavigateToMenuEditor: () -> Unit = {},
     onNavigateToManageTimings: () -> Unit = {},
     onNavigateToManageAnnouncements: () -> Unit = {},
-    onNavigateToFeedbackDashboard: () -> Unit = {}
+    onNavigateToFeedbackDashboard: () -> Unit = {},
+    onNavigateToRoleRequests: () -> Unit = {}
 ) {
     Scaffold(
         topBar = {
@@ -53,6 +54,10 @@ fun CommitteeDashboardScreen(
             
             Button(onClick = onNavigateToFeedbackDashboard, modifier = Modifier.fillMaxWidth()) {
                 Text("View Student Feedback")
+            }
+            
+            Button(onClick = onNavigateToRoleRequests, modifier = Modifier.fillMaxWidth()) {
+                Text("Manage Role Requests")
             }
         }
     }

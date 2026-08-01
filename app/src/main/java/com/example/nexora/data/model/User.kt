@@ -17,6 +17,7 @@ data class User(
     val gender: String = "",
     val dob: String = "",
     val profilePicUrl: String = "",
+    val bannerPicUrl: String = "",
     val batchId: String = "",
     val joinedClubIds: List<String> = emptyList(),
     val pendingRoleRequests: List<String> = emptyList(),

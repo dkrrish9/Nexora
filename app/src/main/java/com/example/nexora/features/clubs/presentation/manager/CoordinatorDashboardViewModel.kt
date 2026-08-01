@@ -8,9 +8,19 @@ import com.example.nexora.features.clubs.domain.model.*
 import com.example.nexora.features.clubs.domain.repository.ClubsRepository
 import com.example.nexora.features.events.domain.model.Event
 import com.example.nexora.features.events.domain.repository.EventsRepository
+import com.example.nexora.data.repository.UserRepository
+import com.example.nexora.data.model.User
+import com.example.nexora.features.dashboard.domain.model.RoleRequest
+import com.example.nexora.features.dashboard.domain.model.RoleRequestStatus
+import com.example.nexora.features.dashboard.domain.repository.ProfileRepository
+import com.example.nexora.features.notifications.domain.model.Notification
+import com.example.nexora.features.notifications.domain.model.NotificationType
+import com.example.nexora.features.notifications.domain.model.TargetType
+import com.example.nexora.features.notifications.domain.repository.NotificationsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import java.util.UUID
 import javax.inject.Inject
 
 data class DashboardUiState(
@@ -33,7 +43,8 @@ data class DashboardUiState(
     val successMessage: String? = null,
     val orgName: String = "",
     val recruitmentStatus: RecruitmentStatus = RecruitmentStatus.CLOSED,
-    val currentCycle: RecruitmentCycle? = null
+    val currentCycle: RecruitmentCycle? = null,
+    val volunteerRequests: List<RoleRequest> = emptyList()
 )
 
 @HiltViewModel
@@ -41,7 +52,10 @@ class CoordinatorDashboardViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val clubsRepository: ClubsRepository,
     private val authRepository: AuthRepository,
-    private val eventsRepository: EventsRepository
+    private val eventsRepository: EventsRepository,
+    private val userRepository: UserRepository,
+    private val profileRepository: ProfileRepository,
+    private val notificationsRepository: NotificationsRepository
 ) : ViewModel() {
 
     val orgId: String = savedStateHandle["orgId"] ?: ""
@@ -163,6 +177,23 @@ class CoordinatorDashboardViewModel @Inject constructor(
             clubsRepository.getRecruitmentCycle(effectiveOrgId, parentOrgId).onSuccess { cycle ->
                 _uiState.value = _uiState.value.copy(currentCycle = cycle)
             }
+            
+            // Load volunteer requests
+            loadVolunteerRequests()
+        }
+    }
+
+    fun loadVolunteerRequests() {
+        viewModelScope.launch {
+            profileRepository.getAllRoleRequests().onSuccess { allRequests ->
+                val filtered = allRequests.filter {
+                    (it.requestedRole.equals("Club Volunteer", ignoreCase = true) || 
+                     it.requestedRole.equals("ClubVolunteer", ignoreCase = true)) &&
+                    it.organization.equals(_uiState.value.orgName, ignoreCase = true) &&
+                    it.status == RoleRequestStatus.PENDING
+                }
+                _uiState.update { it.copy(volunteerRequests = filtered) }
+            }
         }
     }
     
@@ -249,6 +280,79 @@ class CoordinatorDashboardViewModel @Inject constructor(
     fun deleteWallOfFameEntry(entry: OrgWallOfFame) {
         viewModelScope.launch {
             clubsRepository.deleteWallOfFameEntry(entry.id, effectiveOrgId)
+        }
+    }
+
+    // Volunteer Request Approval / Rejection
+    fun approveVolunteerRequest(request: RoleRequest) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true) }
+            profileRepository.updateRoleRequestStatus(request.id, RoleRequestStatus.APPROVED).onSuccess {
+                // Also add as OrgMember to this club!
+                val member = OrgMember(
+                    memberId = request.userId,
+                    userId = request.userId,
+                    organizationId = orgId,
+                    childOrganizationId = childOrgId ?: "none",
+                    role = OrgRole.VOLUNTEER,
+                    status = MemberStatus.ACTIVE,
+                    joinedAt = System.currentTimeMillis(),
+                    approvedBy = authRepository.getCurrentUser()?.uid ?: "",
+                    approvedAt = System.currentTimeMillis(),
+                    displayName = request.userName,
+                    contributionScore = 0
+                )
+                clubsRepository.assignRole(member)
+                
+                notificationsRepository.sendNotification(
+                    Notification(
+                        id = UUID.randomUUID().toString(),
+                        recipientId = request.userId,
+                        title = "Club Volunteer Approval",
+                        message = "Your request to volunteer for '${_uiState.value.orgName}' has been approved!",
+                        category = com.example.nexora.features.notifications.domain.model.NotificationCategory.SYSTEM,
+                        deliveryType = com.example.nexora.features.notifications.domain.model.DeliveryType.IN_APP,
+                        targetId = request.userId,
+                        targetType = TargetType.SYSTEM,
+                        sender = com.example.nexora.features.notifications.domain.model.NotificationSender(id = "CLUBS", name = "Clubs & Communities"),
+                        senderIds = listOf("CLUBS"),
+                        senderNames = listOf("Clubs & Communities"),
+                        type = NotificationType.SYSTEM
+                    )
+                )
+                _uiState.update { it.copy(successMessage = "Volunteer approved!") }
+                loadVolunteerRequests()
+            }.onFailure { e ->
+                _uiState.update { it.copy(error = e.localizedMessage, isLoading = false) }
+            }
+        }
+    }
+
+    fun rejectVolunteerRequest(request: RoleRequest) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true) }
+            profileRepository.updateRoleRequestStatus(request.id, RoleRequestStatus.REJECTED).onSuccess {
+                notificationsRepository.sendNotification(
+                    Notification(
+                        id = UUID.randomUUID().toString(),
+                        recipientId = request.userId,
+                        title = "Club Volunteer Rejection",
+                        message = "Your request to volunteer for '${_uiState.value.orgName}' was rejected.",
+                        category = com.example.nexora.features.notifications.domain.model.NotificationCategory.SYSTEM,
+                        deliveryType = com.example.nexora.features.notifications.domain.model.DeliveryType.IN_APP,
+                        targetId = request.userId,
+                        targetType = TargetType.SYSTEM,
+                        sender = com.example.nexora.features.notifications.domain.model.NotificationSender(id = "CLUBS", name = "Clubs & Communities"),
+                        senderIds = listOf("CLUBS"),
+                        senderNames = listOf("Clubs & Communities"),
+                        type = NotificationType.SYSTEM
+                    )
+                )
+                _uiState.update { it.copy(successMessage = "Volunteer request rejected.") }
+                loadVolunteerRequests()
+            }.onFailure { e ->
+                _uiState.update { it.copy(error = e.localizedMessage, isLoading = false) }
+            }
         }
     }
 

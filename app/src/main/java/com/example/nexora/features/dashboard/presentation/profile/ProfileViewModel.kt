@@ -33,7 +33,7 @@ data class ProfileUiState(
     val linkedAccounts: LinkedAccounts = LinkedAccounts(),
     val completeness: ProfileCompleteness = ProfileCompleteness(),
     val attendancePercentage: Float = 0f,
-    val cgpa: Float = 8.8f,
+    val cgpa: Float = 0.0f,
     val joinedClubs: List<Organization> = emptyList(),
     val registeredEvents: List<Event> = emptyList(),
     val communityStats: Map<String, Int> = mapOf(
@@ -316,6 +316,21 @@ class ProfileViewModel @Inject constructor(
                 loadProfileData()
             } else {
                 _uiState.update { it.copy(errorMessage = "Failed to upload picture") }
+            }
+            _uiState.update { it.copy(isLoading = false) }
+        }
+    }
+
+    fun uploadBannerPicture(uri: Uri) {
+        val uid = authRepository.getCurrentUser()?.uid ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true) }
+            val res = profileRepository.uploadBannerPicture(uid, uri)
+            if (res.isSuccess) {
+                _uiState.update { it.copy(successMessage = "Banner updated successfully!") }
+                loadProfileData()
+            } else {
+                _uiState.update { it.copy(errorMessage = "Failed to upload banner") }
             }
             _uiState.update { it.copy(isLoading = false) }
         }

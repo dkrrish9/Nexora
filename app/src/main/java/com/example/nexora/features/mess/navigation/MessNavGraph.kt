@@ -19,6 +19,7 @@ object MessRoutes {
     const val MANAGE_ANNOUNCEMENTS = "mess_manage_announcements"
     const val MY_FEEDBACK = "mess_my_feedback"
     const val COMMITTEE_FEEDBACK = "mess_committee_feedback"
+    const val ROLE_REQUESTS = "mess_role_requests"
 }
 
 fun NavGraphBuilder.messNavGraph(navController: NavHostController) {
@@ -58,7 +59,8 @@ fun NavGraphBuilder.messNavGraph(navController: NavHostController) {
                 onNavigateToMenuEditor = { navController.navigate(MessRoutes.MENU_MANAGEMENT) },
                 onNavigateToManageTimings = { navController.navigate(MessRoutes.MANAGE_TIMINGS) },
                 onNavigateToManageAnnouncements = { navController.navigate(MessRoutes.MANAGE_ANNOUNCEMENTS) },
-                onNavigateToFeedbackDashboard = { navController.navigate(MessRoutes.COMMITTEE_FEEDBACK) }
+                onNavigateToFeedbackDashboard = { navController.navigate(MessRoutes.COMMITTEE_FEEDBACK) },
+                onNavigateToRoleRequests = { navController.navigate(MessRoutes.ROLE_REQUESTS) }
             )
         }
         composable(MessRoutes.MENU_MANAGEMENT) {
@@ -83,6 +85,11 @@ fun NavGraphBuilder.messNavGraph(navController: NavHostController) {
         }
         composable(MessRoutes.COMMITTEE_FEEDBACK) {
             com.example.nexora.features.mess.presentation.committee.feedback.CommitteeFeedbackDashboardScreen(
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+        composable(MessRoutes.ROLE_REQUESTS) {
+            com.example.nexora.features.mess.presentation.committee.MessRoleRequestsScreen(
                 onNavigateBack = { navController.popBackStack() }
             )
         }

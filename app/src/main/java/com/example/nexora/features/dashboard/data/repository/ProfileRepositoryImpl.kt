@@ -158,7 +158,43 @@ class ProfileRepositoryImpl @Inject constructor(
             Result.failure(e)
         }
     }
+    override suspend fun getAllRoleRequests(): Result<List<RoleRequest>> {
+        return try {
+            val list = firestoreProfileDataSource.getAllRoleRequests()
+            profileDao.upsertRoleRequests(list.map { it.toEntity() })
+            Result.success(list)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
 
+    override suspend fun updateRoleRequestStatus(requestId: String, status: RoleRequestStatus): Result<Unit> {
+        return try {
+            firestoreProfileDataSource.updateRoleRequestStatus(requestId, status)
+            // also update local cache
+            val localList = firestoreProfileDataSource.getAllRoleRequests()
+            profileDao.upsertRoleRequests(localList.map { it.toEntity() })
+            
+            // Update local User cache
+            val snap = firestoreProfileDataSource.getRoleRequestById(requestId)
+            if (snap != null) {
+                val userId = snap.userId
+                val userEntity = userDao.getUserById(userId)
+                if (userEntity != null) {
+                    val pending = userEntity.pendingRoleRequests.filter { it != snap.requestedRole }
+                    val roles = if (status == RoleRequestStatus.APPROVED && !userEntity.roles.contains(snap.requestedRole)) {
+                        userEntity.roles + snap.requestedRole
+                    } else {
+                        userEntity.roles
+                    }
+                    userDao.upsertUser(userEntity.copy(roles = roles, pendingRoleRequests = pending))
+                }
+            }
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
     // --- Privacy Settings ---
     override fun observePrivacySettings(userId: String): Flow<PrivacySettings> {
         return profileDao.getPrivacySettingsFlow(userId).map { entity ->
@@ -219,6 +255,23 @@ class ProfileRepositoryImpl @Inject constructor(
             val localUser = userDao.getUserById(userId)
             if (localUser != null) {
                 val updated = localUser.copy(profilePicUrl = secureUrl)
+                userDao.upsertUser(updated)
+                firestoreUserDataSource.saveUser(updated.toDomain())
+            }
+            Result.success(secureUrl)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun uploadBannerPicture(userId: String, imageUri: Uri): Result<String> {
+        return try {
+            val uploadRes = cloudinaryUploadService.uploadFile(imageUri)
+            val secureUrl = uploadRes.getOrNull()?.secureUrl ?: throw Exception("Banner upload failed")
+            
+            val localUser = userDao.getUserById(userId)
+            if (localUser != null) {
+                val updated = localUser.copy(bannerPicUrl = secureUrl)
                 userDao.upsertUser(updated)
                 firestoreUserDataSource.saveUser(updated.toDomain())
             }

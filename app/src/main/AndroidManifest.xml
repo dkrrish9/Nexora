@@ -58,6 +58,64 @@
                 android:value="androidx.startup"
                 tools:node="remove" />
         </provider>
+
+        <!-- Widget Configuration Activity -->
+        <activity
+            android:name=".core.widget.WidgetConfigureActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Nexora">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <!-- Classes Widget -->
+        <receiver
+            android:name=".core.widget.ClassesWidgetProvider"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/classes_widget_info" />
+        </receiver>
+
+        <!-- Attendance Widget -->
+        <receiver
+            android:name=".core.widget.AttendanceWidgetProvider"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/attendance_widget_info" />
+        </receiver>
+
+        <!-- Mess Widget -->
+        <receiver
+            android:name=".core.widget.MessWidgetProvider"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/mess_widget_info" />
+        </receiver>
+
+        <!-- Assignment Widget -->
+        <receiver
+            android:name=".core.widget.AssignmentWidgetProvider"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/assignment_widget_info" />
+        </receiver>
     </application>
 
 </manifest>

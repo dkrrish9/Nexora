@@ -1,5 +1,6 @@
 package com.example.nexora
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -61,6 +62,26 @@ class MainActivity : ComponentActivity() {
                     ) {
                         Surface(modifier = Modifier.fillMaxSize().imePadding()) {
                             val navController = rememberNavController()
+
+                            androidx.compose.runtime.LaunchedEffect(splashDestination, intent) {
+                                if (splashDestination == SplashDestination.Dashboard) {
+                                    val action = intent?.getStringExtra("WIDGET_TAP_ACTION")
+                                    if (action != null) {
+                                        intent.removeExtra("WIDGET_TAP_ACTION")
+                                        try {
+                                            when (action) {
+                                                "timetable" -> navController.navigate("timetable")
+                                                "attendance" -> navController.navigate("attendance")
+                                                "assignments" -> navController.navigate("assignments")
+                                                "mess" -> navController.navigate("mess_root")
+                                            }
+                                        } catch (e: Exception) {
+                                            android.util.Log.e("MainActivity", "Failed to navigate to widget action", e)
+                                        }
+                                    }
+                                }
+                            }
+
                             val startDest = when (splashDestination) {
                                 SplashDestination.Login -> com.example.nexora.ui.navigation.Routes.LOGIN
                                 SplashDestination.Onboarding -> com.example.nexora.ui.navigation.Routes.ONBOARDING
@@ -72,5 +93,10 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
     }
 }

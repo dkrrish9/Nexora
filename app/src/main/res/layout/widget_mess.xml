@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_container"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg_light"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <!-- Header Section -->
+    <TextView
+        android:id="@+id/widget_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Today's Mess Menu"
+        android:textColor="#1E1E1E"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        android:paddingBottom="6dp" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#E0E0E0"
+        android:layout_marginBottom="6dp" />
+
+    <!-- Empty State View -->
+    <TextView
+        android:id="@+id/widget_empty_text"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:text="Menu Not Available"
+        android:textColor="#757575"
+        android:textSize="12sp"
+        android:visibility="gone" />
+
+    <!-- Meals List Container -->
+    <LinearLayout
+        android:id="@+id/meals_container"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <!-- Breakfast Row -->
+        <LinearLayout
+            android:id="@+id/container_breakfast"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:padding="4dp"
+            android:layout_marginBottom="2dp"
+            android:gravity="center_vertical">
+
+            <TextView
+                android:id="@+id/label_breakfast"
+                android:layout_width="70dp"
+                android:layout_height="wrap_content"
+                android:text="Breakfast"
+                android:textColor="#1E1E1E"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/menu_breakfast"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Poha, Tea"
+                android:textColor="#757575"
+                android:textSize="11sp"
+                android:singleLine="true" />
+        </LinearLayout>
+
+        <!-- Lunch Row -->
+        <LinearLayout
+            android:id="@+id/container_lunch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:padding="4dp"
+            android:layout_marginBottom="2dp"
+            android:gravity="center_vertical">
+
+            <TextView
+                android:id="@+id/label_lunch"
+                android:layout_width="70dp"
+                android:layout_height="wrap_content"
+                android:text="Lunch"
+                android:textColor="#1E1E1E"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/menu_lunch"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Rice, Dal, Paneer"
+                android:textColor="#757575"
+                android:textSize="11sp"
+                android:singleLine="true" />
+        </LinearLayout>
+
+        <!-- Snacks Row -->
+        <LinearLayout
+            android:id="@+id/container_snacks"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:padding="4dp"
+            android:layout_marginBottom="2dp"
+            android:gravity="center_vertical">
+
+            <TextView
+                android:id="@+id/label_snacks"
+                android:layout_width="70dp"
+                android:layout_height="wrap_content"
+                android:text="Snack"
+                android:textColor="#1E1E1E"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/menu_snacks"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Samosa, Tea"
+                android:textColor="#757575"
+                android:textSize="11sp"
+                android:singleLine="true" />
+        </LinearLayout>
+
+        <!-- Dinner Row -->
+        <LinearLayout
+            android:id="@+id/container_dinner"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:padding="4dp"
+            android:gravity="center_vertical">
+
+            <TextView
+                android:id="@+id/label_dinner"
+                android:layout_width="70dp"
+                android:layout_height="wrap_content"
+                android:text="Dinner"
+                android:textColor="#1E1E1E"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/menu_dinner"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Chapati, Rajma"
+                android:textColor="#757575"
+                android:textSize="11sp"
+                android:singleLine="true" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

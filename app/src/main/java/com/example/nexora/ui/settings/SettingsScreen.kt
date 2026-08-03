@@ -85,6 +85,7 @@ fun SettingsScreen(
         SettingsSubScreen.Accessibility -> "Accessibility"
         SettingsSubScreen.About -> "About Nexora"
         SettingsSubScreen.SyncDashboard -> "Offline Sync"
+        SettingsSubScreen.Widgets -> "Widgets"
     }
 
     Scaffold(
@@ -154,6 +155,7 @@ fun SettingsScreen(
                     SettingsSubScreen.Accessibility -> AccessibilityScreen(viewModel = viewModel, language = language)
                     SettingsSubScreen.About -> AboutScreen(language = language)
                     SettingsSubScreen.SyncDashboard -> SyncDashboardScreen(language = language)
+                    SettingsSubScreen.Widgets -> WidgetsSettingsScreen(viewModel = viewModel, language = language)
                 }
             }
         }
@@ -279,6 +281,13 @@ fun SettingsHomeScreen(
                 title = "Offline Sync",
                 subtitle = "Intelligent sync and offline status",
                 keywords = listOf("sync", "offline", "connection", "pending", "upload", "workmanager", "save")
+            ),
+            SettingsCategoryItem(
+                screen = SettingsSubScreen.Widgets,
+                icon = Icons.Outlined.Widgets,
+                title = "Widgets",
+                subtitle = "Home screen widget preferences",
+                keywords = listOf("widget", "home screen", "classes", "attendance", "mess", "assignment", "refresh")
             )
         )
     }
@@ -1367,5 +1376,253 @@ fun SyncDashboardScreen(language: String) {
             }
             Spacer(modifier = Modifier.height(spacing.large))
         }
+    }
+}
+
+@Composable
+fun WidgetsSettingsScreen(viewModel: SettingsViewModel, language: String) {
+    val spacing = LocalSpacing.current
+    val autoRefresh by viewModel.widgetAutoRefresh.collectAsState()
+    val refreshFrequency by viewModel.widgetRefreshFrequency.collectAsState()
+    val appearance by viewModel.widgetAppearance.collectAsState()
+    val dynamicColors by viewModel.widgetDynamicColors.collectAsState()
+    val transparentBg by viewModel.widgetTransparentBg.collectAsState()
+    val context = LocalContext.current
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = spacing.medium)
+    ) {
+        Spacer(modifier = Modifier.height(spacing.small))
+
+        Text(
+            text = "Configure how your home screen widgets look and behave.".localized(),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(bottom = spacing.medium)
+        )
+
+        // --- Refresh Section ---
+        Text(
+            text = "Refresh".localized(),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(bottom = spacing.small)
+        )
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+            shape = RoundedCornerShape(12.dp)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Automatic Refresh".localized(),
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                        Text(
+                            text = "Update widgets periodically in the background".localized(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = autoRefresh,
+                        onCheckedChange = { viewModel.setWidgetAutoRefresh(it) }
+                    )
+                }
+
+                if (autoRefresh) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = "Refresh Interval".localized(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf(15, 30, 60, 120).forEach { minutes ->
+                            val label = if (minutes < 60) "${minutes}m" else "${minutes / 60}h"
+                            FilterChip(
+                                selected = refreshFrequency == minutes,
+                                onClick = { viewModel.setWidgetRefreshFrequency(minutes) },
+                                label = { Text(label) }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(spacing.medium))
+
+        // --- Appearance Section ---
+        Text(
+            text = "Appearance".localized(),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(bottom = spacing.small)
+        )
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+            shape = RoundedCornerShape(12.dp)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = "Widget Theme".localized(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf("SYSTEM" to "System", "LIGHT" to "Light", "DARK" to "Dark").forEach { (value, label) ->
+                        FilterChip(
+                            selected = appearance == value,
+                            onClick = { viewModel.setWidgetAppearance(value) },
+                            label = { Text(label.localized()) }
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Dynamic Colors".localized(),
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                        Text(
+                            text = "Match widgets to your wallpaper colors (Android 12+)".localized(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = dynamicColors,
+                        onCheckedChange = { viewModel.setWidgetDynamicColors(it) }
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Transparent Background".localized(),
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                        Text(
+                            text = "Use a semi-transparent widget background".localized(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = transparentBg,
+                        onCheckedChange = { viewModel.setWidgetTransparentBg(it) }
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(spacing.medium))
+
+        // --- Manual Refresh Button ---
+        Button(
+            onClick = {
+                com.example.nexora.core.widget.updateAllWidgets(context)
+                Toast.makeText(context, "Widgets refreshed", Toast.LENGTH_SHORT).show()
+            },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp)
+        ) {
+            Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.width(8.dp))
+            Text("Refresh All Widgets Now".localized())
+        }
+
+        Spacer(modifier = Modifier.height(spacing.medium))
+
+        // --- Available Widgets Info ---
+        Text(
+            text = "Available Widgets".localized(),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(bottom = spacing.small)
+        )
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+            shape = RoundedCornerShape(12.dp)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                listOf(
+                    "Today's Classes" to "Shows your scheduled classes for today with time, faculty, and room details.",
+                    "Attendance Overview" to "Displays your overall or subject-specific attendance with target tracking.",
+                    "Mess Menu" to "Shows the mess menu for the current day, highlighting the active meal.",
+                    "Next Assignment" to "Displays your nearest pending assignment with due date and priority."
+                ).forEachIndexed { index, (title, description) ->
+                    Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                        Text(
+                            text = title.localized(),
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = description.localized(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    if (index < 3) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(vertical = 4.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(spacing.medium))
+
+        Text(
+            text = "Long-press on your home screen and select Widgets to add Nexora widgets.".localized(),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(bottom = spacing.large)
+        )
     }
 }

@@ -2,6 +2,7 @@ package com.example.nexora.core.sync
 
 import android.content.Context
 import android.util.Log
+import com.example.nexora.core.widget.updateAllWidgets
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
@@ -70,6 +71,7 @@ class SyncWorker @AssistedInject constructor(
             Result.retry()
         } else {
             syncStatusManager.setSyncState(SyncState.SUCCESS)
+            updateAllWidgets(context)
             Result.success()
         }
     }

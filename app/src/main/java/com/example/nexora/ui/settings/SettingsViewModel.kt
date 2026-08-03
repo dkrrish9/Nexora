@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.nexora.core.theme.ThemeMode
 import com.example.nexora.core.theme.ThemePreferenceManager
+import com.example.nexora.core.widget.WidgetPreferenceManager
 import com.example.nexora.data.repository.AuthRepository
 import com.example.nexora.data.repository.UserRepository
 import com.example.nexora.data.local.NexoraDatabase
@@ -53,6 +54,7 @@ sealed class SettingsSubScreen {
     object Accessibility : SettingsSubScreen()
     object About : SettingsSubScreen()
     object SyncDashboard : SettingsSubScreen()
+    object Widgets : SettingsSubScreen()
 }
 
 @HiltViewModel
@@ -63,8 +65,45 @@ class SettingsViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val userRepository: UserRepository,
     private val database: NexoraDatabase,
+    val widgetPreferenceManager: WidgetPreferenceManager,
     @ApplicationContext private val context: Context
 ) : ViewModel() {
+
+    // --- Widget Preferences ---
+    val widgetAutoRefresh: StateFlow<Boolean> = widgetPreferenceManager.autoRefresh
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
+    val widgetRefreshFrequency: StateFlow<Int> = widgetPreferenceManager.refreshFrequency
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 30)
+
+    val widgetAppearance: StateFlow<String> = widgetPreferenceManager.appearance
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "SYSTEM")
+
+    val widgetDynamicColors: StateFlow<Boolean> = widgetPreferenceManager.dynamicColors
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
+    val widgetTransparentBg: StateFlow<Boolean> = widgetPreferenceManager.transparentBackground
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    fun setWidgetAutoRefresh(enabled: Boolean) {
+        viewModelScope.launch { widgetPreferenceManager.setAutoRefresh(enabled) }
+    }
+
+    fun setWidgetRefreshFrequency(minutes: Int) {
+        viewModelScope.launch { widgetPreferenceManager.setRefreshFrequency(minutes) }
+    }
+
+    fun setWidgetAppearance(appearance: String) {
+        viewModelScope.launch { widgetPreferenceManager.setAppearance(appearance) }
+    }
+
+    fun setWidgetDynamicColors(enabled: Boolean) {
+        viewModelScope.launch { widgetPreferenceManager.setDynamicColors(enabled) }
+    }
+
+    fun setWidgetTransparentBg(enabled: Boolean) {
+        viewModelScope.launch { widgetPreferenceManager.setTransparentBackground(enabled) }
+    }
 
     // --- Search Queries & Search State ---
     private val _searchQuery = MutableStateFlow("")

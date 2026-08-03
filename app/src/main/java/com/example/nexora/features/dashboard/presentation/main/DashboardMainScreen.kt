@@ -84,7 +84,10 @@ fun DashboardMainScreen(
                     val selected = currentDestination?.hierarchy?.any { it.route == item.route } == true
                     NavigationBarItem(
                         icon = { Icon(item.icon, contentDescription = item.title) },
-                        label = { Text(item.title) },
+                        label = {
+                            val locTitle = item.title
+                            Text(com.example.nexora.ui.settings.Translator.translate(locTitle, com.example.nexora.ui.settings.LocalLanguage.current))
+                        },
                         selected = selected,
                         onClick = {
                             navController.navigate(item.route) {

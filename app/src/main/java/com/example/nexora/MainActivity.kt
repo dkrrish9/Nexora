@@ -41,18 +41,33 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val themeMode by themeViewModel.themeMode.collectAsState()
+            val dynamicColor by themeViewModel.dynamicColorEnabled.collectAsState()
+            val fontSize by themeViewModel.fontSize.collectAsState()
+            val displayDensity by themeViewModel.displayDensity.collectAsState()
+            val language by themeViewModel.language.collectAsState()
+            val highContrast by themeViewModel.highContrast.collectAsState()
+            val reduceAnimations by themeViewModel.reduceAnimations.collectAsState()
             val splashDestination by authViewModel.splashDestination.collectAsState()
             
             if (splashDestination != SplashDestination.Checking) {
-                NexoraTheme(themeMode = themeMode) {
-                    Surface(modifier = Modifier.fillMaxSize().imePadding()) {
-                        val navController = rememberNavController()
-                        val startDest = when (splashDestination) {
-                            SplashDestination.Login -> com.example.nexora.ui.navigation.Routes.LOGIN
-                            SplashDestination.Onboarding -> com.example.nexora.ui.navigation.Routes.ONBOARDING
-                            else -> com.example.nexora.ui.navigation.Routes.DASHBOARD
+                androidx.compose.runtime.CompositionLocalProvider(com.example.nexora.ui.settings.LocalLanguage provides language) {
+                    NexoraTheme(
+                        themeMode = themeMode,
+                        dynamicColor = dynamicColor,
+                        fontSizeSetting = fontSize,
+                        displayDensitySetting = displayDensity,
+                        highContrastSetting = highContrast,
+                        reduceAnimationsSetting = reduceAnimations
+                    ) {
+                        Surface(modifier = Modifier.fillMaxSize().imePadding()) {
+                            val navController = rememberNavController()
+                            val startDest = when (splashDestination) {
+                                SplashDestination.Login -> com.example.nexora.ui.navigation.Routes.LOGIN
+                                SplashDestination.Onboarding -> com.example.nexora.ui.navigation.Routes.ONBOARDING
+                                else -> com.example.nexora.ui.navigation.Routes.DASHBOARD
+                            }
+                            NexoraNavGraph(navController = navController, startDestination = startDest)
                         }
-                        NexoraNavGraph(navController = navController, startDestination = startDest)
                     }
                 }
             }

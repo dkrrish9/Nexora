@@ -25,6 +25,11 @@ class ThemePreferenceManager @Inject constructor(
     private val REDUCE_ANIMATIONS_KEY = booleanPreferencesKey("accessibility_reduce_animations")
     private val LARGER_TEXT_KEY = booleanPreferencesKey("accessibility_larger_text")
     private val IMPROVE_TOUCH_TARGETS_KEY = booleanPreferencesKey("accessibility_improve_touch_targets")
+    private val LAST_SYNC_TIME_KEY = longPreferencesKey("last_sync_time")
+
+    val lastSyncTime: Flow<Long> = context.dataStore.data.map { preferences ->
+        preferences[LAST_SYNC_TIME_KEY] ?: 0L
+    }
 
     val themeMode: Flow<ThemeMode> = context.dataStore.data.map { preferences ->
         val themeString = preferences[THEME_KEY] ?: ThemeMode.SYSTEM.name
@@ -118,6 +123,12 @@ class ThemePreferenceManager @Inject constructor(
     suspend fun saveImproveTouchTargets(enabled: Boolean) {
         context.dataStore.edit { preferences ->
             preferences[IMPROVE_TOUCH_TARGETS_KEY] = enabled
+        }
+    }
+
+    suspend fun saveLastSyncTime(time: Long) {
+        context.dataStore.edit { preferences ->
+            preferences[LAST_SYNC_TIME_KEY] = time
         }
     }
 }

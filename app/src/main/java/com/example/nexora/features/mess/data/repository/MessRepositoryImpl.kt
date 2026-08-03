@@ -9,6 +9,16 @@ import com.example.nexora.features.mess.domain.model.Meal
 import com.example.nexora.features.mess.domain.model.MessTiming
 import com.example.nexora.features.mess.domain.repository.MessRepository
 import com.example.nexora.features.mess.data.mapper.toDomain
+import android.content.Context
+import android.util.Log
+import androidx.work.Constraints
+import androidx.work.NetworkType
+import androidx.work.WorkManager
+import com.example.nexora.data.local.PendingSyncDao
+import com.example.nexora.data.local.PendingSyncEntity
+import com.squareup.moshi.Moshi
+import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -19,9 +29,36 @@ import javax.inject.Singleton
 
 @Singleton
 class MessRepositoryImpl @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val dao: MessDao,
-    private val remoteDataSource: FirestoreMessDataSource
+    private val remoteDataSource: FirestoreMessDataSource,
+    private val pendingSyncDao: PendingSyncDao
 ) : MessRepository {
+
+    private val moshi = Moshi.Builder().add(KotlinJsonAdapterFactory()).build()
+
+    private suspend inline fun <reified T> queueAction(actionType: String, data: T) {
+        val serialized = moshi.adapter(T::class.java).toJson(data)
+        pendingSyncDao.insertAction(
+            PendingSyncEntity(
+                actionType = actionType,
+                serializedData = serialized
+            )
+        )
+        triggerImmediateSync()
+    }
+
+    private fun triggerImmediateSync() {
+        try {
+            val workManager = WorkManager.getInstance(context)
+            val oneTimeRequest = androidx.work.OneTimeWorkRequestBuilder<com.example.nexora.core.sync.SyncWorker>()
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .build()
+            workManager.enqueue(oneTimeRequest)
+        } catch (e: Exception) {
+            Log.e("MessRepository", "Failed to trigger WorkManager", e)
+        }
+    }
 
     private val scope = CoroutineScope(Dispatchers.IO)
 
@@ -64,7 +101,10 @@ class MessRepositoryImpl @Inject constructor(
 
     override suspend fun submitFeedback(feedback: Feedback): Result<Unit> {
         return try {
-            remoteDataSource.submitFeedback(feedback)
+            val finalId = if (feedback.feedbackId.isBlank()) "feed_" + System.currentTimeMillis() else feedback.feedbackId
+            val finalFeedback = feedback.copy(feedbackId = finalId)
+            // Save locally if there's any local storage (though feedback isn't cached locally in messDao, we can queue it)
+            queueAction("SUBMIT_FEEDBACK", finalFeedback)
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)

@@ -7,6 +7,16 @@ import com.example.nexora.features.events.data.remote.FirestoreEventsDataSource
 import com.example.nexora.features.events.domain.model.Event
 import com.example.nexora.features.events.domain.model.EventRegistration
 import com.example.nexora.features.events.domain.repository.EventsRepository
+import android.content.Context
+import android.util.Log
+import androidx.work.Constraints
+import androidx.work.NetworkType
+import androidx.work.WorkManager
+import com.example.nexora.data.local.PendingSyncDao
+import com.example.nexora.data.local.PendingSyncEntity
+import com.squareup.moshi.Moshi
+import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -17,9 +27,48 @@ import javax.inject.Singleton
 
 @Singleton
 class EventsRepositoryImpl @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val dao: EventsDao,
-    private val remoteDataSource: FirestoreEventsDataSource
+    private val remoteDataSource: FirestoreEventsDataSource,
+    private val pendingSyncDao: PendingSyncDao
 ) : EventsRepository {
+
+    private val moshi = Moshi.Builder().add(KotlinJsonAdapterFactory()).build()
+
+    private suspend inline fun <reified T> queueAction(actionType: String, data: T) {
+        val serialized = moshi.adapter(T::class.java).toJson(data)
+        pendingSyncDao.insertAction(
+            PendingSyncEntity(
+                actionType = actionType,
+                serializedData = serialized
+            )
+        )
+        triggerImmediateSync()
+    }
+
+    private suspend fun queueMapAction(actionType: String, map: Map<String, String>) {
+        val type = com.squareup.moshi.Types.newParameterizedType(Map::class.java, String::class.java, String::class.java)
+        val serialized = moshi.adapter<Map<String, String>>(type).toJson(map)
+        pendingSyncDao.insertAction(
+            PendingSyncEntity(
+                actionType = actionType,
+                serializedData = serialized
+            )
+        )
+        triggerImmediateSync()
+    }
+
+    private fun triggerImmediateSync() {
+        try {
+            val workManager = WorkManager.getInstance(context)
+            val oneTimeRequest = androidx.work.OneTimeWorkRequestBuilder<com.example.nexora.core.sync.SyncWorker>()
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .build()
+            workManager.enqueue(oneTimeRequest)
+        } catch (e: Exception) {
+            Log.e("EventsRepository", "Failed to trigger WorkManager", e)
+        }
+    }
 
     private val scope = CoroutineScope(Dispatchers.IO)
 
@@ -105,7 +154,12 @@ class EventsRepositoryImpl @Inject constructor(
 
     override suspend fun registerForEvent(registration: EventRegistration): Result<Unit> {
         return try {
-            remoteDataSource.registerForEvent(registration)
+            val local = dao.getEventById(registration.eventId)
+            if (local != null) {
+                val updated = local.copy(registeredCount = local.registeredCount + 1)
+                dao.insertEvents(listOf(updated))
+            }
+            queueAction("REGISTER_EVENT", registration)
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
@@ -114,7 +168,13 @@ class EventsRepositoryImpl @Inject constructor(
 
     override suspend fun cancelRegistration(eventId: String, studentId: String): Result<Unit> {
         return try {
-            remoteDataSource.cancelRegistration(eventId, studentId)
+            val local = dao.getEventById(eventId)
+            if (local != null) {
+                val updated = local.copy(registeredCount = maxOf(0, local.registeredCount - 1))
+                dao.insertEvents(listOf(updated))
+            }
+            // Enqueue cancel request in SyncWorker
+            queueMapAction("CANCEL_REGISTRATION", mapOf("eventId" to eventId, "studentId" to studentId))
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)

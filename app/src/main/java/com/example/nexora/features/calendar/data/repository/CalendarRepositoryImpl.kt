@@ -7,6 +7,16 @@ import com.example.nexora.features.calendar.data.local.entities.*
 import com.example.nexora.features.academics.domain.repository.AcademicsRepository
 import com.example.nexora.features.events.domain.repository.EventsRepository
 import com.google.firebase.firestore.FirebaseFirestore
+import android.content.Context
+import android.util.Log
+import androidx.work.Constraints
+import androidx.work.NetworkType
+import androidx.work.WorkManager
+import com.example.nexora.data.local.PendingSyncDao
+import com.example.nexora.data.local.PendingSyncEntity
+import com.squareup.moshi.Moshi
+import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.combine
@@ -23,11 +33,38 @@ import javax.inject.Singleton
 
 @Singleton
 class CalendarRepositoryImpl @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val academicsRepository: AcademicsRepository,
     private val eventsRepository: EventsRepository,
     private val calendarDao: CalendarDao,
-    private val firestore: FirebaseFirestore
+    private val firestore: FirebaseFirestore,
+    private val pendingSyncDao: PendingSyncDao
 ) : CalendarRepository {
+
+    private val moshi = Moshi.Builder().add(KotlinJsonAdapterFactory()).build()
+
+    private suspend inline fun <reified T> queueAction(actionType: String, data: T) {
+        val serialized = moshi.adapter(T::class.java).toJson(data)
+        pendingSyncDao.insertAction(
+            PendingSyncEntity(
+                actionType = actionType,
+                serializedData = serialized
+            )
+        )
+        triggerImmediateSync()
+    }
+
+    private fun triggerImmediateSync() {
+        try {
+            val workManager = WorkManager.getInstance(context)
+            val oneTimeRequest = androidx.work.OneTimeWorkRequestBuilder<com.example.nexora.core.sync.SyncWorker>()
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .build()
+            workManager.enqueue(oneTimeRequest)
+        } catch (e: Exception) {
+            Log.e("CalendarRepository", "Failed to trigger WorkManager", e)
+        }
+    }
 
     private val scope = CoroutineScope(Dispatchers.IO)
     private val activeListeners = mutableMapOf<String, com.google.firebase.firestore.ListenerRegistration>()
@@ -221,29 +258,16 @@ class CalendarRepositoryImpl @Inject constructor(
     override suspend fun savePersonalTask(task: PersonalTask): Result<Unit> = runCatching {
         var finalTask = task
         if (task.id.isBlank()) {
-            val newRef = firestore.collection("personal_tasks").document()
-            finalTask = task.copy(id = newRef.id)
+            val newId = firestore.collection("personal_tasks").document().id
+            finalTask = task.copy(id = newId)
         }
-        val data = mapOf(
-            "id" to finalTask.id,
-            "userId" to finalTask.userId,
-            "title" to finalTask.title,
-            "description" to finalTask.description,
-            "date" to finalTask.date,
-            "startTime" to finalTask.startTime,
-            "endTime" to finalTask.endTime,
-            "reminderTime" to finalTask.reminderTime,
-            "isCompleted" to finalTask.isCompleted
-        )
-        // Update local first for instant offline response
         calendarDao.insertPersonalTask(PersonalTaskEntity.fromDomain(finalTask))
-        // Update remote
-        firestore.collection("personal_tasks").document(finalTask.id).set(data).await()
+        queueAction("CREATE_CALENDAR_TASK", finalTask)
     }
 
     override suspend fun deletePersonalTask(taskId: String): Result<Unit> = runCatching {
         calendarDao.deletePersonalTaskById(taskId)
-        firestore.collection("personal_tasks").document(taskId).delete().await()
+        queueAction("DELETE_CALENDAR_TASK", taskId)
     }
 
     private fun startHolidaySyncListener() {

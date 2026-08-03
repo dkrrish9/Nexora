@@ -13,6 +13,16 @@ import com.example.nexora.features.notifications.domain.model.NotificationType
 import com.example.nexora.features.notifications.domain.model.TargetType
 import com.example.nexora.features.notifications.domain.repository.NotificationsRepository
 import com.example.nexora.features.community.domain.repository.CommunityRepository
+import android.content.Context
+import android.util.Log
+import androidx.work.Constraints
+import androidx.work.NetworkType
+import androidx.work.WorkManager
+import com.example.nexora.data.local.PendingSyncDao
+import com.example.nexora.data.local.PendingSyncEntity
+import com.squareup.moshi.Moshi
+import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -24,11 +34,50 @@ import javax.inject.Singleton
 
 @Singleton
 class CommunityRepositoryImpl @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val db: FirebaseFirestore,
     private val dao: CommunityDao,
     private val auth: FirebaseAuth,
-    private val notificationsRepository: NotificationsRepository
+    private val notificationsRepository: NotificationsRepository,
+    private val pendingSyncDao: PendingSyncDao
 ) : CommunityRepository {
+
+    private val moshi = Moshi.Builder().add(KotlinJsonAdapterFactory()).build()
+
+    private suspend inline fun <reified T> queueAction(actionType: String, data: T) {
+        val serialized = moshi.adapter(T::class.java).toJson(data)
+        pendingSyncDao.insertAction(
+            PendingSyncEntity(
+                actionType = actionType,
+                serializedData = serialized
+            )
+        )
+        triggerImmediateSync()
+    }
+
+    private suspend fun queueMapAction(actionType: String, map: Map<String, String>) {
+        val type = com.squareup.moshi.Types.newParameterizedType(Map::class.java, String::class.java, String::class.java)
+        val serialized = moshi.adapter<Map<String, String>>(type).toJson(map)
+        pendingSyncDao.insertAction(
+            PendingSyncEntity(
+                actionType = actionType,
+                serializedData = serialized
+            )
+        )
+        triggerImmediateSync()
+    }
+
+    private fun triggerImmediateSync() {
+        try {
+            val workManager = WorkManager.getInstance(context)
+            val oneTimeRequest = androidx.work.OneTimeWorkRequestBuilder<com.example.nexora.core.sync.SyncWorker>()
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .build()
+            workManager.enqueue(oneTimeRequest)
+        } catch (e: Exception) {
+            Log.e("CommunityRepository", "Failed to trigger WorkManager", e)
+        }
+    }
 
     private val scope = CoroutineScope(Dispatchers.IO)
     private var discussionsListener: ListenerRegistration? = null
@@ -154,50 +203,41 @@ class CommunityRepositoryImpl @Inject constructor(
     }
 
     override suspend fun createDiscussion(discussion: Discussion): Result<Unit> = try {
-        val docRef = db.collection("discussions").document()
-        val finalItem = discussion.copy(id = docRef.id)
-        docRef.set(finalItem).await()
-        // Increment user contribution score for creating post
-        incrementContributionScore(discussion.authorId, 5)
+        val finalId = if (discussion.id.isBlank()) db.collection("discussions").document().id else discussion.id
+        val finalItem = discussion.copy(id = finalId)
+        dao.upsertDiscussion(finalItem.toEntity())
+        queueAction("CREATE_DISCUSSION", finalItem)
         Result.success(Unit)
     } catch (e: Exception) {
         Result.failure(e)
     }
 
     override suspend fun updateDiscussion(discussion: Discussion): Result<Unit> = try {
-        db.collection("discussions").document(discussion.id).set(discussion).await()
+        dao.upsertDiscussion(discussion.toEntity())
+        queueAction("CREATE_DISCUSSION", discussion)
         Result.success(Unit)
     } catch (e: Exception) {
         Result.failure(e)
     }
 
     override suspend fun deleteDiscussion(id: String): Result<Unit> = try {
-        db.collection("discussions").document(id).delete().await()
         dao.deleteDiscussionById(id)
-        // Also delete associated comments
-        db.collection("comments").whereEqualTo("discussionId", id).get().await().documents.forEach { doc ->
-            doc.reference.delete()
-        }
         dao.deleteCommentsForDiscussion(id)
+        queueAction("DELETE_DISCUSSION", id)
         Result.success(Unit)
     } catch (e: Exception) {
         Result.failure(e)
     }
 
     override suspend fun incrementViewCount(discussionId: String, userId: String): Result<Unit> = try {
-        val discRef = db.collection("discussions").document(discussionId)
-        val snapshot = discRef.get().await()
-        val discussion = snapshot.toObject(Discussion::class.java)
-        if (discussion != null) {
+        val local = dao.getDiscussionById(discussionId)
+        if (local != null) {
+            val discussion = local.toDomain()
             if (!discussion.viewedBy.contains(userId)) {
-                discRef.update(
-                    "viewedBy", FieldValue.arrayUnion(userId),
-                    "viewCount", discussion.viewCount + 1
-                ).await()
-                
                 val newViewedBy = discussion.viewedBy + userId
-                val entity = discussion.copy(viewCount = discussion.viewCount + 1, viewedBy = newViewedBy).toEntity()
-                dao.upsertDiscussion(entity)
+                val updated = discussion.copy(viewCount = discussion.viewCount + 1, viewedBy = newViewedBy)
+                dao.upsertDiscussion(updated.toEntity())
+                queueAction("CREATE_DISCUSSION", updated)
             }
         }
         Result.success(Unit)
@@ -206,10 +246,9 @@ class CommunityRepositoryImpl @Inject constructor(
     }
 
     override suspend fun toggleLikeDiscussion(discussionId: String, userId: String): Result<Unit> = try {
-        val docRef = db.collection("discussions").document(discussionId)
-        val doc = docRef.get().await()
-        val discussion = doc.toObject(Discussion::class.java)
-        if (discussion != null) {
+        val local = dao.getDiscussionById(discussionId)
+        if (local != null) {
+            val discussion = local.toDomain()
             val liked = discussion.likedBy.contains(userId)
             val updatedLikes = if (liked) {
                 discussion.likedBy - userId
@@ -217,23 +256,13 @@ class CommunityRepositoryImpl @Inject constructor(
                 discussion.likedBy + userId
             }
             val newUpvotes = if (liked) discussion.upvotes - 1 else discussion.upvotes + 1
-            docRef.update("likedBy", updatedLikes, "upvotes", newUpvotes).await()
-            
-            // Increment/decrement author reputation
-            incrementReputation(discussion.authorId, if (liked) -1 else 2)
-            
-            // Create notification if liked
-            if (!liked && userId != discussion.authorId) {
-                sendNotification(
-                    recipientId = discussion.authorId,
-                    senderId = userId,
-                    senderName = auth.currentUser?.displayName ?: "Someone",
-                    type = "LIKE",
-                    message = "liked your post: \"${discussion.title}\"",
-                    targetId = discussionId,
-                    targetType = "DISCUSSION"
-                )
-            }
+            val updatedDiscussion = discussion.copy(likedBy = updatedLikes, upvotes = newUpvotes)
+            dao.upsertDiscussion(updatedDiscussion.toEntity())
+
+            queueMapAction(
+                "TOGGLE_LIKE_DISCUSSION",
+                mapOf("discussionId" to discussionId, "userId" to userId, "isLiked" to (!liked).toString())
+            )
         }
         Result.success(Unit)
     } catch (e: Exception) {
@@ -300,72 +329,51 @@ class CommunityRepositoryImpl @Inject constructor(
     }
 
     override suspend fun createComment(comment: Comment): Result<Unit> = try {
-        val docRef = db.collection("comments").document()
-        val finalComment = comment.copy(id = docRef.id)
-        docRef.set(finalComment).await()
-        
-        // Also update discussion replies / activity
-        val discRef = db.collection("discussions").document(comment.discussionId)
-        val discSnapshot = discRef.get().await()
-        val discussion = discSnapshot.toObject(Discussion::class.java)
-        
-        if (discussion != null) {
-            discRef.update("repliesCount", discussion.repliesCount + 1).await() // increment replies
-            incrementContributionScore(comment.authorId, 2)
-            
-            // Notify discussion author
-            if (comment.authorId != discussion.authorId && comment.parentId == null) {
-                sendNotification(
-                    recipientId = discussion.authorId,
-                    senderId = comment.authorId,
-                    senderName = comment.authorName,
-                    type = "COMMENT",
-                    message = "commented on your post: \"${discussion.title}\"",
-                    targetId = comment.discussionId,
-                    targetType = "DISCUSSION"
-                )
-            }
-            
-            // Notify parent comment author if reply
-            comment.parentId?.let { parentId ->
-                val parentDoc = db.collection("comments").document(parentId).get().await()
-                val parentComment = parentDoc.toObject(Comment::class.java)
-                if (parentComment != null && parentComment.authorId != comment.authorId) {
-                    sendNotification(
-                        recipientId = parentComment.authorId,
-                        senderId = comment.authorId,
-                        senderName = comment.authorName,
-                        type = "COMMENT",
-                        message = "replied to your comment",
-                        targetId = comment.discussionId,
-                        targetType = "DISCUSSION"
-                    )
-                }
-            }
+        val finalId = if (comment.id.isBlank()) db.collection("comments").document().id else comment.id
+        val finalComment = comment.copy(id = finalId)
+        dao.upsertComment(finalComment.toEntity())
+
+        val localDiscussion = dao.getDiscussionById(comment.discussionId)
+        if (localDiscussion != null) {
+            val discussion = localDiscussion.toDomain()
+            val updatedDiscussion = discussion.copy(repliesCount = discussion.repliesCount + 1)
+            dao.upsertDiscussion(updatedDiscussion.toEntity())
         }
+
+        queueAction("CREATE_COMMENT", finalComment)
         Result.success(Unit)
     } catch (e: Exception) {
         Result.failure(e)
     }
 
     override suspend fun deleteComment(commentId: String, discussionId: String): Result<Unit> = try {
-        db.collection("comments").document(commentId).delete().await()
         dao.deleteCommentById(commentId)
+        val localDiscussion = dao.getDiscussionById(discussionId)
+        if (localDiscussion != null) {
+            val discussion = localDiscussion.toDomain()
+            val updatedDiscussion = discussion.copy(repliesCount = maxOf(0, discussion.repliesCount - 1))
+            dao.upsertDiscussion(updatedDiscussion.toEntity())
+        }
+        queueAction("DELETE_COMMENT", commentId)
         Result.success(Unit)
     } catch (e: Exception) {
         Result.failure(e)
     }
 
     override suspend fun toggleLikeComment(commentId: String, userId: String): Result<Unit> = try {
-        val docRef = db.collection("comments").document(commentId)
-        val doc = docRef.get().await()
-        val comment = doc.toObject(Comment::class.java)
-        if (comment != null) {
+        val local = dao.getCommentById(commentId)
+        if (local != null) {
+            val comment = local.toDomain()
             val liked = comment.likedBy.contains(userId)
             val updatedLikes = if (liked) comment.likedBy - userId else comment.likedBy + userId
             val newUpvotes = if (liked) comment.upvotes - 1 else comment.upvotes + 1
-            docRef.update("likedBy", updatedLikes, "upvotes", newUpvotes).await()
-            incrementReputation(comment.authorId, if (liked) -1 else 1)
+            val updatedComment = comment.copy(likedBy = updatedLikes, upvotes = newUpvotes)
+            dao.upsertComment(updatedComment.toEntity())
+
+            queueMapAction(
+                "TOGGLE_LIKE_COMMENT",
+                mapOf("commentId" to commentId, "userId" to userId, "isLiked" to (!liked).toString())
+            )
         }
         Result.success(Unit)
     } catch (e: Exception) {
@@ -393,25 +401,26 @@ class CommunityRepositoryImpl @Inject constructor(
     }
 
     override suspend fun createLostFoundItem(item: LostFoundItem): Result<Unit> = try {
-        val docRef = db.collection("lost_found").document()
-        val finalItem = item.copy(id = docRef.id)
-        docRef.set(finalItem).await()
-        incrementContributionScore(item.reporterId, 4)
+        val finalId = if (item.id.isBlank()) db.collection("lost_found").document().id else item.id
+        val finalItem = item.copy(id = finalId)
+        dao.upsertLostFoundItem(finalItem.toEntity())
+        queueAction("CREATE_LOST_FOUND_ITEM", finalItem)
         Result.success(Unit)
     } catch (e: Exception) {
         Result.failure(e)
     }
 
     override suspend fun updateLostFoundItem(item: LostFoundItem): Result<Unit> = try {
-        db.collection("lost_found").document(item.id).set(item).await()
+        dao.upsertLostFoundItem(item.toEntity())
+        queueAction("CREATE_LOST_FOUND_ITEM", item)
         Result.success(Unit)
     } catch (e: Exception) {
         Result.failure(e)
     }
 
     override suspend fun deleteLostFoundItem(id: String): Result<Unit> = try {
-        db.collection("lost_found").document(id).delete().await()
         dao.deleteLostFoundItemById(id)
+        queueAction("DELETE_LOST_FOUND_ITEM", id)
         Result.success(Unit)
     } catch (e: Exception) {
         Result.failure(e)
@@ -515,25 +524,26 @@ class CommunityRepositoryImpl @Inject constructor(
     }
 
     override suspend fun createTeam(team: Team): Result<Unit> = try {
-        val docRef = db.collection("team_finder").document()
-        val finalTeam = team.copy(id = docRef.id, memberIds = listOf(team.leaderId), memberNames = listOf(team.leaderName))
-        docRef.set(finalTeam).await()
-        incrementContributionScore(team.leaderId, 5)
+        val finalId = if (team.id.isBlank()) db.collection("team_finder").document().id else team.id
+        val finalTeam = team.copy(id = finalId, memberIds = listOf(team.leaderId), memberNames = listOf(team.leaderName))
+        dao.upsertTeam(finalTeam.toEntity())
+        queueAction("CREATE_TEAM", finalTeam)
         Result.success(Unit)
     } catch (e: Exception) {
         Result.failure(e)
     }
 
     override suspend fun updateTeam(team: Team): Result<Unit> = try {
-        db.collection("team_finder").document(team.id).set(team).await()
+        dao.upsertTeam(team.toEntity())
+        queueAction("CREATE_TEAM", team)
         Result.success(Unit)
     } catch (e: Exception) {
         Result.failure(e)
     }
 
     override suspend fun deleteTeam(id: String): Result<Unit> = try {
-        db.collection("team_finder").document(id).delete().await()
         dao.deleteTeamById(id)
+        queueAction("DELETE_TEAM", id)
         Result.success(Unit)
     } catch (e: Exception) {
         Result.failure(e)
@@ -699,25 +709,26 @@ class CommunityRepositoryImpl @Inject constructor(
     }
 
     override suspend fun createMarketplaceListing(listing: MarketplaceListing): Result<Unit> = try {
-        val docRef = db.collection("marketplace").document()
-        val finalListing = listing.copy(id = docRef.id)
-        docRef.set(finalListing).await()
-        incrementContributionScore(listing.sellerId, 3)
+        val finalId = if (listing.id.isBlank()) db.collection("marketplace").document().id else listing.id
+        val finalListing = listing.copy(id = finalId)
+        dao.upsertMarketplaceListing(finalListing.toEntity())
+        queueAction("CREATE_MARKETPLACE_LISTING", finalListing)
         Result.success(Unit)
     } catch (e: Exception) {
         Result.failure(e)
     }
 
     override suspend fun updateMarketplaceListing(listing: MarketplaceListing): Result<Unit> = try {
-        db.collection("marketplace").document(listing.id).set(listing).await()
+        dao.upsertMarketplaceListing(listing.toEntity())
+        queueAction("CREATE_MARKETPLACE_LISTING", listing)
         Result.success(Unit)
     } catch (e: Exception) {
         Result.failure(e)
     }
 
     override suspend fun deleteMarketplaceListing(id: String): Result<Unit> = try {
-        db.collection("marketplace").document(id).delete().await()
         dao.deleteMarketplaceListingById(id)
+        queueAction("DELETE_MARKETPLACE_LISTING", id)
         Result.success(Unit)
     } catch (e: Exception) {
         Result.failure(e)

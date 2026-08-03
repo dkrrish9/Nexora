@@ -11,6 +11,16 @@ import com.example.nexora.features.dashboard.data.remote.FirestoreProfileDataSou
 import com.example.nexora.features.dashboard.domain.model.*
 import com.example.nexora.features.dashboard.domain.repository.ProfileRepository
 import com.example.nexora.features.resources.data.remote.CloudinaryUploadService
+import android.content.Context
+import android.util.Log
+import androidx.work.Constraints
+import androidx.work.NetworkType
+import androidx.work.WorkManager
+import com.example.nexora.data.local.PendingSyncDao
+import com.example.nexora.data.local.PendingSyncEntity
+import com.squareup.moshi.Moshi
+import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
@@ -18,12 +28,39 @@ import javax.inject.Singleton
 
 @Singleton
 class ProfileRepositoryImpl @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val profileDao: ProfileDao,
     private val userDao: UserDao,
     private val firestoreUserDataSource: FirestoreUserDataSource,
     private val firestoreProfileDataSource: FirestoreProfileDataSource,
-    private val cloudinaryUploadService: CloudinaryUploadService
+    private val cloudinaryUploadService: CloudinaryUploadService,
+    private val pendingSyncDao: PendingSyncDao
 ) : ProfileRepository {
+
+    private val moshi = Moshi.Builder().add(KotlinJsonAdapterFactory()).build()
+
+    private suspend inline fun <reified T> queueAction(actionType: String, data: T) {
+        val serialized = moshi.adapter(T::class.java).toJson(data)
+        pendingSyncDao.insertAction(
+            PendingSyncEntity(
+                actionType = actionType,
+                serializedData = serialized
+            )
+        )
+        triggerImmediateSync()
+    }
+
+    private fun triggerImmediateSync() {
+        try {
+            val workManager = WorkManager.getInstance(context)
+            val oneTimeRequest = androidx.work.OneTimeWorkRequestBuilder<com.example.nexora.core.sync.SyncWorker>()
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .build()
+            workManager.enqueue(oneTimeRequest)
+        } catch (e: Exception) {
+            Log.e("ProfileRepository", "Failed to trigger WorkManager", e)
+        }
+    }
 
     // --- Skills ---
     override fun observeSkills(userId: String): Flow<List<Skill>> {
@@ -304,8 +341,8 @@ class ProfileRepositoryImpl @Inject constructor(
                 roomNumber = roomNumber,
                 bio = bio
             )
-            firestoreUserDataSource.saveUser(updatedUser)
             userDao.upsertUser(updatedUser.toEntity())
+            queueAction("EDIT_PROFILE", updatedUser)
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)

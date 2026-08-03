@@ -77,6 +77,9 @@ interface ClubsDao {
     @Upsert
     suspend fun insertOrgMembers(members: List<OrgMemberEntity>)
 
+    @Query("UPDATE org_members SET status = :status WHERE memberId = :memberId AND organizationId = :orgId")
+    suspend fun updateMemberStatus(memberId: String, orgId: String, status: String)
+
     @Query("SELECT * FROM org_applications WHERE organizationId = :orgId AND (childOrganizationId = :childOrgId OR :childOrgId IS NULL)")
     fun observeOrgApplications(orgId: String, childOrgId: String? = null): Flow<List<OrgApplicationEntity>>
 

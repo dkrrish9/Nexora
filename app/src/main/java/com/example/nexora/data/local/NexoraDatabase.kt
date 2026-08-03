@@ -62,9 +62,10 @@ import com.example.nexora.features.academics.data.local.AcademicsDao
         com.example.nexora.features.dashboard.data.local.RoleRequestEntity::class,
         com.example.nexora.features.dashboard.data.local.PrivacySettingsEntity::class,
         com.example.nexora.features.dashboard.data.local.NotificationPreferencesEntity::class,
-        com.example.nexora.features.dashboard.data.local.LinkedAccountsEntity::class
+        com.example.nexora.features.dashboard.data.local.LinkedAccountsEntity::class,
+        PendingSyncEntity::class
     ],
-    version = 18,
+    version = 19,
     exportSchema = false
 )
 @TypeConverters(StringListConverter::class)
@@ -81,4 +82,5 @@ abstract class NexoraDatabase : RoomDatabase() {
     abstract fun calendarDao(): com.example.nexora.features.calendar.data.local.dao.CalendarDao
     abstract fun searchHistoryDao(): com.example.nexora.features.search.data.local.SearchHistoryDao
     abstract fun profileDao(): com.example.nexora.features.dashboard.data.local.ProfileDao
+    abstract fun pendingSyncDao(): PendingSyncDao
 }

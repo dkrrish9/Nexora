@@ -52,6 +52,7 @@ sealed class SettingsSubScreen {
     object Storage : SettingsSubScreen()
     object Accessibility : SettingsSubScreen()
     object About : SettingsSubScreen()
+    object SyncDashboard : SettingsSubScreen()
 }
 
 @HiltViewModel

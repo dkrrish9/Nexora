@@ -13,6 +13,24 @@ import javax.inject.Singleton
 import com.example.nexora.features.clubs.data.local.dao.ClubsDao
 
 
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+import com.example.nexora.data.local.PendingSyncDao
+
+val MIGRATION_18_19 = object : Migration(18, 19) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS `pending_sync_actions` (
+                `id` TEXT NOT NULL, 
+                `actionType` TEXT NOT NULL, 
+                `serializedData` TEXT NOT NULL, 
+                `createdAt` INTEGER NOT NULL, 
+                PRIMARY KEY(`id`)
+            )
+        """.trimIndent())
+    }
+}
+
 @Module
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
@@ -24,7 +42,11 @@ object DatabaseModule {
             context,
             NexoraDatabase::class.java,
             "nexora_db"
-        ).fallbackToDestructiveMigration().build()
+        )
+        .addMigrations(MIGRATION_18_19)
+        .fallbackToDestructiveMigration()
+        .build()
+
 
     @Provides
     @Singleton
@@ -73,4 +95,9 @@ object DatabaseModule {
     @Singleton
     fun provideProfileDao(database: NexoraDatabase): com.example.nexora.features.dashboard.data.local.ProfileDao =
         database.profileDao()
+
+    @Provides
+    @Singleton
+    fun providePendingSyncDao(database: NexoraDatabase): PendingSyncDao =
+        database.pendingSyncDao()
 }

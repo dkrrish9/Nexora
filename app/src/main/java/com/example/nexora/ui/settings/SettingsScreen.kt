@@ -7,7 +7,10 @@ import android.widget.Toast
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -36,6 +39,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.example.nexora.core.sync.SyncViewModel
+import com.example.nexora.core.sync.SyncState
 import com.example.nexora.core.theme.LocalReduceAnimations
 import com.example.nexora.core.theme.LocalSpacing
 import com.example.nexora.core.theme.ThemeMode
@@ -79,6 +84,7 @@ fun SettingsScreen(
         SettingsSubScreen.Storage -> "Storage"
         SettingsSubScreen.Accessibility -> "Accessibility"
         SettingsSubScreen.About -> "About Nexora"
+        SettingsSubScreen.SyncDashboard -> "Offline Sync"
     }
 
     Scaffold(
@@ -147,6 +153,7 @@ fun SettingsScreen(
                     SettingsSubScreen.Storage -> StorageScreen(viewModel = viewModel, language = language)
                     SettingsSubScreen.Accessibility -> AccessibilityScreen(viewModel = viewModel, language = language)
                     SettingsSubScreen.About -> AboutScreen(language = language)
+                    SettingsSubScreen.SyncDashboard -> SyncDashboardScreen(language = language)
                 }
             }
         }
@@ -265,6 +272,13 @@ fun SettingsHomeScreen(
                 title = "About Nexora",
                 subtitle = "App info and licenses",
                 keywords = listOf("about", "version", "licenses", "feedback", "iiit lucknow")
+            ),
+            SettingsCategoryItem(
+                screen = SettingsSubScreen.SyncDashboard,
+                icon = Icons.Outlined.Sync,
+                title = "Offline Sync",
+                subtitle = "Intelligent sync and offline status",
+                keywords = listOf("sync", "offline", "connection", "pending", "upload", "workmanager", "save")
             )
         )
     }
@@ -326,7 +340,7 @@ fun SettingsHomeScreen(
             ) {
                 val appearanceLang = filteredCategories.filter { it.screen == SettingsSubScreen.Appearance || it.screen == SettingsSubScreen.Language }
                 val privacyNotif = filteredCategories.filter { it.screen == SettingsSubScreen.Privacy || it.screen == SettingsSubScreen.Notifications }
-                val dataStorage = filteredCategories.filter { it.screen == SettingsSubScreen.Downloads || it.screen == SettingsSubScreen.Storage }
+                val dataStorage = filteredCategories.filter { it.screen == SettingsSubScreen.Downloads || it.screen == SettingsSubScreen.Storage || it.screen == SettingsSubScreen.SyncDashboard }
                 val systemHelp = filteredCategories.filter { it.screen == SettingsSubScreen.Accessibility || it.screen == SettingsSubScreen.Account || it.screen == SettingsSubScreen.About }
 
                 if (appearanceLang.isNotEmpty()) {
@@ -351,7 +365,7 @@ fun SettingsHomeScreen(
 
                 if (dataStorage.isNotEmpty()) {
                     item {
-                        SettingsGroupCard(title = "Data & Storage".localized()) {
+                        SettingsGroupCard(title = "Data, Storage & Sync".localized()) {
                             dataStorage.forEach { item ->
                                 SettingsRow(item = item, onClick = { onNavigate(item.screen) })
                             }
@@ -1214,5 +1228,144 @@ fun ThemeRadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
     ) {
         Text(label, style = MaterialTheme.typography.bodyLarge)
         RadioButton(selected = selected, onClick = onClick)
+    }
+}
+
+@Composable
+fun SyncDashboardScreen(language: String) {
+    val spacing = LocalSpacing.current
+    val context = LocalContext.current
+    val syncViewModel: SyncViewModel = hiltViewModel()
+
+    val isOnline by syncViewModel.isOnline.collectAsState()
+    val syncState by syncViewModel.syncState.collectAsState()
+    val lastSyncTime by syncViewModel.lastSyncTime.collectAsState()
+    val pendingCount by syncViewModel.pendingCount.collectAsState()
+    val pendingActions by syncViewModel.pendingActions.collectAsState()
+
+    val lastSyncText = remember(lastSyncTime) {
+        if (lastSyncTime <= 0L) {
+            "Never".localized(language)
+        } else {
+            val sdf = java.text.SimpleDateFormat("dd MMM yyyy, HH:mm:ss", java.util.Locale.getDefault())
+            sdf.format(java.util.Date(lastSyncTime))
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = spacing.medium)
+            .verticalScroll(rememberScrollState())
+    ) {
+        SettingsGroupCard(title = "Connection Status".localized()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(12.dp)
+                        .background(
+                            color = if (isOnline) Color(0xFF4CAF50) else Color(0xFFFF9800),
+                            shape = androidx.compose.foundation.shape.CircleShape
+                        )
+                )
+                Spacer(modifier = Modifier.width(16.dp))
+                Column {
+                    Text(
+                        text = if (isOnline) "Connected".localized() else "Offline Mode".localized(),
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = if (isOnline) "Real-time updates active".localized() else "Pending synchronization".localized(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(spacing.medium))
+
+        SettingsGroupCard(title = "Intelligent Sync Stats".localized()) {
+            StorageStatRow("Pending Sync Actions".localized(), "$pendingCount")
+            StorageStatRow("Last Successful Sync".localized(), lastSyncText)
+            StorageStatRow("Current Sync State".localized(), syncState.name.localized())
+        }
+
+        Spacer(modifier = Modifier.height(spacing.medium))
+
+        Button(
+            onClick = {
+                if (isOnline) {
+                    syncViewModel.triggerSync(context)
+                    Toast.makeText(context, "Sync enqueued".localized(language), Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(context, "No connection. Can't sync.".localized(language), Toast.LENGTH_SHORT).show()
+                }
+            },
+            enabled = isOnline && (syncState == SyncState.IDLE || syncState == SyncState.FAILED),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Sync Now".localized())
+        }
+
+        Spacer(modifier = Modifier.height(spacing.medium))
+
+        if (pendingActions.isNotEmpty()) {
+            Text(
+                text = "Pending Actions Queue".localized(),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(bottom = spacing.small)
+            )
+
+            SettingsGroupCard(title = "Queue Detail".localized()) {
+                pendingActions.forEachIndexed { index, action ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(action.actionType, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                "Created: ${java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault()).format(java.util.Date(action.createdAt))}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .background(
+                                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
+                                    shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)
+                                )
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                text = "Pending",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                    if (index < pendingActions.lastIndex) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                        )
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(spacing.large))
+        }
     }
 }

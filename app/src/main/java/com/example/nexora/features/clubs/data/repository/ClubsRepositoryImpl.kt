@@ -7,6 +7,16 @@ import com.example.nexora.features.clubs.domain.model.*
 import com.example.nexora.features.clubs.domain.repository.ClubsRepository
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.auth.FirebaseAuth
+import android.content.Context
+import android.util.Log
+import androidx.work.Constraints
+import androidx.work.NetworkType
+import androidx.work.WorkManager
+import com.example.nexora.data.local.PendingSyncDao
+import com.example.nexora.data.local.PendingSyncEntity
+import com.squareup.moshi.Moshi
+import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -22,11 +32,50 @@ import com.example.nexora.features.notifications.domain.model.TargetType
 
 @Singleton
 class ClubsRepositoryImpl @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val clubsDao: ClubsDao,
     private val firestore: FirebaseFirestore,
     private val firebaseAuth: FirebaseAuth,
-    private val notificationsRepository: NotificationsRepository
+    private val notificationsRepository: NotificationsRepository,
+    private val pendingSyncDao: PendingSyncDao
 ) : ClubsRepository {
+
+    private val moshi = Moshi.Builder().add(KotlinJsonAdapterFactory()).build()
+
+    private suspend inline fun <reified T> queueAction(actionType: String, data: T) {
+        val serialized = moshi.adapter(T::class.java).toJson(data)
+        pendingSyncDao.insertAction(
+            PendingSyncEntity(
+                actionType = actionType,
+                serializedData = serialized
+            )
+        )
+        triggerImmediateSync()
+    }
+
+    private suspend fun queueMapAction(actionType: String, map: Map<String, String>) {
+        val type = com.squareup.moshi.Types.newParameterizedType(Map::class.java, String::class.java, String::class.java)
+        val serialized = moshi.adapter<Map<String, String>>(type).toJson(map)
+        pendingSyncDao.insertAction(
+            PendingSyncEntity(
+                actionType = actionType,
+                serializedData = serialized
+            )
+        )
+        triggerImmediateSync()
+    }
+
+    private fun triggerImmediateSync() {
+        try {
+            val workManager = WorkManager.getInstance(context)
+            val oneTimeRequest = androidx.work.OneTimeWorkRequestBuilder<com.example.nexora.core.sync.SyncWorker>()
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .build()
+            workManager.enqueue(oneTimeRequest)
+        } catch (e: Exception) {
+            Log.e("ClubsRepository", "Failed to trigger WorkManager", e)
+        }
+    }
 
     override fun observeOrganizations(): Flow<List<Organization>> =
         clubsDao.observeOrganizations().map { list -> list.map { it.toDomain() } }
@@ -306,34 +355,8 @@ class ClubsRepositoryImpl @Inject constructor(
                 githubUrl = application.githubUrl,
                 portfolioUrl = application.portfolioUrl
             )
-            firestore.collection("organizations").document(application.organizationId)
-                .collection("applications")
-                .document(application.applicationId)
-                .set(dto)
-                .await()
-            
             clubsDao.insertOrgApplications(listOf(dto.toEntity()))
-            
-            // Notify the applicant
-            val currentUser = firebaseAuth.currentUser
-            notificationsRepository.sendNotification(
-                Notification(
-                    id = "app_submitted_${application.applicationId}",
-                    recipientId = application.userId,
-                    title = "Clubs & Orgs",
-                    message = "Your application for ${application.targetRole.name} was successfully submitted.",
-                    category = com.example.nexora.features.notifications.domain.model.NotificationCategory.CLUB,
-                    deliveryType = com.example.nexora.features.notifications.domain.model.DeliveryType.IN_APP,
-                    targetId = application.applicationId,
-                    targetType = TargetType.TEAM,
-                    actionRoute = "clubs/application/${application.applicationId}",
-                    sender = com.example.nexora.features.notifications.domain.model.NotificationSender(id = "system", name = "Clubs & Orgs"),
-                    // Legacy fields
-                    senderIds = listOf("system"),
-                    senderNames = listOf("Clubs & Orgs"),
-                    type = NotificationType.TEAM_APPLY
-                )
-            )
+            queueAction("JOIN_CLUB", application)
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
@@ -442,12 +465,8 @@ class ClubsRepositoryImpl @Inject constructor(
 
     override suspend fun removeMember(memberId: String, orgId: String): Result<Unit> {
         return try {
-            firestore.collection("organizations").document(orgId)
-                .collection("members")
-                .document(memberId)
-                .update("status", MemberStatus.REMOVED.name)
-                .await()
-            syncOrgMembers(orgId)
+            clubsDao.updateMemberStatus(memberId, orgId, MemberStatus.REMOVED.name)
+            queueMapAction("LEAVE_CLUB", mapOf("organizationId" to orgId, "memberId" to memberId))
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)

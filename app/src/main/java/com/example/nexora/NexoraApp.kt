@@ -11,6 +11,7 @@ import androidx.work.WorkManager
 import com.example.nexora.features.notifications.data.worker.NotificationWorker
 import dagger.hilt.android.HiltAndroidApp
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltAndroidApp
@@ -18,6 +19,13 @@ class NexoraApp : Application(), Configuration.Provider {
     
     @Inject
     lateinit var workerFactory: HiltWorkerFactory
+
+    @Inject
+    lateinit var networkMonitor: com.example.nexora.core.network.NetworkMonitor
+
+    private val applicationScope = kotlinx.coroutines.CoroutineScope(
+        kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default
+    )
 
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
@@ -28,6 +36,38 @@ class NexoraApp : Application(), Configuration.Provider {
         super.onCreate()
         setupNotificationWorker()
         setupTimetableSyncWorker()
+        setupIntelligentSync()
+    }
+
+    private fun setupIntelligentSync() {
+        val workManager = WorkManager.getInstance(this)
+
+        val constraints = Constraints.Builder()
+            .setRequiredNetworkType(NetworkType.CONNECTED)
+            .setRequiresBatteryNotLow(true)
+            .build()
+
+        val periodicRequest = PeriodicWorkRequestBuilder<com.example.nexora.core.sync.SyncWorker>(15, TimeUnit.MINUTES)
+            .setConstraints(constraints)
+            .build()
+
+        workManager.enqueueUniquePeriodicWork(
+            "SyncWorkerPeriodic",
+            ExistingPeriodicWorkPolicy.UPDATE,
+            periodicRequest
+        )
+
+        // Trigger immediate sync on network reconnection
+        applicationScope.launch {
+            networkMonitor.isOnline.collect { isOnline ->
+                if (isOnline) {
+                    val oneTimeRequest = androidx.work.OneTimeWorkRequestBuilder<com.example.nexora.core.sync.SyncWorker>()
+                        .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                        .build()
+                    workManager.enqueue(oneTimeRequest)
+                }
+            }
+        }
     }
 
     private fun setupNotificationWorker() {

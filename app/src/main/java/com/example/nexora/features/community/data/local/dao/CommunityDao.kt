@@ -43,6 +43,9 @@ interface CommunityDao {
     @Upsert
     suspend fun upsertComment(comment: CommentEntity)
 
+    @Query("SELECT * FROM comments WHERE id = :id")
+    suspend fun getCommentById(id: String): CommentEntity?
+
     @Query("SELECT * FROM comments WHERE discussionId = :discussionId ORDER BY timestamp ASC")
     fun getCommentsForDiscussion(discussionId: String): Flow<List<CommentEntity>>
 

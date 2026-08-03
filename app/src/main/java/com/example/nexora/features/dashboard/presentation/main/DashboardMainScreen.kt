@@ -8,6 +8,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.unit.dp
@@ -16,12 +19,14 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.ui.graphics.luminance
-
 import androidx.compose.material3.MaterialTheme
-
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.example.nexora.core.sync.SyncViewModel
+import com.example.nexora.core.sync.SyncState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -39,6 +44,19 @@ fun DashboardMainScreen(
 ) {
     val navController = rememberNavController()
     val context = LocalContext.current
+
+    val syncViewModel: SyncViewModel = hiltViewModel()
+    val isOnline by syncViewModel.isOnline.collectAsState(initial = true)
+    val syncState by syncViewModel.syncState.collectAsState(initial = SyncState.IDLE)
+    val pendingCount by syncViewModel.pendingCount.collectAsState(initial = 0)
+
+    val bannerText = when {
+        !isOnline -> "Offline Mode \u2022 Using locally stored data"
+        syncState == SyncState.SYNCING -> "Syncing changes..."
+        syncState == SyncState.FAILED -> "Sync failed \u2022 Will retry"
+        pendingCount > 0 -> "Pending upload: $pendingCount actions"
+        else -> null
+    }
     
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         val permissionLauncher = rememberLauncherForActivityResult(
@@ -110,11 +128,34 @@ fun DashboardMainScreen(
             }
         }
     ) { innerPadding ->
-        androidx.compose.foundation.layout.Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
+            bannerText?.let { text ->
+                androidx.compose.foundation.layout.Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            if (!isOnline) MaterialTheme.colorScheme.surfaceVariant
+                            else if (syncState == SyncState.FAILED) MaterialTheme.colorScheme.errorContainer
+                            else MaterialTheme.colorScheme.primaryContainer
+                        )
+                        .padding(vertical = 4.dp, horizontal = 16.dp),
+                    contentAlignment = androidx.compose.ui.Alignment.Center
+                ) {
+                    Text(
+                        text = text,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (!isOnline) MaterialTheme.colorScheme.onSurfaceVariant
+                                else if (syncState == SyncState.FAILED) MaterialTheme.colorScheme.onErrorContainer
+                                else MaterialTheme.colorScheme.onPrimaryContainer,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+                }
+            }
+
             DashboardNavGraph(
                 navController = navController,
                 rootNavController = rootNavController,

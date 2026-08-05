@@ -19,7 +19,7 @@ interface EventsDao {
     @Query("SELECT * FROM events WHERE eventId = :eventId")
     suspend fun getEventById(eventId: String): EventEntity?
 
-    @Query("SELECT * FROM events INNER JOIN saved_events ON events.eventId = saved_events.eventId ORDER BY saved_events.savedAt DESC")
+    @Query("SELECT events.* FROM events INNER JOIN saved_events ON events.eventId = saved_events.eventId ORDER BY saved_events.savedAt DESC")
     suspend fun getSavedEvents(): List<EventEntity>
 
     @Query("SELECT eventId FROM saved_events")

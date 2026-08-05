@@ -80,7 +80,6 @@ fun DashboardMainScreen(
         BottomNavItem.Home,
         BottomNavItem.Academics,
         BottomNavItem.Community,
-        BottomNavItem.Resources,
         BottomNavItem.Events,
         BottomNavItem.Profile
     )

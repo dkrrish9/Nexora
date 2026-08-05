@@ -22,6 +22,7 @@ object AcademicsDestinations {
     const val SUBJECTS = "subjects"
     const val CGPA = "cgpa"
     const val EXAMS = "exams"
+    const val RESOURCES = "resources_root"
 }
 
 fun NavGraphBuilder.academicsNavGraph(navController: NavController) {
@@ -54,6 +55,9 @@ fun NavGraphBuilder.academicsNavGraph(navController: NavController) {
         }
         composable(AcademicsDestinations.EXAMS) {
             ExamScheduleScreen(onNavigateBack = { navController.popBackStack() })
+        }
+        composable(AcademicsDestinations.RESOURCES) {
+            com.example.nexora.features.resources.presentation.resources.ResourcesScreen(navController = navController)
         }
     }
 }

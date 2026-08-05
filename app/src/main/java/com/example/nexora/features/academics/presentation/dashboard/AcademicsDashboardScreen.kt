@@ -36,7 +36,7 @@ fun AcademicsDashboardContent(onNavigate: (String) -> Unit) {
         AcademicMenu("Attendance", Icons.Default.CheckCircleOutline, AcademicsDestinations.ATTENDANCE),
         AcademicMenu("Assignments", Icons.Default.Assignment, AcademicsDestinations.ASSIGNMENTS),
         AcademicMenu("Subjects", Icons.Default.MenuBook, AcademicsDestinations.SUBJECTS),
-        AcademicMenu("CGPA", Icons.Default.Calculate, AcademicsDestinations.CGPA),
+        AcademicMenu("Resources", Icons.Default.Folder, AcademicsDestinations.RESOURCES),
         AcademicMenu("Exams", Icons.Default.Event, AcademicsDestinations.EXAMS)
     )
 

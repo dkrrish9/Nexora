@@ -1,0 +1,182 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── Helper Functions ──
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function hasRole(role) {
+      return isSignedIn() && (
+        getUserData().roles.hasAny([role, role.lower(), 'Developer', 'super_admin'])
+      );
+    }
+
+    function isSuperAdmin() {
+      return isSignedIn() && (
+        getUserData().roles.hasAny(['SuperAdmin', 'super_admin', 'Developer', 'admin'])
+      );
+    }
+
+    function isCR() {
+      return isSignedIn() && (isSuperAdmin() || getUserData().roles.hasAny(['CR', 'cr', 'Class Representative']));
+    }
+
+    function isFaculty() {
+      return isSignedIn() && (isSuperAdmin() || getUserData().roles.hasAny(['Faculty', 'faculty', 'Teacher']));
+    }
+
+    function isMessCommittee() {
+      return isSignedIn() && (isSuperAdmin() || getUserData().roles.hasAny(['MessCommittee', 'mess_committee']));
+    }
+
+    function isPlacementCell() {
+      return isSignedIn() && (isSuperAdmin() || getUserData().roles.hasAny(['PlacementCell', 'placement_cell']));
+    }
+
+    function isLibrarian() {
+      return isSignedIn() && (isSuperAdmin() || getUserData().roles.hasAny(['Librarian', 'librarian']));
+    }
+
+    // ── USERS COLLECTION ──
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId) 
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['roles', 'permissions', 'attendance', 'cgpa'])
+        || isSuperAdmin();
+      allow delete: if isSuperAdmin();
+    }
+
+    // ── ACADEMICS COLLECTION ──
+    match /academics/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isFaculty() || isCR() || isSuperAdmin();
+    }
+
+    match /class_announcements/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isCR() || isFaculty() || isSuperAdmin();
+    }
+
+    match /class_feedback/{docId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update, delete: if isCR() || isSuperAdmin();
+    }
+
+    match /attendance_corrections/{docId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update, delete: if isFaculty() || isSuperAdmin();
+    }
+
+    match /subjects/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isFaculty() || isSuperAdmin();
+    }
+
+    // ── EVENTS COLLECTION ──
+    match /events/{eventId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn();
+      allow delete: if isSuperAdmin();
+    }
+
+    // ── ORGANIZATIONS & CLUBS COLLECTION ──
+    match /organizations/{orgId} {
+      allow read: if isSignedIn();
+      allow write: if isSuperAdmin();
+
+      match /{allSubcollections=**} {
+        allow read: if isSignedIn();
+        allow write: if isSignedIn();
+      }
+    }
+
+    // ── COMMUNITY COLLECTION ──
+    match /community/{postId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update, delete: if isOwner(resource.data.authorId) || isSuperAdmin();
+    }
+
+    match /marketplace/{listingId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update, delete: if isOwner(resource.data.sellerId) || isSuperAdmin();
+    }
+
+    match /teamFinder/{teamId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update, delete: if isOwner(resource.data.leaderId) || isSuperAdmin();
+    }
+
+    match /lostFound/{itemId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update, delete: if isOwner(resource.data.postedBy) || isSuperAdmin();
+    }
+
+    // ── CALENDAR & HOLIDAYS COLLECTION ──
+    match /holidays/{holidayId} {
+      allow read: if isSignedIn();
+      allow write: if isCR() || isFaculty() || isSuperAdmin();
+    }
+
+    match /personal_tasks/{taskId} {
+      allow read, write: if isOwner(resource.data.userId);
+    }
+
+    // ── MESS COLLECTION ──
+    match /mess_menu/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isMessCommittee() || isSuperAdmin();
+    }
+
+    match /mess_feedback/{docId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update, delete: if isMessCommittee() || isSuperAdmin();
+    }
+
+    // ── PLACEMENT COLLECTION ──
+    match /placement_drives/{driveId} {
+      allow read: if isSignedIn();
+      allow write: if isPlacementCell() || isSuperAdmin();
+    }
+
+    match /placement_companies/{comp": String} {
+      allow read: if isSignedIn();
+      allow write: if isPlacementCell() || isSuperAdmin();
+    }
+
+    // ── LIBRARY COLLECTION ──
+    match /library_books/{bookId} {
+      allow read: if isSignedIn();
+      allow write: if isLibrarian() || isSuperAdmin();
+    }
+
+    match /library_issues/{issueId} {
+      allow read: if isSignedIn();
+      allow write: if isLibrarian() || isSuperAdmin();
+    }
+
+    // ── AUDIT LOGS COLLECTION ──
+    match /auditLogs/{logId} {
+      allow read: if isSuperAdmin();
+      allow create: if isSignedIn();
+      allow update, delete: if false; // Audit logs are append-only
+    }
+  }
+}

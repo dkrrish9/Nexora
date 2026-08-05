@@ -1,5 +1,6 @@
 package com.example.nexora.data.repository
 
+import com.example.nexora.core.security.InputValidator
 import com.example.nexora.data.local.UserDao
 import com.example.nexora.data.local.UserEntity
 import com.example.nexora.data.model.User
@@ -12,14 +13,26 @@ import javax.inject.Singleton
 @Singleton
 class UserRepositoryImpl @Inject constructor(
     private val firestoreDataSource: FirestoreUserDataSource,
-    private val userDao: UserDao
+    private val userDao: UserDao,
+    private val inputValidator: InputValidator
 ) : UserRepository {
 
     override suspend fun saveUser(user: User) {
+        // Validate basic inputs
+        inputValidator.validateNonEmpty(user.name, "Name").getOrThrow()
+        inputValidator.validateNonEmpty(user.email, "Email").getOrThrow()
+        inputValidator.validateUrl(user.githubUrl, "GitHub URL").getOrThrow()
+        inputValidator.validateUrl(user.linkedinUrl, "LinkedIn URL").getOrThrow()
+
+        val sanitizedUser = user.copy(
+            name = inputValidator.sanitizeText(user.name),
+            bio = inputValidator.sanitizeText(user.bio)
+        )
+
         // 1. Save to Firestore (source of truth for multi-device)
-        firestoreDataSource.saveUser(user)
+        firestoreDataSource.saveUser(sanitizedUser)
         // 2. Cache locally in Room
-        userDao.upsertUser(user.toEntity())
+        userDao.upsertUser(sanitizedUser.toEntity())
     }
 
     override suspend fun getUser(uid: String): User? {
@@ -41,9 +54,7 @@ class UserRepositoryImpl @Inject constructor(
     }
 
     override suspend fun userProfileExists(uid: String): Boolean {
-        // Check local cache first
         if (userDao.getUserById(uid) != null) return true
-        // Then Firestore
         return firestoreDataSource.userExists(uid)
     }
 
@@ -57,7 +68,6 @@ class UserRepositoryImpl @Inject constructor(
 
     override suspend fun updateUserRolesAndRequests(uid: String, roles: List<String>, pendingRoleRequests: List<String>) {
         firestoreDataSource.updateUserRolesAndRequests(uid, roles, pendingRoleRequests)
-        // Also update local cache if user exists
         val localUser = userDao.getUserById(uid)
         if (localUser != null) {
             val updatedUser = localUser.copy(roles = roles, pendingRoleRequests = pendingRoleRequests)

@@ -1,5 +1,6 @@
 package com.example.nexora.core.security
 
+import androidx.compose.ui.graphics.Color
 import com.example.nexora.data.model.User
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -7,62 +8,97 @@ import javax.inject.Singleton
 @Singleton
 class PermissionManager @Inject constructor() {
 
+    fun getUserRoleTypes(user: User?): List<RoleType> {
+        if (user == null || user.roles.isEmpty()) {
+            return listOf(RoleType.STUDENT)
+        }
+        val roles = user.roles.map { RoleType.fromString(it) }.distinct()
+        return if (roles.isEmpty()) listOf(RoleType.STUDENT) else roles
+    }
+
+    fun getPermissionsForUser(user: User?): Set<Permission> {
+        val roleTypes = getUserRoleTypes(user)
+        val permissions = mutableSetOf<Permission>()
+        for (role in roleTypes) {
+            permissions.addAll(RoleDefinition.getDefaultPermissionsForRole(role))
+        }
+        return permissions
+    }
+
+    fun hasPermission(user: User?, permission: Permission): Boolean {
+        if (user == null) return false
+        val userRoles = getUserRoleTypes(user)
+        if (userRoles.contains(RoleType.SUPER_ADMIN)) return true
+        val userPermissions = getPermissionsForUser(user)
+        return userPermissions.contains(permission)
+    }
+
     fun isCR(user: User?): Boolean {
-        return user?.roles?.any { it.equals("cr", ignoreCase = true) } == true
+        return getUserRoleTypes(user).contains(RoleType.CR) || isDeveloper(user)
     }
 
     fun isDeveloper(user: User?): Boolean {
-        return user?.roles?.any { it.equals("super_admin", ignoreCase = true) || it.equals("Developer", ignoreCase = true) } == true
+        return getUserRoleTypes(user).contains(RoleType.SUPER_ADMIN)
+    }
+
+    fun isFaculty(user: User?): Boolean {
+        return getUserRoleTypes(user).contains(RoleType.FACULTY) || isDeveloper(user)
     }
 
     fun isStudent(user: User?): Boolean {
-        // By default, every logged-in user has student access.
-        return user?.roles?.any { it.equals("student", ignoreCase = true) } == true || user?.roles?.isEmpty() == true
-    }
-
-    fun canEditTimetable(user: User?): Boolean {
-        return isDeveloper(user) || isCR(user)
-    }
-
-    fun canManageAttendance(user: User?): Boolean {
-        return isDeveloper(user) || isCR(user)
-    }
-
-    fun canUploadAssignments(user: User?): Boolean {
-        return isDeveloper(user) || isCR(user)
-    }
-
-    fun canUploadResources(user: User?): Boolean {
-        return user != null // Allowing all logged-in students to upload
-    }
-
-    fun canEditResource(user: User?): Boolean {
-        return user != null // Allowing all logged-in students to edit
-    }
-
-    fun canDeleteResource(user: User?): Boolean {
-        return isDeveloper(user)
+        return user != null
     }
 
     fun isMessCommittee(user: User?): Boolean {
-        return isDeveloper(user) || user?.roles?.any { 
-            it.equals("MessCommittee", ignoreCase = true) || 
-            it.equals("mess_committee", ignoreCase = true) 
-        } == true
+        return getUserRoleTypes(user).contains(RoleType.MESS_COMMITTEE) || isDeveloper(user)
     }
 
     fun isClubManager(user: User?): Boolean {
-        return isDeveloper(user) || user?.roles?.any {
-            it.equals("club_manager", ignoreCase = true) ||
-            it.equals("ClubManager", ignoreCase = true) ||
+        return getUserRoleTypes(user).contains(RoleType.CLUB_COORDINATOR) || isDeveloper(user)
+    }
+
+    fun isPlacementCell(user: User?): Boolean {
+        return getUserRoleTypes(user).contains(RoleType.PLACEMENT_CELL) || isDeveloper(user)
+    }
+
+    fun isLibrarian(user: User?): Boolean {
+        return getUserRoleTypes(user).contains(RoleType.LIBRARIAN) || isDeveloper(user)
+    }
+
+    fun isOverallCoordinator(user: User?): Boolean {
+        if (isDeveloper(user)) return true
+        return user?.roles?.any {
             it.equals("axios_overall_coordinator", ignoreCase = true) ||
             it.equals("cultural_overall_coordinator", ignoreCase = true) ||
-            it.startsWith("coordinator_", ignoreCase = true) ||
-            it.equals("placement_coordinator", ignoreCase = true) ||
-            it.equals("placement_incharge", ignoreCase = true) ||
-            it.equals("ecell_coordinator", ignoreCase = true) ||
-            it.equals("ecell_core_member", ignoreCase = true)
+            it.equals("overall_coordinator", ignoreCase = true)
         } == true
     }
-}
 
+    fun canEditTimetable(user: User?): Boolean {
+        return hasPermission(user, Permission.MANAGE_ACADEMIC_CALENDAR) || isFaculty(user) || isDeveloper(user)
+    }
+
+    fun canManageAttendance(user: User?): Boolean {
+        return hasPermission(user, Permission.MANAGE_ATTENDANCE) || isCR(user) || isDeveloper(user)
+    }
+
+    fun canUploadAssignments(user: User?): Boolean {
+        return hasPermission(user, Permission.MANAGE_ASSIGNMENTS) || isCR(user) || isDeveloper(user)
+    }
+
+    fun canUploadResources(user: User?): Boolean {
+        return user != null
+    }
+
+    fun canEditResource(user: User?): Boolean {
+        return user != null
+    }
+
+    fun canDeleteResource(user: User?): Boolean {
+        return isDeveloper(user) || isFaculty(user)
+    }
+
+    fun getAccentColorForRole(roleType: RoleType): Color {
+        return roleType.defaultAccentColor
+    }
+}

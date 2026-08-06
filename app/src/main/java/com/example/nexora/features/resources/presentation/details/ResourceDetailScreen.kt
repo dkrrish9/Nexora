@@ -23,6 +23,7 @@ import androidx.core.net.toUri
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.example.nexora.features.resources.domain.model.DownloadStatus
+import com.example.nexora.features.resources.domain.model.ResourceType
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -165,7 +166,26 @@ fun ResourceDetailScreen(
                     Spacer(modifier = Modifier.height(32.dp))
 
                     // Actions
-                    if (resource.downloadStatus == DownloadStatus.DOWNLOADED) {
+                    val isLinkType = resource.resourceType == ResourceType.VIDEO_LINKS || resource.resourceType == ResourceType.IMPORTANT_LINKS
+
+                    if (isLinkType) {
+                        Button(
+                            onClick = {
+                                try {
+                                    val intent = CustomTabsIntent.Builder().build()
+                                    intent.launchUrl(context, resource.cloudinaryUrl.toUri())
+                                } catch (e: Exception) {
+                                    val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, resource.cloudinaryUrl.toUri())
+                                    context.startActivity(intent)
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Filled.OpenInBrowser, contentDescription = null)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Open Link")
+                        }
+                    } else if (resource.downloadStatus == DownloadStatus.DOWNLOADED) {
                         Row(modifier = Modifier.fillMaxWidth()) {
                             Button(
                                 onClick = {

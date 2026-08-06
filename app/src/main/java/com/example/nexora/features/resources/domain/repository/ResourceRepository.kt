@@ -18,7 +18,7 @@ interface ResourceRepository {
     
     suspend fun getResourceById(id: String): Resource?
     
-    suspend fun uploadResource(resource: Resource, fileUri: Uri): Result<Unit>
+    suspend fun uploadResource(resource: Resource, fileUri: Uri?): Result<Unit>
     
     suspend fun deleteResource(id: String): Result<Unit>
     

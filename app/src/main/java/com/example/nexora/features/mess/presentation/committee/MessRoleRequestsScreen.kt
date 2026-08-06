@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.nexora.features.dashboard.domain.model.RoleRequest
 
@@ -67,11 +68,36 @@ fun MessRoleRequestsScreen(
                 items(uiState.requests) { request ->
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)),
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
-                            Text(text = "Student: ${request.userName}", fontWeight = FontWeight.Bold)
-                            Text(text = "Reason: ${request.reason}", style = MaterialTheme.typography.bodyMedium)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(text = request.userName, fontWeight = FontWeight.Bold)
+                                Surface(
+                                    shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.primaryContainer
+                                ) {
+                                    Text(
+                                        text = request.status.name,
+                                        fontSize = 10.dp.value.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+                            val rollNo = request.userId.take(8).uppercase()
+                            Text(text = "Roll Number: $rollNo", style = MaterialTheme.typography.bodySmall)
+                            Text(text = "Requested Role: ${request.requestedRole}", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+                            Text(text = "Organization: ${request.organization.ifBlank { "Nexora Mess Committee" }}", style = MaterialTheme.typography.bodySmall)
+                            Text(text = "Reason: ${request.reason}", style = MaterialTheme.typography.bodySmall)
+                            val dateFormat = java.text.SimpleDateFormat("dd MMM yyyy, hh:mm a", java.util.Locale.getDefault())
+                            Text(text = "Submitted: ${dateFormat.format(java.util.Date(request.createdAt))}", style = MaterialTheme.typography.labelSmall, color = androidx.compose.ui.graphics.Color.Gray)
                             Spacer(modifier = Modifier.height(12.dp))
                             Row(
                                 modifier = Modifier.fillMaxWidth(),

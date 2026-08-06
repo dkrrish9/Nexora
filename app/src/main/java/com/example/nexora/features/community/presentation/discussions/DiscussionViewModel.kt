@@ -243,15 +243,34 @@ class DiscussionViewModel @Inject constructor(
     }
 
     fun togglePin(id: String, currentPinned: Boolean) {
+        if (!currentPinned) {
+            val pinnedCount = _listUiState.value.discussions.count { it.isPinned }
+            if (pinnedCount >= 3) {
+                val errorMsg = "You can pin a maximum of 3 discussions. Please unpin an existing discussion before pinning another."
+                _listUiState.update { it.copy(errorMessage = errorMsg) }
+                _detailUiState.update { it.copy(errorMessage = errorMsg) }
+                return
+            }
+        }
         viewModelScope.launch {
-            repository.pinDiscussion(id, !currentPinned)
-            // Refresh detail state if observing
-            _detailUiState.value.discussion?.let {
-                if (it.id == id) {
-                    _detailUiState.update { state -> state.copy(discussion = state.discussion?.copy(isPinned = !currentPinned)) }
+            val result = repository.pinDiscussion(id, !currentPinned)
+            result.onFailure { error ->
+                val msg = error.localizedMessage ?: "Failed to pin discussion"
+                _listUiState.update { it.copy(errorMessage = msg) }
+                _detailUiState.update { it.copy(errorMessage = msg) }
+            }.onSuccess {
+                _detailUiState.value.discussion?.let {
+                    if (it.id == id) {
+                        _detailUiState.update { state -> state.copy(discussion = state.discussion?.copy(isPinned = !currentPinned)) }
+                    }
                 }
             }
         }
+    }
+
+    fun clearErrorMessage() {
+        _listUiState.update { it.copy(errorMessage = null) }
+        _detailUiState.update { it.copy(errorMessage = null) }
     }
 
     fun toggleLock(id: String, currentLocked: Boolean) {

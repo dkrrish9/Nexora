@@ -123,7 +123,7 @@ fun CommunitySearchScreen(
                             items(uiState.lostFound) { item ->
                                 SearchResultCard(
                                     title = item.title,
-                                    category = if (item.isLost) "LOST" else "FOUND",
+                                    category = if (item.status == "RESOLVED") "RESOLVED" else if (item.isLost) "LOST" else "FOUND",
                                     snippet = "Location: ${item.location} • ${item.description}"
                                 ) {
                                     onNavigateToLostFound(item.id)

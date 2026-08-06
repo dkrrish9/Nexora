@@ -219,17 +219,24 @@ fun LostFoundItemCard(
             Column(
                 modifier = Modifier.weight(1f)
             ) {
-                // Lost/Found Tag
+                // Lost/Found/Resolved Status Chip
+                val isResolved = item.status == "RESOLVED"
+                val (tagText, bgColor, textColor) = when {
+                    isResolved -> Triple("Resolved", Color(0xFF0288D1), Color.White)
+                    item.isLost -> Triple("Lost", Color(0xFFD32F2F), Color.White)
+                    else -> Triple("Found", Color(0xFF388E3C), Color.White)
+                }
+
                 Surface(
-                    shape = RoundedCornerShape(4.dp),
-                    color = if (item.isLost) Color(0xFFEF9A9A).copy(alpha = 0.3f) else Color(0xFFA5D6A7).copy(alpha = 0.3f),
-                    contentColor = if (item.isLost) Color(0xFFC62828) else Color(0xFF2E7D32)
+                    shape = RoundedCornerShape(16.dp),
+                    color = bgColor,
+                    contentColor = textColor
                 ) {
                     Text(
-                        text = if (item.isLost) "LOST" else "FOUND",
-                        fontSize = 10.sp,
+                        text = tagText,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                     )
                 }
 

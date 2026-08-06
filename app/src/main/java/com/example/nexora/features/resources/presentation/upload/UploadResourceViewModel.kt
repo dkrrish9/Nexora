@@ -66,15 +66,37 @@ class UploadResourceViewModel @Inject constructor(
         _uiState.update { it.copy(resourceType = resourceType, error = null) }
     }
 
+    fun onLinkUrlChanged(url: String) {
+        _uiState.update { it.copy(linkUrl = url, error = null) }
+    }
+
     fun onFileSelected(uri: Uri?) {
         _uiState.update { it.copy(selectedFileUri = uri, error = null) }
     }
 
     fun uploadResource() {
         val state = _uiState.value
-        if (state.title.isBlank() || state.subject.isBlank() || state.selectedFileUri == null) {
-            _uiState.update { it.copy(error = "Please fill all required fields and select a file") }
+        val isLinkType = state.resourceType == ResourceType.VIDEO_LINKS || state.resourceType == ResourceType.IMPORTANT_LINKS
+
+        if (state.title.isBlank() || state.subject.isBlank()) {
+            _uiState.update { it.copy(error = "Please fill all required fields") }
             return
+        }
+
+        if (isLinkType) {
+            if (state.linkUrl.isBlank()) {
+                _uiState.update { it.copy(error = "Please enter a resource link") }
+                return
+            }
+            if (!state.linkUrl.startsWith("http://") && !state.linkUrl.startsWith("https://")) {
+                _uiState.update { it.copy(error = "Link must start with http:// or https://") }
+                return
+            }
+        } else {
+            if (state.selectedFileUri == null) {
+                _uiState.update { it.copy(error = "Please select a file") }
+                return
+            }
         }
 
         _uiState.update { it.copy(isUploading = true, error = null) }
@@ -95,11 +117,12 @@ class UploadResourceViewModel @Inject constructor(
                 semester = state.semester,
                 branch = state.branch,
                 resourceType = state.resourceType,
+                cloudinaryUrl = if (isLinkType) state.linkUrl else "",
                 uploadedBy = user.name,
                 uploaderId = user.uid
             )
             
-            val result = uploadResourceUseCase(resource, state.selectedFileUri)
+            val result = uploadResourceUseCase(resource, if (isLinkType) null else state.selectedFileUri)
             
             if (result.isSuccess) {
                 _uiState.update { it.copy(isUploading = false, uploadSuccess = true) }

@@ -79,8 +79,44 @@ class NotificationsRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun deleteNotification(userId: String, notificationId: String): Result<Unit> {
+        return try {
+            firestore.collection("users").document(userId)
+                .collection("notifications").document(notificationId).delete().await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     override suspend fun sendNotification(notification: Notification): Result<Unit> {
         return try {
+            val prefSnap = firestore.collection("users").document(notification.recipientId)
+                .collection("settings").document("notifications").get().await()
+
+            if (prefSnap != null && prefSnap.exists()) {
+                val cat = notification.category
+                val isAllowed = when (cat) {
+                    com.example.nexora.features.notifications.domain.model.NotificationCategory.ACADEMIC ->
+                        prefSnap.getBoolean("assignments") ?: true
+                    com.example.nexora.features.notifications.domain.model.NotificationCategory.EVENT ->
+                        prefSnap.getBoolean("events") ?: true
+                    com.example.nexora.features.notifications.domain.model.NotificationCategory.CLUB ->
+                        prefSnap.getBoolean("clubs") ?: true
+                    com.example.nexora.features.notifications.domain.model.NotificationCategory.COMMUNITY ->
+                        prefSnap.getBoolean("community") ?: true
+                    com.example.nexora.features.notifications.domain.model.NotificationCategory.PLACEMENT ->
+                        prefSnap.getBoolean("placement") ?: true
+                    com.example.nexora.features.notifications.domain.model.NotificationCategory.MESS ->
+                        prefSnap.getBoolean("generalAnnouncements") ?: true
+                    else -> true
+                }
+                if (!isAllowed) {
+                    // Suppress notification as requested by user preference
+                    return Result.success(Unit)
+                }
+            }
+
             val notificationsRef = firestore.collection("users").document(notification.recipientId)
                 .collection("notifications")
 

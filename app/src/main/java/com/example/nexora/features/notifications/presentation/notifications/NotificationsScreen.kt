@@ -2,6 +2,7 @@ package com.example.nexora.features.notifications.presentation.notifications
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -29,7 +30,7 @@ import com.example.nexora.features.notifications.domain.model.TargetType
 import com.example.nexora.ui.components.NexoraBackground
 import android.text.format.DateUtils
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun NotificationsScreen(
     onNavigateBack: () -> Unit,
@@ -39,22 +40,65 @@ fun NotificationsScreen(
     val uiState by viewModel.uiState.collectAsState()
     val selectedCategory by viewModel.selectedCategory.collectAsState()
 
+    // Delete Confirmation Dialog
+    if (uiState.showDeleteDialog) {
+        AlertDialog(
+            onDismissRequest = { viewModel.setShowDeleteDialog(false) },
+            title = { Text("Delete Notifications?") },
+            text = { Text("Are you sure you want to delete the selected notification(s)?\nThis action cannot be undone.") },
+            confirmButton = {
+                TextButton(
+                    onClick = { viewModel.deleteSelectedNotifications() }
+                ) {
+                    Text("Delete", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { viewModel.setShowDeleteDialog(false) }
+                ) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Notifications", fontWeight = FontWeight.Bold) },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { viewModel.markAllAsRead() }) {
-                        Icon(Icons.Default.DoneAll, contentDescription = "Mark All As Read", tint = MaterialTheme.colorScheme.primary)
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
-            )
+            if (uiState.isSelectionMode) {
+                TopAppBar(
+                    title = { Text("${uiState.selectedIds.size} Selected", fontWeight = FontWeight.Bold) },
+                    navigationIcon = {
+                        IconButton(onClick = { viewModel.clearSelection() }) {
+                            Icon(Icons.Default.Close, contentDescription = "Clear Selection")
+                        }
+                    },
+                    actions = {
+                        IconButton(onClick = { viewModel.markSelectedAsRead() }) {
+                            Icon(Icons.Default.DoneAll, contentDescription = "Mark Selected As Read", tint = MaterialTheme.colorScheme.primary)
+                        }
+                        IconButton(onClick = { viewModel.setShowDeleteDialog(true) }) {
+                            Icon(Icons.Default.Delete, contentDescription = "Delete Selected", tint = MaterialTheme.colorScheme.error)
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                )
+            } else {
+                TopAppBar(
+                    title = { Text("Notifications", fontWeight = FontWeight.Bold) },
+                    navigationIcon = {
+                        IconButton(onClick = onNavigateBack) {
+                            Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        }
+                    },
+                    actions = {
+                        IconButton(onClick = { viewModel.markAllAsRead() }) {
+                            Icon(Icons.Default.DoneAll, contentDescription = "Mark All As Read", tint = MaterialTheme.colorScheme.primary)
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+                )
+            }
         }
     ) { innerPadding ->
         NexoraBackground {
@@ -112,19 +156,31 @@ fun NotificationsScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         items(uiState.notifications, key = { it.id }) { notif ->
+                            val isSelected = uiState.selectedIds.contains(notif.id)
                             NotificationCard(
                                 notification = notif,
-                                onClick = {
-                                    viewModel.markAsRead(notif.id)
-                                    val route = notif.actionRoute ?: when (notif.targetType) {
-                                        TargetType.DISCUSSION -> "discussion_details/${notif.targetId}"
-                                        TargetType.LOST_FOUND -> "lost_found/${notif.targetId}"
-                                        TargetType.TEAM -> "team_details/${notif.targetId}"
-                                        TargetType.MARKETPLACE -> "marketplace/${notif.targetId}"
-                                        TargetType.CLASS -> "timetable"
-                                        else -> "dashboard"
+                                isSelectionMode = uiState.isSelectionMode,
+                                isSelected = isSelected,
+                                onLongClick = {
+                                    if (!uiState.isSelectionMode) {
+                                        viewModel.toggleSelectionMode(notif.id)
                                     }
-                                    onNavigateToRoute(route)
+                                },
+                                onClick = {
+                                    if (uiState.isSelectionMode) {
+                                        viewModel.toggleSelectNotification(notif.id)
+                                    } else {
+                                        viewModel.markAsRead(notif.id)
+                                        val route = notif.actionRoute ?: when (notif.targetType) {
+                                            TargetType.DISCUSSION -> "discussion_details/${notif.targetId}"
+                                            TargetType.LOST_FOUND -> "lost_found/${notif.targetId}"
+                                            TargetType.TEAM -> "team_details/${notif.targetId}"
+                                            TargetType.MARKETPLACE -> "marketplace/${notif.targetId}"
+                                            TargetType.CLASS -> "timetable"
+                                            else -> "dashboard"
+                                        }
+                                        onNavigateToRoute(route)
+                                    }
                                 }
                             )
                         }
@@ -135,9 +191,13 @@ fun NotificationsScreen(
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun NotificationCard(
     notification: Notification,
+    isSelectionMode: Boolean = false,
+    isSelected: Boolean = false,
+    onLongClick: () -> Unit = {},
     onClick: () -> Unit
 ) {
     val unreadColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
@@ -161,7 +221,10 @@ fun NotificationCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onClick() },
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick
+            ),
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = cardColor)
     ) {
@@ -169,6 +232,14 @@ fun NotificationCard(
             modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            if (isSelectionMode) {
+                Checkbox(
+                    checked = isSelected,
+                    onCheckedChange = { onClick() }
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+            }
+
             // Category icon indicator
             Box(
                 modifier = Modifier
@@ -243,7 +314,7 @@ fun NotificationCard(
                 )
             }
 
-            if (!notification.isRead) {
+            if (!notification.isRead && !isSelectionMode) {
                 Spacer(modifier = Modifier.width(8.dp))
                 Box(
                     modifier = Modifier

@@ -15,8 +15,8 @@ sealed class BottomNavItem(
     val icon: ImageVector
 ) {
     data object Home : BottomNavItem("home", "Home", Icons.Filled.Home)
-    data object Academics : BottomNavItem("academics", "Acads", Icons.Filled.MenuBook)
-    data object Community : BottomNavItem("community", "Social", Icons.Filled.Forum)
+    data object Academics : BottomNavItem("academics", "Academics", Icons.Filled.MenuBook)
+    data object Community : BottomNavItem("community", "Community", Icons.Filled.Forum)
     data object Resources : BottomNavItem("resources", "Res", Icons.Filled.DateRange)
     data object Events : BottomNavItem("events", "Events", Icons.Filled.People)
     data object Profile : BottomNavItem("profile", "Profile", Icons.Filled.AccountCircle)

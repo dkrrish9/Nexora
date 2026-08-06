@@ -8,5 +8,6 @@ interface NotificationsRepository {
     fun observeNotifications(userId: String): Flow<List<Notification>>
     suspend fun markAsRead(userId: String, notificationId: String): Result<Unit>
     suspend fun markAllAsRead(userId: String): Result<Unit>
+    suspend fun deleteNotification(userId: String, notificationId: String): Result<Unit>
     suspend fun sendNotification(notification: Notification): Result<Unit>
 }

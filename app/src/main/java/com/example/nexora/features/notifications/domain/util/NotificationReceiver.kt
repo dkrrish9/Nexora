@@ -23,7 +23,6 @@ class NotificationReceiver : BroadcastReceiver() {
     lateinit var auth: com.google.firebase.auth.FirebaseAuth
 
     override fun onReceive(context: Context?, intent: Intent?) {
-        super.onReceive(context, intent)
         if (context == null || intent == null) return
 
         val id = intent.getStringExtra("NOTIFICATION_ID") ?: return

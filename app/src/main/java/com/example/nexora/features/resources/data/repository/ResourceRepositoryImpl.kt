@@ -110,18 +110,25 @@ class ResourceRepositoryImpl @Inject constructor(
         )
     }
 
-    override suspend fun uploadResource(resource: Resource, fileUri: Uri): Result<Unit> {
+    override suspend fun uploadResource(resource: Resource, fileUri: Uri?): Result<Unit> {
         return try {
-            val uploadResult = uploadService.uploadFile(fileUri).getOrThrow()
-            
-            val newResource = resource.copy(
-                cloudinaryUrl = uploadResult.secureUrl,
-                publicId = uploadResult.publicId,
-                fileSize = uploadResult.bytes,
-                uploadDate = System.currentTimeMillis(),
-                createdAt = System.currentTimeMillis(),
-                updatedAt = System.currentTimeMillis()
-            )
+            val newResource = if (fileUri != null) {
+                val uploadResult = uploadService.uploadFile(fileUri).getOrThrow()
+                resource.copy(
+                    cloudinaryUrl = uploadResult.secureUrl,
+                    publicId = uploadResult.publicId,
+                    fileSize = uploadResult.bytes,
+                    uploadDate = System.currentTimeMillis(),
+                    createdAt = System.currentTimeMillis(),
+                    updatedAt = System.currentTimeMillis()
+                )
+            } else {
+                resource.copy(
+                    uploadDate = System.currentTimeMillis(),
+                    createdAt = System.currentTimeMillis(),
+                    updatedAt = System.currentTimeMillis()
+                )
+            }
             
             firestore.saveResource(newResource)
             dao.insertResources(listOf(newResource.toEntity()))

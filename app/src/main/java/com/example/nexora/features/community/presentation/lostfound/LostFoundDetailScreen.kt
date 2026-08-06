@@ -113,16 +113,23 @@ fun LostFoundDetailScreen(
                         // Info details
                         item {
                             Column {
+                                val isResolved = item.status == "RESOLVED"
+                                val (tagText, bgColor, textColor) = when {
+                                    isResolved -> Triple("Resolved", Color(0xFF0288D1), Color.White)
+                                    item.isLost -> Triple("Lost", Color(0xFFD32F2F), Color.White)
+                                    else -> Triple("Found", Color(0xFF388E3C), Color.White)
+                                }
+
                                 Surface(
-                                    shape = RoundedCornerShape(4.dp),
-                                    color = if (item.isLost) Color(0xFFFFCDD2) else Color(0xFFC8E6C9),
-                                    contentColor = if (item.isLost) Color(0xFFB71C1C) else Color(0xFF1B5E20)
+                                    shape = RoundedCornerShape(16.dp),
+                                    color = bgColor,
+                                    contentColor = textColor
                                 ) {
                                     Text(
-                                        text = if (item.isLost) "LOST" else "FOUND",
-                                        fontSize = 11.sp,
+                                        text = tagText,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                                     )
                                 }
                                 

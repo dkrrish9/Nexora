@@ -42,7 +42,17 @@ fun DiscussionsListScreen(
 ) {
     val uiState by viewModel.listUiState.collectAsState()
 
+    val snackbarHostState = androidx.compose.runtime.remember { SnackbarHostState() }
+
+    androidx.compose.runtime.LaunchedEffect(uiState.errorMessage) {
+        uiState.errorMessage?.let { message ->
+            snackbarHostState.showSnackbar(message)
+            viewModel.clearErrorMessage()
+        }
+    }
+
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text("Campus Discussions", fontWeight = FontWeight.Bold) },

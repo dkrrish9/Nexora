@@ -8,7 +8,7 @@ import javax.inject.Inject
 class UploadResourceUseCase @Inject constructor(
     private val repository: ResourceRepository
 ) {
-    suspend operator fun invoke(resource: Resource, fileUri: Uri): Result<Unit> {
+    suspend operator fun invoke(resource: Resource, fileUri: Uri? = null): Result<Unit> {
         return repository.uploadResource(resource, fileUri)
     }
 }

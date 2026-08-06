@@ -69,10 +69,14 @@ fun DiscussionDetailScreen(
         }
     }
 
-    LaunchedEffect(uiState.reportStatusMessage) {
+    LaunchedEffect(uiState.reportStatusMessage, uiState.errorMessage) {
         uiState.reportStatusMessage?.let { msg ->
             snackbarHostState.showSnackbar(msg)
             viewModel.clearReportStatusMessage()
+        }
+        uiState.errorMessage?.let { msg ->
+            snackbarHostState.showSnackbar(msg)
+            viewModel.clearErrorMessage()
         }
     }
     

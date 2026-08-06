@@ -11,6 +11,7 @@ data class UploadUiState(
     val branch: String = "",
     val resourceType: ResourceType = ResourceType.NOTES,
     val selectedFileUri: Uri? = null,
+    val linkUrl: String = "",
     val isUploading: Boolean = false,
     val uploadSuccess: Boolean = false,
     val error: String? = null

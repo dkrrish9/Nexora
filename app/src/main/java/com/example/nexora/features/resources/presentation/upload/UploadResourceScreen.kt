@@ -123,23 +123,36 @@ fun UploadResourceScreen(
                 }
             }
 
-            // File Selector
-            OutlinedCard(
-                onClick = { filePickerLauncher.launch("*/*") },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
+            val isLinkType = uiState.resourceType == ResourceType.VIDEO_LINKS || uiState.resourceType == ResourceType.IMPORTANT_LINKS
+
+            if (isLinkType) {
+                OutlinedTextField(
+                    value = uiState.linkUrl,
+                    onValueChange = viewModel::onLinkUrlChanged,
+                    label = { Text("Paste Link (http:// or https://)*") },
+                    placeholder = { Text("https://...") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+            } else {
+                // File Selector
+                OutlinedCard(
+                    onClick = { filePickerLauncher.launch("*/*") },
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Icon(Icons.Outlined.AttachFile, contentDescription = "Attach")
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = if (uiState.selectedFileUri != null) "File Selected" else "Select File*",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Outlined.AttachFile, contentDescription = "Attach")
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = if (uiState.selectedFileUri != null) "File Selected" else "Select File*",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
                 }
             }
 

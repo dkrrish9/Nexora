@@ -68,6 +68,14 @@ fun SettingsScreen(
     val reduceAnimations = LocalReduceAnimations.current
     val language by themeViewModel.language.collectAsState()
 
+    androidx.activity.compose.BackHandler(enabled = true) {
+        if (subScreen != null) {
+            viewModel.navigateToSubScreen(null)
+        } else {
+            onNavigateBack()
+        }
+    }
+
     // Dialog flags
     var showLogoutConfirm by remember { mutableStateOf(false) }
     var showDeleteAccountConfirm by remember { mutableStateOf(false) }

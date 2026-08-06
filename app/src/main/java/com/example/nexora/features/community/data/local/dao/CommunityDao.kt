@@ -36,6 +36,9 @@ interface CommunityDao {
     @Query("DELETE FROM discussions")
     suspend fun clearDiscussions()
 
+    @Query("SELECT COUNT(*) FROM discussions WHERE isPinned = 1")
+    suspend fun getPinnedDiscussionsCount(): Int
+
     // --- Comments ---
     @Upsert
     suspend fun upsertComments(comments: List<CommentEntity>)

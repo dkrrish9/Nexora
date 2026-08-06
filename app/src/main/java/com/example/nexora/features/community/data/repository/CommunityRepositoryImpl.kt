@@ -298,11 +298,23 @@ class CommunityRepositoryImpl @Inject constructor(
         Result.failure(e)
     }
 
-    override suspend fun pinDiscussion(discussionId: String, isPinned: Boolean): Result<Unit> = try {
-        db.collection("discussions").document(discussionId).update("isPinned", isPinned).await()
-        Result.success(Unit)
-    } catch (e: Exception) {
-        Result.failure(e)
+    override suspend fun pinDiscussion(discussionId: String, isPinned: Boolean): Result<Unit> {
+        return try {
+            if (isPinned) {
+                val localPinnedCount = dao.getPinnedDiscussionsCount()
+                if (localPinnedCount >= 3) {
+                    return Result.failure(Exception("You can pin a maximum of 3 discussions. Please unpin an existing discussion before pinning another."))
+                }
+                val remotePinnedSnap = db.collection("discussions").whereEqualTo("isPinned", true).get().await()
+                if (remotePinnedSnap.size() >= 3) {
+                    return Result.failure(Exception("You can pin a maximum of 3 discussions. Please unpin an existing discussion before pinning another."))
+                }
+            }
+            db.collection("discussions").document(discussionId).update("isPinned", isPinned).await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
     }
 
     override suspend fun lockDiscussion(discussionId: String, isLocked: Boolean): Result<Unit> = try {

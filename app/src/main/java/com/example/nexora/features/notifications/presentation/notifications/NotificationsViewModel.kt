@@ -13,7 +13,10 @@ import javax.inject.Inject
 data class NotificationsUiState(
     val notifications: List<Notification> = emptyList(),
     val isLoading: Boolean = true,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val isSelectionMode: Boolean = false,
+    val selectedIds: Set<String> = emptySet(),
+    val showDeleteDialog: Boolean = false
 )
 
 @HiltViewModel
@@ -74,6 +77,54 @@ class NotificationsViewModel @Inject constructor(
         viewModelScope.launch {
             val currentUid = auth.currentUser?.uid ?: return@launch
             repository.markAllAsRead(currentUid)
+        }
+    }
+
+    // --- Multi-Selection & Delete Dialog ---
+    fun toggleSelectionMode(initialSelectedId: String? = null) {
+        _uiState.update { state ->
+            val nextMode = !state.isSelectionMode
+            val nextSelected = if (nextMode && initialSelectedId != null) setOf(initialSelectedId) else emptySet()
+            state.copy(isSelectionMode = nextMode, selectedIds = nextSelected)
+        }
+    }
+
+    fun toggleSelectNotification(id: String) {
+        _uiState.update { state ->
+            val newSet = state.selectedIds.toMutableSet()
+            if (newSet.contains(id)) newSet.remove(id) else newSet.add(id)
+            val isStillSelecting = newSet.isNotEmpty()
+            state.copy(selectedIds = newSet, isSelectionMode = isStillSelecting)
+        }
+    }
+
+    fun clearSelection() {
+        _uiState.update { it.copy(isSelectionMode = false, selectedIds = emptySet(), showDeleteDialog = false) }
+    }
+
+    fun setShowDeleteDialog(show: Boolean) {
+        _uiState.update { it.copy(showDeleteDialog = show) }
+    }
+
+    fun markSelectedAsRead() {
+        viewModelScope.launch {
+            val currentUid = auth.currentUser?.uid ?: return@launch
+            val ids = _uiState.value.selectedIds
+            ids.forEach { id ->
+                repository.markAsRead(currentUid, id)
+            }
+            clearSelection()
+        }
+    }
+
+    fun deleteSelectedNotifications() {
+        viewModelScope.launch {
+            val currentUid = auth.currentUser?.uid ?: return@launch
+            val ids = _uiState.value.selectedIds
+            ids.forEach { id ->
+                repository.deleteNotification(currentUid, id)
+            }
+            clearSelection()
         }
     }
 }

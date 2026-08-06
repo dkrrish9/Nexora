@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.collectAsState
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.nexora.core.sync.SyncViewModel
@@ -103,7 +104,12 @@ fun DashboardMainScreen(
                         icon = { Icon(item.icon, contentDescription = item.title) },
                         label = {
                             val locTitle = item.title
-                            Text(com.example.nexora.ui.settings.Translator.translate(locTitle, com.example.nexora.ui.settings.LocalLanguage.current))
+                            Text(
+                                text = com.example.nexora.ui.settings.Translator.translate(locTitle, com.example.nexora.ui.settings.LocalLanguage.current),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false
+                            )
                         },
                         selected = selected,
                         onClick = {

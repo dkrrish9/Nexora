@@ -84,7 +84,7 @@ interface CommunityDao {
     @Upsert
     suspend fun upsertTeam(team: TeamEntity)
 
-    @Query("SELECT * FROM teams ORDER BY deadline ASC")
+    @Query("SELECT * FROM teams ORDER BY timestamp DESC")
     fun getAllTeams(): Flow<List<TeamEntity>>
 
     @Query("SELECT * FROM teams WHERE id = :id")

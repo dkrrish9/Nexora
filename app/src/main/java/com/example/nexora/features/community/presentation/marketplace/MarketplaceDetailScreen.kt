@@ -237,6 +237,9 @@ fun MarketplaceDetailScreen(
                                             Text(user.name, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                                             Text("${user.branch} • Year ${user.year}", fontSize = 12.sp, color = Color.Gray)
                                             Text("Email: ${user.email}", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
+                                            if (user.phoneNumber.isNotBlank()) {
+                                                Text("Phone: ${user.phoneNumber}", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
+                                            }
                                         }
                                     }
                                 }

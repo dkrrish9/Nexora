@@ -65,3 +65,15 @@ class GetEventRegistrationsUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(eventId: String): Result<List<EventRegistration>> = repository.getEventRegistrations(eventId)
 }
+
+class CancelRegistrationUseCase @Inject constructor(
+    private val repository: EventsRepository
+) {
+    suspend operator fun invoke(eventId: String, studentId: String): Result<Unit> = repository.cancelRegistration(eventId, studentId)
+}
+
+class UpdateEventUseCase @Inject constructor(
+    private val repository: EventsRepository
+) {
+    suspend operator fun invoke(event: Event): Result<Unit> = repository.updateEvent(event)
+}

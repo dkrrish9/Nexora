@@ -11,6 +11,7 @@ import com.example.nexora.features.events.domain.usecase.GetEventByIdUseCase
 import com.example.nexora.features.events.domain.usecase.ObserveSavedEventIdsUseCase
 import com.example.nexora.features.events.domain.usecase.RegisterForEventUseCase
 import com.example.nexora.features.events.domain.usecase.ToggleSavedEventUseCase
+import com.example.nexora.features.events.domain.usecase.CancelRegistrationUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -33,6 +34,7 @@ class EventDetailsViewModel @Inject constructor(
     private val observeSavedEventIdsUseCase: ObserveSavedEventIdsUseCase,
     private val toggleSavedEventUseCase: ToggleSavedEventUseCase,
     private val getLoggedInUserUseCase: GetLoggedInUserUseCase,
+    private val cancelRegistrationUseCase: CancelRegistrationUseCase,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -46,9 +48,11 @@ class EventDetailsViewModel @Inject constructor(
         observeSavedState()
     }
 
-    private fun loadEventDetails() {
+    private fun loadEventDetails(showLoading: Boolean = true) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
+            if (showLoading) {
+                _uiState.update { it.copy(isLoading = true) }
+            }
             val user = getLoggedInUserUseCase()
             val userId = user?.uid ?: ""
             
@@ -60,7 +64,7 @@ class EventDetailsViewModel @Inject constructor(
                     isLoading = false,
                     event = eventResult.getOrNull(),
                     isRegistered = isRegisteredResult.getOrNull() ?: false,
-                    error = eventResult.exceptionOrNull()?.message
+                    error = eventResult.exceptionOrNull()?.message ?: if (showLoading) it.error else null
                 )
             }
         }
@@ -103,11 +107,45 @@ class EventDetailsViewModel @Inject constructor(
             
             val result = registerForEventUseCase(registration)
             if (result.isSuccess) {
-                // Registration successful, reload to get updated count and status
-                loadEventDetails()
-                _uiState.update { it.copy(isRegistering = false) }
+                // Registration successful, update locally first for real-time feel
+                _uiState.update { state -> 
+                    val updatedEvent = state.event?.let { it.copy(registeredCount = it.registeredCount + 1) }
+                    state.copy(isRegistering = false, isRegistered = true, event = updatedEvent) 
+                }
             } else {
                 _uiState.update { it.copy(error = result.exceptionOrNull()?.message ?: "Failed to register", isRegistering = false) }
+            }
+        }
+    }
+
+    fun cancelRegistration() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isRegistering = true, error = null) }
+            val user = getLoggedInUserUseCase()
+            if (user == null) {
+                _uiState.update { it.copy(error = "User not logged in", isRegistering = false) }
+                return@launch
+            }
+            val result = cancelRegistrationUseCase(eventId, user.uid)
+            
+            if (result.isSuccess) {
+                _uiState.update { state -> 
+                    val updatedEvent = state.event?.let { 
+                        it.copy(registeredCount = (it.registeredCount - 1).coerceAtLeast(0)) 
+                    }
+                    state.copy(
+                        isRegistering = false,
+                        isRegistered = false,
+                        event = updatedEvent
+                    )
+                }
+            } else {
+                _uiState.update { 
+                    it.copy(
+                        isRegistering = false,
+                        error = result.exceptionOrNull()?.message
+                    )
+                }
             }
         }
     }

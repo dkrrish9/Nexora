@@ -46,7 +46,9 @@ class FirestoreEventsDataSource @Inject constructor(
                             rules = doc.getString("rules") ?: "",
                             createdBy = doc.getString("createdBy") ?: "",
                             createdAt = doc.getLong("createdAt") ?: 0L,
-                            updatedAt = doc.getLong("updatedAt") ?: 0L
+                            updatedAt = doc.getLong("updatedAt") ?: 0L,
+                            isRegistrationClosed = doc.getBoolean("isRegistrationClosed") ?: false,
+                            isEventEnded = doc.getBoolean("isEventEnded") ?: false
                         )
                     } catch (e: Exception) {
                         null
@@ -85,7 +87,9 @@ class FirestoreEventsDataSource @Inject constructor(
                     rules = doc.getString("rules") ?: "",
                     createdBy = doc.getString("createdBy") ?: "",
                     createdAt = doc.getLong("createdAt") ?: 0L,
-                    updatedAt = doc.getLong("updatedAt") ?: 0L
+                    updatedAt = doc.getLong("updatedAt") ?: 0L,
+                    isRegistrationClosed = doc.getBoolean("isRegistrationClosed") ?: false,
+                    isEventEnded = doc.getBoolean("isEventEnded") ?: false
                 )
             } else {
                 null
@@ -118,7 +122,9 @@ class FirestoreEventsDataSource @Inject constructor(
             "rules" to event.rules,
             "createdBy" to event.createdBy,
             "createdAt" to event.createdAt,
-            "updatedAt" to event.updatedAt
+            "updatedAt" to event.updatedAt,
+            "isRegistrationClosed" to event.isRegistrationClosed,
+            "isEventEnded" to event.isEventEnded
         )
         eventsCollection.document(event.eventId).set(data).await()
     }

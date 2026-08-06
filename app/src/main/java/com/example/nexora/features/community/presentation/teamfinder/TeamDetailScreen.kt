@@ -35,6 +35,19 @@ fun TeamDetailScreen(
     var selectedRole by remember { mutableStateOf("") }
     var showRoleMenu by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var showLeaveDialog by remember { mutableStateOf(false) }
+
+    if (showLeaveDialog && uiState.team != null) {
+        DeleteConfirmationDialog(
+            title = "Leave Team",
+            message = "Are you sure you want to leave this team?",
+            onConfirm = {
+                viewModel.leaveTeam(uiState.team!!.id)
+                showLeaveDialog = false
+            },
+            onDismiss = { showLeaveDialog = false }
+        )
+    }
 
     if (showDeleteDialog && uiState.team != null) {
         DeleteConfirmationDialog(
@@ -275,7 +288,7 @@ fun TeamDetailScreen(
                                 )
                             } else if (isMember) {
                                 Button(
-                                    onClick = { viewModel.leaveTeam(team.id) },
+                                    onClick = { showLeaveDialog = true },
                                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {

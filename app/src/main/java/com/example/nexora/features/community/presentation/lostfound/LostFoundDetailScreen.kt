@@ -114,8 +114,9 @@ fun LostFoundDetailScreen(
                         item {
                             Column {
                                 val isResolved = item.status == "RESOLVED"
+                                val typeStr = if (item.isLost) "Lost" else "Found"
                                 val (tagText, bgColor, textColor) = when {
-                                    isResolved -> Triple("Resolved", Color(0xFF0288D1), Color.White)
+                                    isResolved -> Triple("Resolved ($typeStr)", Color(0xFF0288D1), Color.White)
                                     item.isLost -> Triple("Lost", Color(0xFFD32F2F), Color.White)
                                     else -> Triple("Found", Color(0xFF388E3C), Color.White)
                                 }

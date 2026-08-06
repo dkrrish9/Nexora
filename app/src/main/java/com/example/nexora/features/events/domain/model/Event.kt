@@ -22,5 +22,7 @@ data class Event(
     val rules: String,
     val createdBy: String,
     val createdAt: Long,
-    val updatedAt: Long
+    val updatedAt: Long,
+    val isRegistrationClosed: Boolean = false,
+    val isEventEnded: Boolean = false
 )

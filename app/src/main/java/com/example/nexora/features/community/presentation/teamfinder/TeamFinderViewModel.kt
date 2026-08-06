@@ -131,6 +131,9 @@ class TeamFinderViewModel @Inject constructor(
             list = list.filter { !it.isClosed }
         }
 
+        // Explicitly sort by timestamp descending (newest first)
+        list = list.sortedByDescending { it.timestamp }
+
         _listUiState.update { it.copy(filteredTeams = list) }
     }
 

@@ -186,9 +186,9 @@ class DiscussionViewModel @Inject constructor(
         // Sorting
         list = if (state.sortBy == "TRENDING") {
             // Trending formula: Upvotes + Views + Activity (approx. based on upvotes + viewCount)
-            list.sortedByDescending { it.upvotes + it.viewCount }
+            list.sortedWith(compareByDescending<Discussion> { it.isPinned }.thenByDescending { it.upvotes + it.viewCount })
         } else {
-            list.sortedByDescending { it.timestamp }
+            list.sortedWith(compareByDescending<Discussion> { it.isPinned }.thenByDescending { it.timestamp })
         }
 
         _listUiState.update { it.copy(filteredDiscussions = list) }

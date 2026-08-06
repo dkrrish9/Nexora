@@ -32,7 +32,9 @@ fun EventEntity.toDomain(): Event {
         rules = rules,
         createdBy = createdBy,
         createdAt = createdAt,
-        updatedAt = updatedAt
+        updatedAt = updatedAt,
+        isRegistrationClosed = isRegistrationClosed,
+        isEventEnded = isEventEnded
     )
 }
 
@@ -59,6 +61,8 @@ fun Event.toEntity(): EventEntity {
         rules = rules,
         createdBy = createdBy,
         createdAt = createdAt,
-        updatedAt = updatedAt
+        updatedAt = updatedAt,
+        isRegistrationClosed = isRegistrationClosed,
+        isEventEnded = isEventEnded
     )
 }

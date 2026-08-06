@@ -9,7 +9,6 @@ enum class EventCategory(val displayName: String) {
     SPORTS("Sports Event"),
     PLACEMENT("Placement Event"),
     CLUB("Club Event"),
-    GUEST_LECTURE("Guest Lecture"),
     COMPETITION("Competition"),
     FESTIVAL("Festival"),
     OTHER("Other")

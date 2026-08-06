@@ -108,6 +108,8 @@ fun EventDetailsScreen(
                         var showDialog by remember { mutableStateOf(false) }
                         var comments by remember { mutableStateOf("") }
 
+                        var showCancelDialog by remember { mutableStateOf(false) }
+
                         if (showDialog) {
                             AlertDialog(
                                 onDismissRequest = { showDialog = false },
@@ -136,27 +138,67 @@ fun EventDetailsScreen(
                             )
                         }
 
-                        Button(
-                            onClick = { showDialog = true },
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = !uiState.isRegistered && !isFull && !isDeadlinePassed && !isEventOver && !uiState.isRegistering,
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            if (uiState.isRegistering) {
-                                CircularProgressIndicator(modifier = Modifier.size(24.dp), color = MaterialTheme.colorScheme.onPrimary)
-                            } else {
-                                Text(
-                                    text = when {
-                                        uiState.isRegistered -> "Already Registered"
-                                        isEventOver -> "Event Ended"
-                                        isFull -> "Event is Full"
-                                        isDeadlinePassed -> "Registration Closed"
-                                        else -> "Register Now"
-                                    },
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 16.sp,
-                                    modifier = Modifier.padding(vertical = 4.dp)
-                                )
+                        if (showCancelDialog) {
+                            AlertDialog(
+                                onDismissRequest = { showCancelDialog = false },
+                                title = { Text("Cancel Registration") },
+                                text = { Text("Are you sure you want to cancel your registration for this event?") },
+                                confirmButton = {
+                                    TextButton(onClick = {
+                                        showCancelDialog = false
+                                        viewModel.cancelRegistration()
+                                    }) { Text("Confirm Cancel", color = MaterialTheme.colorScheme.error) }
+                                },
+                                dismissButton = {
+                                    TextButton(onClick = { showCancelDialog = false }) { Text("Close") }
+                                }
+                            )
+                        }
+
+                        if (uiState.isRegistered && !isEventOver) {
+                            Button(
+                                onClick = { showCancelDialog = true },
+                                modifier = Modifier.fillMaxWidth(),
+                                enabled = !uiState.isRegistering,
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                            ) {
+                                if (uiState.isRegistering) {
+                                    CircularProgressIndicator(modifier = Modifier.size(24.dp), color = MaterialTheme.colorScheme.onPrimary)
+                                } else {
+                                    Text(
+                                        text = "Cancel Registration",
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 16.sp,
+                                        modifier = Modifier.padding(vertical = 4.dp)
+                                    )
+                                }
+                            }
+                        } else {
+                            val registrationClosed = isDeadlinePassed || event.isRegistrationClosed
+                            val eventEnded = isEventOver || event.isEventEnded
+                            Button(
+                                onClick = { showDialog = true },
+                                modifier = Modifier.fillMaxWidth(),
+                                enabled = !uiState.isRegistered && !isFull && !registrationClosed && !eventEnded && !uiState.isRegistering,
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                if (uiState.isRegistering) {
+                                    CircularProgressIndicator(modifier = Modifier.size(24.dp), color = MaterialTheme.colorScheme.onPrimary)
+                                } else {
+                                    Text(
+                                        text = when {
+                                            uiState.isRegistered -> "Already Registered"
+                                            eventEnded -> "Event Ended"
+                                            registrationClosed -> "Registration Closed"
+                                            isFull -> "Event Full"
+                                            else -> "Register for Event"
+                                        },
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 16.sp,
+                                        modifier = Modifier.padding(vertical = 4.dp)
+                                    )
+                                }
                             }
                         }
                     }

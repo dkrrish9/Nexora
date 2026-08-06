@@ -167,11 +167,16 @@ fun EventFormScreen(
                     var showDatePicker by remember { mutableStateOf(false) }
                     var showStartTimePicker by remember { mutableStateOf(false) }
                     var showEndTimePicker by remember { mutableStateOf(false) }
+                    var showRegDatePicker by remember { mutableStateOf(false) }
+                    var showRegTimePicker by remember { mutableStateOf(false) }
+                    
                     val datePickerState = rememberDatePickerState()
+                    val regDatePickerState = rememberDatePickerState()
                     val startTimePickerState = rememberTimePickerState()
                     val endTimePickerState = rememberTimePickerState()
+                    val regTimePickerState = rememberTimePickerState()
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth()) {
                         OutlinedTextField(
                             value = uiState.date,
                             onValueChange = {},
@@ -186,7 +191,9 @@ fun EventFormScreen(
                                 }
                             }
                         )
-                        
+                    }
+                    
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         OutlinedTextField(
                             value = uiState.startTime,
                             onValueChange = {},
@@ -206,12 +213,45 @@ fun EventFormScreen(
                             value = uiState.endTime,
                             onValueChange = {},
                             readOnly = true,
-                            label = { Text("End Time (Optional)") },
+                            label = { Text("End Time") },
                             modifier = Modifier.weight(1f),
                             interactionSource = remember { MutableInteractionSource() }.also { interactionSource ->
                                 LaunchedEffect(interactionSource) {
                                     interactionSource.interactions.collect {
                                         if (it is PressInteraction.Release) showEndTimePicker = true
+                                    }
+                                }
+                            }
+                        )
+                    }
+                    
+                    Text("Registration Deadline (Optional - defaults to Event Start)", style = MaterialTheme.typography.labelMedium)
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        OutlinedTextField(
+                            value = uiState.registrationDeadlineDate,
+                            onValueChange = {},
+                            readOnly = true,
+                            label = { Text("Date") },
+                            modifier = Modifier.weight(1f),
+                            interactionSource = remember { MutableInteractionSource() }.also { interactionSource ->
+                                LaunchedEffect(interactionSource) {
+                                    interactionSource.interactions.collect {
+                                        if (it is PressInteraction.Release) showRegDatePicker = true
+                                    }
+                                }
+                            }
+                        )
+                        
+                        OutlinedTextField(
+                            value = uiState.registrationDeadlineTime,
+                            onValueChange = {},
+                            readOnly = true,
+                            label = { Text("Time") },
+                            modifier = Modifier.weight(1f),
+                            interactionSource = remember { MutableInteractionSource() }.also { interactionSource ->
+                                LaunchedEffect(interactionSource) {
+                                    interactionSource.interactions.collect {
+                                        if (it is PressInteraction.Release) showRegTimePicker = true
                                     }
                                 }
                             }
@@ -236,6 +276,45 @@ fun EventFormScreen(
                         ) {
                             DatePicker(state = datePickerState)
                         }
+                    }
+
+                    if (showRegDatePicker) {
+                        DatePickerDialog(
+                            onDismissRequest = { showRegDatePicker = false },
+                            confirmButton = {
+                                TextButton(onClick = {
+                                    showRegDatePicker = false
+                                    regDatePickerState.selectedDateMillis?.let { millis ->
+                                        val formattedDate = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date(millis))
+                                        viewModel.onEvent(EventFormAction.RegistrationDeadlineDateChanged(formattedDate))
+                                    }
+                                }) { Text("OK") }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { showRegDatePicker = false }) { Text("Cancel") }
+                            }
+                        ) {
+                            DatePicker(state = regDatePickerState)
+                        }
+                    }
+
+                    if (showRegTimePicker) {
+                        AlertDialog(
+                            onDismissRequest = { showRegTimePicker = false },
+                            confirmButton = {
+                                TextButton(onClick = {
+                                    showRegTimePicker = false
+                                    val formattedTime = String.format("%02d:%02d", regTimePickerState.hour, regTimePickerState.minute)
+                                    viewModel.onEvent(EventFormAction.RegistrationDeadlineTimeChanged(formattedTime))
+                                }) { Text("OK") }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { showRegTimePicker = false }) { Text("Cancel") }
+                            },
+                            text = {
+                                TimePicker(state = regTimePickerState)
+                            }
+                        )
                     }
 
                     if (showStartTimePicker) {

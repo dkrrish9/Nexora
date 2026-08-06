@@ -75,6 +75,7 @@ object CommunityMappers {
             emptyList()
         }
     }
+
 }
 
 // --- Discussion Mappers ---
@@ -207,6 +208,7 @@ fun TeamEntity.toDomain() = Team(
     memberIds = memberIds,
     memberNames = memberNames,
     applicants = CommunityMappers.deserializeApplicants(applicantsJson),
+    timestamp = timestamp,
     isClosed = isClosed
 )
 
@@ -225,6 +227,7 @@ fun Team.toEntity() = TeamEntity(
     memberIds = memberIds,
     memberNames = memberNames,
     applicantsJson = CommunityMappers.serializeApplicants(applicants),
+    timestamp = timestamp,
     isClosed = isClosed
 )
 

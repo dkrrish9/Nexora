@@ -82,7 +82,7 @@ fun OrganizerDashboardScreen(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                     }
-                    items(uiState.myEvents) { event ->
+                    items(uiState.myEvents, key = { it.eventId }) { event ->
                         var showDeleteDialog by remember { mutableStateOf(false) }
 
                         if (showDeleteDialog) {
@@ -102,28 +102,50 @@ fun OrganizerDashboardScreen(
                             )
                         }
 
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            EventCard(
-                                event = event,
-                                onClick = { onNavigateToEditEvent(event.eventId) }
-                            )
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                                horizontalArrangement = Arrangement.End
-                            ) {
-                                TextButton(onClick = { onNavigateToRegistrations(event.eventId) }) {
-                                    Icon(Icons.Default.List, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text("View Registrations")
+                        val sdf = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault())
+                        val eventEndMillis = try { sdf.parse("${event.date} ${event.endTime}")?.time ?: 0L } catch (e: Exception) { 0L }
+                        val isEventChronologicallyEnded = eventEndMillis > 0 && System.currentTimeMillis() > eventEndMillis
+
+                        EventCard(
+                            event = event,
+                            onClick = { 
+                                if (!isEventChronologicallyEnded) {
+                                    onNavigateToEditEvent(event.eventId) 
                                 }
-                                Spacer(modifier = Modifier.width(8.dp))
-                                TextButton(onClick = { showDeleteDialog = true }) {
-                                    Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                            },
+                            actions = {
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        val isDeadlinePassed = event.registrationDeadline > 0 && System.currentTimeMillis() > event.registrationDeadline
+                                        val currentlyClosed = event.isRegistrationClosed || isDeadlinePassed
+                                        TextButton(
+                                            onClick = { viewModel.toggleRegistrationStatus(event) },
+                                            enabled = !isEventChronologicallyEnded
+                                        ) {
+                                            Text(if (currentlyClosed) "Open Regs" else "Close Regs")
+                                        }
+                                    }
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        TextButton(onClick = { onNavigateToRegistrations(event.eventId) }) {
+                                            Icon(Icons.Default.List, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Spacer(modifier = Modifier.width(4.dp))
+                                            Text("Registrations")
+                                        }
+                                        TextButton(onClick = { showDeleteDialog = true }) {
+                                            Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
+                                            Spacer(modifier = Modifier.width(4.dp))
+                                            Text("Delete", color = MaterialTheme.colorScheme.error)
+                                        }
+                                    }
                                 }
                             }
-                        }
+                        )
                     }
                 }
             }

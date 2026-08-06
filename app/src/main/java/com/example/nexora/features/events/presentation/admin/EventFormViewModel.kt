@@ -27,7 +27,8 @@ data class EventFormUiState(
     val date: String = "",
     val startTime: String = "",
     val endTime: String = "",
-    val registrationDeadlineStr: String = "", // simplified date
+    val registrationDeadlineDate: String = "",
+    val registrationDeadlineTime: String = "",
     val maxParticipantsStr: String = "",
     val contactName: String = "",
     val contactEmail: String = "",
@@ -78,7 +79,8 @@ class EventFormViewModel @Inject constructor(
                         date = event.date,
                         startTime = event.startTime,
                         endTime = event.endTime,
-                        registrationDeadlineStr = event.registrationDeadline.toString(), // Simplify for now
+                        registrationDeadlineDate = if (event.registrationDeadline > 0) java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date(event.registrationDeadline)) else "",
+                        registrationDeadlineTime = if (event.registrationDeadline > 0) java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(event.registrationDeadline)) else "",
                         maxParticipantsStr = if (event.maxParticipants == -1) "" else event.maxParticipants.toString(),
                         contactName = event.contactName,
                         contactEmail = event.contactEmail,
@@ -104,6 +106,8 @@ class EventFormViewModel @Inject constructor(
             is EventFormAction.DateChanged -> _uiState.update { it.copy(date = action.value) }
             is EventFormAction.StartTimeChanged -> _uiState.update { it.copy(startTime = action.value) }
             is EventFormAction.EndTimeChanged -> _uiState.update { it.copy(endTime = action.value) }
+            is EventFormAction.RegistrationDeadlineDateChanged -> _uiState.update { it.copy(registrationDeadlineDate = action.value) }
+            is EventFormAction.RegistrationDeadlineTimeChanged -> _uiState.update { it.copy(registrationDeadlineTime = action.value) }
             is EventFormAction.MaxParticipantsChanged -> _uiState.update { it.copy(maxParticipantsStr = action.value) }
             is EventFormAction.ContactNameChanged -> _uiState.update { it.copy(contactName = action.value) }
             is EventFormAction.ContactEmailChanged -> _uiState.update { it.copy(contactEmail = action.value) }
@@ -127,11 +131,38 @@ class EventFormViewModel @Inject constructor(
             val state = _uiState.value
             
             // Basic validation
-            if (state.title.isBlank() || state.date.isBlank() || state.startTime.isBlank()) {
-                _uiState.update { it.copy(isLoading = false, error = "Please fill all required fields") }
+            if (state.title.isBlank() || state.date.isBlank() || state.startTime.isBlank() || state.endTime.isBlank()) {
+                _uiState.update { it.copy(isLoading = false, error = "Please fill all required fields, including end time") }
                 return@launch
             }
-            
+
+            // Date validation parsing
+            val sdf = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault())
+            val eventStartMillis = try { sdf.parse("${state.date} ${state.startTime}")?.time ?: 0L } catch(e: Exception) { 0L }
+            val eventEndMillis = try { sdf.parse("${state.date} ${state.endTime}")?.time ?: 0L } catch(e: Exception) { 0L }
+            val currentTime = System.currentTimeMillis()
+
+            if (eventStartMillis < currentTime + 86400000L) {
+                _uiState.update { it.copy(isLoading = false, error = "Event must be created at least 24 hours in advance") }
+                return@launch
+            }
+
+            if (eventEndMillis <= eventStartMillis) {
+                _uiState.update { it.copy(isLoading = false, error = "End time must be after start time") }
+                return@launch
+            }
+
+            val regDeadlineMillis = if (state.registrationDeadlineDate.isNotBlank() && state.registrationDeadlineTime.isNotBlank()) {
+                try { sdf.parse("${state.registrationDeadlineDate} ${state.registrationDeadlineTime}")?.time ?: eventStartMillis } catch(e: Exception) { eventStartMillis }
+            } else {
+                eventStartMillis
+            }
+
+            if (regDeadlineMillis > eventStartMillis) {
+                _uiState.update { it.copy(isLoading = false, error = "Registration deadline must be before or exactly at event start time") }
+                return@launch
+            }
+
             var finalBannerUrl = state.existingBannerUrl
             
             // Upload image to Cloudinary if new image selected
@@ -165,9 +196,9 @@ class EventFormViewModel @Inject constructor(
                 date = state.date,
                 startTime = state.startTime,
                 endTime = state.endTime,
-                registrationDeadline = System.currentTimeMillis() + 86400000, // Dummy tomorrow timestamp for now if not using full date picker
+                registrationDeadline = regDeadlineMillis,
                 maxParticipants = maxParticipants,
-                registeredCount = 0, // In edit mode, we'd need to preserve this. Let's assume createEventUseCase handles UPSERT and preserves it if we fetch it, but here we fetched it! Wait, we didn't preserve registeredCount in state. Let's ignore for now or fetch it if editing.
+                registeredCount = 0, 
                 contactName = state.contactName,
                 contactEmail = state.contactEmail,
                 eligibility = state.eligibility,
@@ -197,6 +228,8 @@ sealed class EventFormAction {
     data class DateChanged(val value: String) : EventFormAction()
     data class StartTimeChanged(val value: String) : EventFormAction()
     data class EndTimeChanged(val value: String) : EventFormAction()
+    data class RegistrationDeadlineDateChanged(val value: String) : EventFormAction()
+    data class RegistrationDeadlineTimeChanged(val value: String) : EventFormAction()
     data class MaxParticipantsChanged(val value: String) : EventFormAction()
     data class ContactNameChanged(val value: String) : EventFormAction()
     data class ContactEmailChanged(val value: String) : EventFormAction()

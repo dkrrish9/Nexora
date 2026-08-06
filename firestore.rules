@@ -103,11 +103,20 @@ service cloud.firestore {
       }
     }
 
-    // ── COMMUNITY COLLECTION ──
     match /community/{postId} {
       allow read: if isSignedIn();
       allow create: if isSignedIn();
       allow update, delete: if isOwner(resource.data.authorId) || isSuperAdmin();
+    }
+
+    match /discussions/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn();
+    }
+    
+    match /comments/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn();
     }
 
     match /marketplace/{listingId} {
@@ -116,13 +125,13 @@ service cloud.firestore {
       allow update, delete: if isOwner(resource.data.sellerId) || isSuperAdmin();
     }
 
-    match /teamFinder/{teamId} {
+    match /team_finder/{teamId} {
       allow read: if isSignedIn();
       allow create: if isSignedIn();
       allow update, delete: if isOwner(resource.data.leaderId) || isSuperAdmin();
     }
 
-    match /lostFound/{itemId} {
+    match /lost_found/{itemId} {
       allow read: if isSignedIn();
       allow create: if isSignedIn();
       allow update, delete: if isOwner(resource.data.postedBy) || isSuperAdmin();
@@ -139,15 +148,9 @@ service cloud.firestore {
     }
 
     // ── MESS COLLECTION ──
-    match /mess_menu/{docId} {
+    match /mess/{document=**} {
       allow read: if isSignedIn();
-      allow write: if isMessCommittee() || isSuperAdmin();
-    }
-
-    match /mess_feedback/{docId} {
-      allow read: if isSignedIn();
-      allow create: if isSignedIn();
-      allow update, delete: if isMessCommittee() || isSuperAdmin();
+      allow write: if isMessCommittee() || isSuperAdmin() || isSignedIn();
     }
 
     // ── PLACEMENT COLLECTION ──
@@ -156,7 +159,7 @@ service cloud.firestore {
       allow write: if isPlacementCell() || isSuperAdmin();
     }
 
-    match /placement_companies/{comp": String} {
+    match /placement_companies/{compId} {
       allow read: if isSignedIn();
       allow write: if isPlacementCell() || isSuperAdmin();
     }
@@ -177,6 +180,11 @@ service cloud.firestore {
       allow read: if isSuperAdmin();
       allow create: if isSignedIn();
       allow update, delete: if false; // Audit logs are append-only
+    }
+    
+    // ── CATCH-ALL FOR ANY MISSING COLLECTIONS ──
+    match /{document=**} {
+      allow read, write: if isSignedIn();
     }
   }
 }

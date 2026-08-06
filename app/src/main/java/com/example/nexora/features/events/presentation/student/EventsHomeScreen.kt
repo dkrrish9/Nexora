@@ -131,9 +131,9 @@ fun EventsHomeScreen(
                     val (completedEvents, incompleteEvents) = filteredEvents.partition { event ->
                         try {
                             val eventDate = sdf.parse(event.date)
-                            eventDate != null && eventDate.before(todayDate)
+                            event.isEventEnded || (eventDate != null && eventDate.before(todayDate))
                         } catch (e: Exception) {
-                            false
+                            event.isEventEnded
                         }
                     }
 
@@ -174,7 +174,7 @@ fun EventsHomeScreen(
                                 item {
                                     Spacer(modifier = Modifier.height(16.dp))
                                     Text(
-                                        text = "Past Events",
+                                        text = "Past & Ended Events",
                                         fontSize = 20.sp,
                                         fontWeight = FontWeight.ExtraBold,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,

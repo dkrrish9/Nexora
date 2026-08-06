@@ -9,6 +9,7 @@ import com.example.nexora.features.events.domain.usecase.ObserveEventsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import com.example.nexora.features.events.domain.usecase.UpdateEventUseCase
 import javax.inject.Inject
 
 data class OrganizerDashboardUiState(
@@ -21,6 +22,7 @@ data class OrganizerDashboardUiState(
 class OrganizerDashboardViewModel @Inject constructor(
     private val observeEventsUseCase: ObserveEventsUseCase,
     private val deleteEventUseCase: DeleteEventUseCase,
+    private val updateEventUseCase: UpdateEventUseCase,
     private val getLoggedInUserUseCase: GetLoggedInUserUseCase
 ) : ViewModel() {
 
@@ -45,9 +47,9 @@ class OrganizerDashboardViewModel @Inject constructor(
                 
                 observeEventsUseCase().collect { events ->
                     val myEvents = if (isSuperAdminOrDev) {
-                        events
+                        events.sortedByDescending { it.createdAt }
                     } else {
-                        events.filter { it.createdBy == userId }
+                        events.filter { it.createdBy == userId }.sortedByDescending { it.createdAt }
                     }
                     _uiState.update { it.copy(isLoading = false, myEvents = myEvents) }
                 }
@@ -65,4 +67,37 @@ class OrganizerDashboardViewModel @Inject constructor(
             }
         }
     }
+
+    fun toggleRegistrationStatus(event: Event) {
+        viewModelScope.launch {
+            val isDeadlinePassed = event.registrationDeadline > 0 && System.currentTimeMillis() > event.registrationDeadline
+            val currentlyClosed = event.isRegistrationClosed || isDeadlinePassed
+            
+            val newRegistrationClosed = !currentlyClosed
+            var newDeadline = event.registrationDeadline
+            
+            if (!newRegistrationClosed && isDeadlinePassed) {
+                // Opening registrations, but deadline passed. Push deadline 7 days ahead.
+                newDeadline = System.currentTimeMillis() + 7L * 24 * 60 * 60 * 1000
+            }
+            
+            val updatedEvent = event.copy(
+                isRegistrationClosed = newRegistrationClosed,
+                registrationDeadline = newDeadline
+            )
+            
+            // Optimistic update
+            _uiState.update { state ->
+                val newEvents = state.myEvents.map { if (it.eventId == event.eventId) updatedEvent else it }
+                state.copy(myEvents = newEvents)
+            }
+            
+            val result = updateEventUseCase(updatedEvent)
+            if (result.isFailure) {
+                _uiState.update { it.copy(error = result.exceptionOrNull()?.message ?: "Failed to update event") }
+            }
+        }
+    }
+
+
 }

@@ -26,7 +26,8 @@ import com.example.nexora.features.events.domain.model.Event
 fun EventCard(
     event: Event,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    actions: @Composable () -> Unit = {}
 ) {
     ElevatedCard(
         modifier = modifier
@@ -157,6 +158,8 @@ fun EventCard(
                         )
                     }
                 }
+                
+                actions()
             }
         }
     }

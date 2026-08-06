@@ -77,6 +77,7 @@ data class TeamEntity(
     val memberIds: List<String>,
     val memberNames: List<String>,
     val applicantsJson: String, // Serialized applications (userId, userName, role, message, status)
+    val timestamp: Long,
     val isClosed: Boolean
 )
 

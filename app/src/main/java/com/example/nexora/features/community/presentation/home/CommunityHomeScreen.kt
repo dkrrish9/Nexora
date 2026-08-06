@@ -98,9 +98,6 @@ fun CommunityHomeScreen(
                             icon = Icons.Default.Forum,
                             startColor = Color(0xFF6C63FF),
                             endColor = Color(0xFF3F3D56),
-                            activePosts = uiState.discussionsCount,
-                            newToday = uiState.discussionsNewToday,
-                            showActive = false,
                             onClick = { navController.navigate(CommunityRoutes.DISCUSSIONS) }
                         )
                     }
@@ -112,8 +109,6 @@ fun CommunityHomeScreen(
                             icon = Icons.Default.Search,
                             startColor = Color(0xFFFF6584),
                             endColor = Color(0xFFC70039),
-                            activePosts = uiState.lostFoundCount,
-                            newToday = uiState.lostFoundNewToday,
                             onClick = { navController.navigate(CommunityRoutes.LOST_FOUND) }
                         )
                     }
@@ -125,8 +120,6 @@ fun CommunityHomeScreen(
                             icon = Icons.Default.Handshake,
                             startColor = Color(0xFF00B0FF),
                             endColor = Color(0xFF0072B2),
-                            activePosts = uiState.teamsCount,
-                            newToday = uiState.teamsNewToday,
                             onClick = { navController.navigate(CommunityRoutes.TEAM_FINDER) }
                         )
                     }
@@ -138,8 +131,6 @@ fun CommunityHomeScreen(
                             icon = Icons.Default.Storefront,
                             startColor = Color(0xFF4CAF50),
                             endColor = Color(0xFF1B5E20),
-                            activePosts = uiState.marketplaceCount,
-                            newToday = uiState.marketplaceNewToday,
                             onClick = { navController.navigate(CommunityRoutes.MARKETPLACE) }
                         )
                     }
@@ -151,9 +142,6 @@ fun CommunityHomeScreen(
                             icon = Icons.Default.People,
                             startColor = Color(0xFFFF9800),
                             endColor = Color(0xFFE65100),
-                            activePosts = uiState.peopleCount,
-                            newToday = 0,
-                            showActive = false,
                             exploreLabel = "Connect",
                             onClick = { navController.navigate(CommunityRoutes.PEOPLE_DIRECTORY) }
                         )
@@ -167,8 +155,6 @@ fun CommunityHomeScreen(
                                 icon = Icons.Default.Shield,
                                 startColor = Color(0xFF607D8B),
                                 endColor = Color(0xFF263238),
-                                activePosts = 0,
-                                newToday = 0,
                                 exploreLabel = "Manage Reports",
                                 onClick = { navController.navigate(CommunityRoutes.MODERATION_PANEL) }
                             )
@@ -208,9 +194,6 @@ fun CommunityCategoryCard(
     icon: ImageVector,
     startColor: Color,
     endColor: Color,
-    activePosts: Int,
-    newToday: Int,
-    showActive: Boolean = true,
     exploreLabel: String = "Explore",
     onClick: () -> Unit
 ) {
@@ -255,25 +238,7 @@ fun CommunityCategoryCard(
                     )
                 }
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    if (showActive) {
-                        SuggestionChip(
-                            onClick = {},
-                            label = { Text("$activePosts Active", color = Color.White, fontSize = 10.sp) },
-                            colors = AssistChipDefaults.assistChipColors(containerColor = Color.White.copy(alpha = 0.15f))
-                        )
-                    }
-                    if (newToday > 0) {
-                        SuggestionChip(
-                            onClick = {},
-                            label = { Text("+$newToday Today", color = Color.White, fontSize = 10.sp) },
-                            colors = AssistChipDefaults.assistChipColors(containerColor = Color.White.copy(alpha = 0.25f))
-                        )
-                    }
-                }
+                // Removed chips per UX requirement
             }
 
             // Big background icon on the right

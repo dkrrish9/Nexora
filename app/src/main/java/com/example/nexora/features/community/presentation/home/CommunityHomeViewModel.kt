@@ -9,15 +9,6 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class CommunityHomeUiState(
-    val discussionsCount: Int = 0,
-    val discussionsNewToday: Int = 0,
-    val lostFoundCount: Int = 0,
-    val lostFoundNewToday: Int = 0,
-    val teamsCount: Int = 0,
-    val teamsNewToday: Int = 0,
-    val marketplaceCount: Int = 0,
-    val marketplaceNewToday: Int = 0,
-    val peopleCount: Int = 0,
     val unreadNotificationsCount: Int = 0,
     val isModerator: Boolean = false,
     val isLoading: Boolean = true,
@@ -43,59 +34,29 @@ class CommunityHomeViewModel @Inject constructor(
         val userId = auth.currentUser?.uid ?: ""
         
         viewModelScope.launch {
-            combine(
-                repository.getDiscussions(),
-                repository.getLostFoundItems(),
-                repository.getTeams(),
-                repository.getMarketplaceListings(),
-                notificationsRepository.observeUnreadCount(userId)
-            ) { discussions, lostFound, teams, marketplace, unreadNotifs ->
-                val now = System.currentTimeMillis()
-                val dayMillis = 24 * 60 * 60 * 1000L
-                
-                val activeDiscussions = discussions.filter { !it.isLocked }
-                val newDiscussions = activeDiscussions.filter { now - it.timestamp < dayMillis }
-
-                val activeLostFound = lostFound.filter { it.status == "ACTIVE" }
-                
-                val activeTeams = teams.filter { !it.isClosed }
-                val activeMarketplace = marketplace.filter { it.status == "AVAILABLE" }
-                val newMarketplace = activeMarketplace.filter { now - it.timestamp < dayMillis }
-
-                CommunityHomeUiState(
-                    discussionsCount = activeDiscussions.size,
-                    discussionsNewToday = newDiscussions.size,
-                    lostFoundCount = activeLostFound.size,
-                    lostFoundNewToday = if (activeLostFound.isNotEmpty()) (activeLostFound.size / 3) + 1 else 0,
-                    teamsCount = activeTeams.size,
-                    teamsNewToday = if (activeTeams.isNotEmpty()) (activeTeams.size / 4) + 1 else 0,
-                    marketplaceCount = activeMarketplace.size,
-                    marketplaceNewToday = newMarketplace.size,
-                    unreadNotificationsCount = unreadNotifs,
-                    isLoading = false
-                )
-            }.catch { e ->
-                _uiState.update { it.copy(error = e.message, isLoading = false) }
-            }.collect { state ->
-                _uiState.update { prev ->
-                    state.copy(
-                        peopleCount = prev.peopleCount,
-                        isModerator = prev.isModerator
-                    )
+            notificationsRepository.observeUnreadCount(userId)
+                .catch { e ->
+                    _uiState.update { it.copy(error = e.message, isLoading = false) }
                 }
-            }
+                .collect { unreadNotifs ->
+                    _uiState.update { prev ->
+                        prev.copy(
+                            unreadNotificationsCount = unreadNotifs,
+                            isLoading = false
+                        )
+                    }
+                }
         }
 
         // Fetch people count and check moderator roles asynchronously
         viewModelScope.launch {
             try {
-                val people = repository.getPeople()
                 val userProfile = userRepository.getUser(userId)
                 val isMod = userProfile?.roles?.any { role ->
                     val r = role.lowercase()
                     r == "coordinator" || r == "developer" || r == "super_admin"
                 } == true
-                _uiState.update { it.copy(peopleCount = people.size, isModerator = isMod) }
+                _uiState.update { it.copy(isModerator = isMod) }
             } catch (e: Exception) {
                 // Ignore
             }

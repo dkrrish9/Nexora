@@ -98,6 +98,7 @@ data class Team(
     val memberIds: List<String> = emptyList(),
     val memberNames: List<String> = emptyList(),
     val applicants: List<TeamApplication> = emptyList(),
+    val timestamp: Long = System.currentTimeMillis(),
     @get:PropertyName("isClosed") @set:PropertyName("isClosed") var isClosed: Boolean = false
 )
 

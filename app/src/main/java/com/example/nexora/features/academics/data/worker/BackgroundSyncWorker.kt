@@ -179,7 +179,7 @@ class BackgroundSyncWorker @AssistedInject constructor(
 
                 // 5. Sync Mess Menu
                 try {
-                    val messMenu = dashboardRepository.getTodayMessMenu()
+                    val messMenu = dashboardRepository.observeTodayMessMenu().first()
                     val cal = Calendar.getInstance(TimeZone.getDefault())
                     val now = cal.timeInMillis
 

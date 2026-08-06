@@ -36,7 +36,8 @@ class MainActivity : ComponentActivity() {
         authViewModel.checkAuthState()
         
         splashScreen.setKeepOnScreenCondition {
-            authViewModel.splashDestination.value == SplashDestination.Checking
+            authViewModel.splashDestination.value == SplashDestination.Checking ||
+            !themeViewModel.isThemeLoaded.value
         }
         
         enableEdgeToEdge()

@@ -1,10 +1,9 @@
 package com.example.nexora.features.dashboard.presentation.home
 
 import kotlinx.collections.immutable.toImmutableList
-
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.nexora.features.dashboard.domain.usecase.GetDashboardDataUseCase
+import com.example.nexora.features.dashboard.domain.repository.DashboardRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,11 +16,12 @@ import com.example.nexora.features.academics.domain.repository.AcademicsReposito
 import com.example.nexora.features.events.domain.repository.EventsRepository
 import com.google.firebase.auth.FirebaseAuth
 import com.example.nexora.features.notifications.domain.repository.NotificationsRepository
+import kotlinx.coroutines.flow.catch
 import javax.inject.Inject
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
-    private val getDashboardDataUseCase: GetDashboardDataUseCase,
+    private val dashboardRepository: DashboardRepository,
     private val userRepository: UserRepository,
     private val auth: FirebaseAuth,
     private val academicsRepository: AcademicsRepository,
@@ -37,81 +37,129 @@ class HomeViewModel @Inject constructor(
     }
 
     private fun loadData() {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, isError = false) }
-            val result = getDashboardDataUseCase()
-            result.onSuccess { data ->
-                _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        greeting = data.greeting,
-                        classes = data.classes.toImmutableList(),
-                        assignments = data.assignments.toImmutableList(),
-                        attendance = data.attendance,
-                        messMenu = data.messMenu,
-                        events = data.events.toImmutableList(),
-                        weather = data.weather,
-                        announcements = data.announcements.toImmutableList()
-                    )
+        val uid = auth.currentUser?.uid
+        if (uid != null) {
+            viewModelScope.launch {
+                val user = userRepository.getUser(uid)
+                if (user?.roles?.contains("Developer") == true) {
+                    _uiState.update { it.copy(isDeveloper = true) }
                 }
-                
-                // Check if user is developer and compute badge
-                val uid = auth.currentUser?.uid
-                if (uid != null) {
-                    val user = userRepository.getUser(uid)
-                    if (user != null) {
-                        if (user.roles.contains("Developer")) {
-                            _uiState.update { it.copy(isDeveloper = true) }
+
+                if (user != null) {
+                    // Check for important items today (Exam, Assignment deadline, Important Event)
+                    val startOfToday = java.util.Calendar.getInstance().apply {
+                        timeInMillis = System.currentTimeMillis()
+                        set(java.util.Calendar.HOUR_OF_DAY, 0)
+                        set(java.util.Calendar.MINUTE, 0)
+                        set(java.util.Calendar.SECOND, 0)
+                        set(java.util.Calendar.MILLISECOND, 0)
+                    }.timeInMillis
+                    val endOfToday = startOfToday + 24 * 60 * 60 * 1000L - 1L
+                    
+                    var hasBadge = false
+                    try {
+                        val assignments = academicsRepository.observeAssignments(user.branch, user.semester).first()
+                        val exams = academicsRepository.observeExamSchedules(user.branch, user.semester).first()
+                        val events = eventsRepository.observeEvents().first()
+                        
+                        val hasAssignmentToday = assignments.any { it.dueDate in startOfToday..endOfToday }
+                        val hasExamToday = exams.any { it.date in startOfToday..endOfToday }
+                        val hasEventToday = events.any {
+                            val parsed = try {
+                                java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).parse(it.date)?.time ?: 0L
+                            } catch(e: Exception) { 0L }
+                            parsed in startOfToday..endOfToday
                         }
                         
-                        // Check for important items today (Exam, Assignment deadline, Important Event)
-                        val startOfToday = getStartOfDay(System.currentTimeMillis())
-                        val endOfToday = startOfToday + 24 * 60 * 60 * 1000L - 1L
-                        
-                        var hasBadge = false
-                        try {
-                            val assignments = academicsRepository.observeAssignments(user.branch, user.semester).first()
-                            val exams = academicsRepository.observeExamSchedules(user.branch, user.semester).first()
-                            val events = eventsRepository.observeEvents().first()
-                            
-                            val hasAssignmentToday = assignments.any { it.dueDate in startOfToday..endOfToday }
-                            val hasExamToday = exams.any { it.date in startOfToday..endOfToday }
-                            val hasEventToday = events.any {
-                                val parsed = try {
-                                    java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).parse(it.date)?.time ?: 0L
-                                } catch(e: Exception) { 0L }
-                                parsed in startOfToday..endOfToday
-                            }
-                            
-                            hasBadge = hasAssignmentToday || hasExamToday || hasEventToday
-                        } catch (e: Exception) {
-                            // ignore
-                        }
-                        
-                        
-                        _uiState.update { it.copy(hasImportantBadge = hasBadge) }
-                        
-                        viewModelScope.launch {
-                            notificationsRepository.observeUnreadCount(uid).collect { unreadCount ->
-                                _uiState.update { it.copy(unreadNotificationsCount = unreadCount) }
-                            }
-                        }
+                        hasBadge = hasAssignmentToday || hasExamToday || hasEventToday
+                    } catch (e: Exception) {
+                        // ignore
                     }
+                    _uiState.update { it.copy(hasImportantBadge = hasBadge) }
                 }
-            }.onFailure {
-                _uiState.update { it.copy(isLoading = false, isError = true) }
+            }
+            
+            viewModelScope.launch {
+                notificationsRepository.observeUnreadCount(uid).collect { count ->
+                    _uiState.update { it.copy(unreadNotificationsCount = count) }
+                }
             }
         }
-    }
 
-    private fun getStartOfDay(timeMillis: Long): Long {
-        val calendar = java.util.Calendar.getInstance().apply {
-            timeInMillis = timeMillis
-            set(java.util.Calendar.HOUR_OF_DAY, 0)
-            set(java.util.Calendar.MINUTE, 0)
-            set(java.util.Calendar.SECOND, 0)
-            set(java.util.Calendar.MILLISECOND, 0)
+        viewModelScope.launch {
+            dashboardRepository.getGreeting()
+                .catch { emit("Good Morning, Student!") }
+                .collect { greeting ->
+                    _uiState.update { it.copy(greeting = greeting) }
+                }
         }
-        return calendar.timeInMillis
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(weather = WidgetState.Loading) }
+            dashboardRepository.observeWeather()
+                .catch { _uiState.update { state -> state.copy(weather = WidgetState.Error("Failed to load weather")) } }
+                .collect { data ->
+                    _uiState.update { it.copy(weather = WidgetState.Success(data)) }
+                }
+        }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(announcements = WidgetState.Loading) }
+            dashboardRepository.observeAnnouncements()
+                .catch { _uiState.update { state -> state.copy(announcements = WidgetState.Error("Failed to load announcements")) } }
+                .collect { data ->
+                    val state = if (data.isEmpty()) WidgetState.Empty else WidgetState.Success(data.toImmutableList())
+                    _uiState.update { it.copy(announcements = state) }
+                }
+        }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(classes = WidgetState.Loading) }
+            dashboardRepository.observeTodayClasses()
+                .catch { _uiState.update { state -> state.copy(classes = WidgetState.Error("Failed to load classes")) } }
+                .collect { data ->
+                    val state = if (data.isEmpty()) WidgetState.Empty else WidgetState.Success(data.toImmutableList())
+                    _uiState.update { it.copy(classes = state) }
+                }
+        }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(assignments = WidgetState.Loading) }
+            dashboardRepository.observeTodayAssignments()
+                .catch { _uiState.update { state -> state.copy(assignments = WidgetState.Error("Failed to load assignments")) } }
+                .collect { data ->
+                    val state = if (data.isEmpty()) WidgetState.Empty else WidgetState.Success(data.toImmutableList())
+                    _uiState.update { it.copy(assignments = state) }
+                }
+        }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(attendance = WidgetState.Loading) }
+            dashboardRepository.observeAttendance()
+                .catch { _uiState.update { state -> state.copy(attendance = WidgetState.Error("Failed to load attendance")) } }
+                .collect { data ->
+                    _uiState.update { it.copy(attendance = WidgetState.Success(data)) }
+                }
+        }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(messMenu = WidgetState.Loading) }
+            dashboardRepository.observeTodayMessMenu()
+                .catch { _uiState.update { state -> state.copy(messMenu = WidgetState.Error("Failed to load menu")) } }
+                .collect { data ->
+                    val state = if (data.breakfast.isEmpty() && data.lunch.isEmpty() && data.dinner.isEmpty()) WidgetState.Empty else WidgetState.Success(data)
+                    _uiState.update { it.copy(messMenu = state) }
+                }
+        }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(events = WidgetState.Loading) }
+            dashboardRepository.observeUpcomingEvents()
+                .catch { _uiState.update { state -> state.copy(events = WidgetState.Error("Failed to load events")) } }
+                .collect { data ->
+                    val state = if (data.isEmpty()) WidgetState.Empty else WidgetState.Success(data.toImmutableList())
+                    _uiState.update { it.copy(events = state) }
+                }
+        }
     }
 }

@@ -6,6 +6,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -14,11 +15,16 @@ class ThemeViewModel @Inject constructor(
     private val themePreferenceManager: ThemePreferenceManager
 ) : ViewModel() {
 
-    val themeMode: StateFlow<ThemeMode> = themePreferenceManager.themeMode.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
-        initialValue = ThemeMode.SYSTEM
-    )
+    private val _isThemeLoaded = kotlinx.coroutines.flow.MutableStateFlow(false)
+    val isThemeLoaded: StateFlow<Boolean> = _isThemeLoaded
+
+    val themeMode: StateFlow<ThemeMode> = themePreferenceManager.themeMode
+        .onEach { _isThemeLoaded.value = true }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = ThemeMode.SYSTEM
+        )
 
     val dynamicColorEnabled: StateFlow<Boolean> = themePreferenceManager.dynamicColorEnabled.stateIn(
         scope = viewModelScope,

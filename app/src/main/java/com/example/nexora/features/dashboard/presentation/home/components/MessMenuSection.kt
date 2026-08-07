@@ -73,21 +73,46 @@ fun MessMenuSection(
                     }
                     is WidgetState.Success -> {
                         val menu = state.data
-                        val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-                        
-                        val isBreakfastServing = hour in 6..10
-                        val isLunchServing = hour in 11..15
-                        val isDinnerServing = hour in 19..22
+                        val cal = Calendar.getInstance()
+                        val hour = cal.get(Calendar.HOUR_OF_DAY)
+                        val minute = cal.get(Calendar.MINUTE)
+                        val currentMinutes = hour * 60 + minute
 
-                        val isBreakfastNext = hour < 6
-                        val isLunchNext = hour in 6..10
-                        val isDinnerNext = hour in 11..18
+                        // Define timings in minutes from midnight
+                        val breakfastStart = 7 * 60
+                        val breakfastEnd = 9 * 60 + 30
+                        val lunchStart = 12 * 60 + 30
+                        val lunchEnd = 14 * 60 + 30
+                        val snacksStart = 17 * 60
+                        val snacksEnd = 18 * 60 + 30
+                        val dinnerStart = 19 * 60 + 30
+                        val dinnerEnd = 21 * 60 // 9:00 PM
 
-                        MealSection("BREAKFAST", menu.breakfast, isBreakfastServing, isBreakfastNext)
-                        Spacer(modifier = Modifier.height(16.dp))
-                        MealSection("LUNCH", menu.lunch, isLunchServing, isLunchNext)
-                        Spacer(modifier = Modifier.height(16.dp))
-                        MealSection("DINNER", menu.dinner, isDinnerServing, isDinnerNext)
+                        val isBreakfastServing = currentMinutes in breakfastStart..breakfastEnd
+                        val isLunchServing = currentMinutes in lunchStart..lunchEnd
+                        val isSnacksServing = currentMinutes in snacksStart..snacksEnd
+                        val isDinnerServing = currentMinutes in dinnerStart..dinnerEnd
+
+                        val isBreakfastNext = currentMinutes < breakfastStart || currentMinutes > dinnerEnd
+                        val isLunchNext = currentMinutes > breakfastEnd && currentMinutes < lunchStart
+                        val isSnacksNext = currentMinutes > lunchEnd && currentMinutes < snacksStart
+                        val isDinnerNext = currentMinutes > snacksEnd && currentMinutes < dinnerStart
+
+                        if (menu.breakfast.isNotEmpty()) {
+                            MealSection("BREAKFAST", menu.breakfast, isBreakfastServing, isBreakfastNext)
+                            Spacer(modifier = Modifier.height(16.dp))
+                        }
+                        if (menu.lunch.isNotEmpty()) {
+                            MealSection("LUNCH", menu.lunch, isLunchServing, isLunchNext)
+                            Spacer(modifier = Modifier.height(16.dp))
+                        }
+                        if (menu.snacks.isNotEmpty()) {
+                            MealSection("SNACKS", menu.snacks, isSnacksServing, isSnacksNext)
+                            Spacer(modifier = Modifier.height(16.dp))
+                        }
+                        if (menu.dinner.isNotEmpty()) {
+                            MealSection("DINNER", menu.dinner, isDinnerServing, isDinnerNext)
+                        }
                     }
                     is WidgetState.Empty -> {
                         Box(

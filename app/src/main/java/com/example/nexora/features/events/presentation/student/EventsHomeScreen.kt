@@ -130,15 +130,15 @@ fun EventsHomeScreen(
 
                     val (completedEvents, incompleteEvents) = filteredEvents.partition { event ->
                         try {
-                            val eventDate = sdf.parse(event.date)
+                            val eventDate = sdf.parse(event.endDate)
                             event.isEventEnded || (eventDate != null && eventDate.before(todayDate))
                         } catch (e: Exception) {
                             event.isEventEnded
                         }
                     }
 
-                    val sortedIncomplete = incompleteEvents.sortedWith(compareByDescending<Event> { it.date }.thenByDescending { it.startTime })
-                    val sortedCompleted = completedEvents.sortedWith(compareByDescending<Event> { it.date }.thenByDescending { it.startTime })
+                    val sortedIncomplete = incompleteEvents.sortedWith(compareByDescending<Event> { it.startDate }.thenByDescending { it.startTime })
+                    val sortedCompleted = completedEvents.sortedWith(compareByDescending<Event> { it.startDate }.thenByDescending { it.startTime })
 
                     if (sortedIncomplete.isEmpty() && sortedCompleted.isEmpty()) {
                         Text(

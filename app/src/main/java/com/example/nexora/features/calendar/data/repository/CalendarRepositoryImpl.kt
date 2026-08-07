@@ -162,7 +162,7 @@ class CalendarRepositoryImpl @Inject constructor(
 
             // 4. Events
             events.forEach { entry ->
-                val dateLong = parseEventDate(entry.date)
+                val dateLong = parseEventDate(entry.startDate)
                 items.add(
                     CalendarItem(
                         id = "event_${entry.eventId}",
@@ -276,6 +276,9 @@ class CalendarRepositoryImpl @Inject constructor(
 
         val registration = firestore.collection("holidays")
             .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    return@addSnapshotListener
+                }
                 if (snapshot != null) {
                     val holidays = snapshot.documents.map { doc ->
                         HolidayEntity(
@@ -301,6 +304,9 @@ class CalendarRepositoryImpl @Inject constructor(
         val registration = firestore.collection("personal_tasks")
             .whereEqualTo("userId", userId)
             .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    return@addSnapshotListener
+                }
                 if (snapshot != null) {
                     val tasks = snapshot.documents.map { doc ->
                         PersonalTaskEntity(

@@ -156,17 +156,33 @@ fun ClassRow(
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f)
                 )
-                if (isNext) {
+
+                val nowTime = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date())
+                val parts = classModel.time.split(" - ")
+                val start = parts.getOrNull(0) ?: ""
+                val end = parts.getOrNull(1) ?: ""
+
+                val isOngoing = start.isNotEmpty() && end.isNotEmpty() && nowTime in start..end
+                val isEnded = end.isNotEmpty() && nowTime > end
+
+                val (tagText, bgColor, textColor) = when {
+                    isOngoing -> Triple("ONGOING", Color(0xFFE8F5E9), Color(0xFF2E7D32))
+                    isNext -> Triple("NEXT", Color(0xFFE3F2FD), Color(0xFF1976D2))
+                    isEnded -> Triple("ENDED", Color(0xFFF5F5F5), Color(0xFF9E9E9E))
+                    else -> Triple(null, Color.Transparent, Color.Transparent)
+                }
+
+                if (tagText != null) {
                     Spacer(modifier = Modifier.width(8.dp))
                     Surface(
-                        color = Color(0xFFE3F2FD), // Light blue
+                        color = bgColor,
                         shape = RoundedCornerShape(4.dp)
                     ) {
                         Text(
-                            text = "NEXT",
+                            text = tagText,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF1976D2),
+                            color = textColor,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
                     }

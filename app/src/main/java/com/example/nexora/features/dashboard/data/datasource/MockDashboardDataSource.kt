@@ -51,8 +51,8 @@ class MockDashboardDataSource @Inject constructor() {
     )
 
     fun getUpcomingEvents(): List<EventModel> = listOf(
-        EventModel("1", "Tech Symposium 2026", "Tomorrow, 10:00 AM"),
-        EventModel("2", "Hackathon Pitching", "Friday, 02:00 PM")
+        EventModel("1", "Tech Symposium 2026", "Tomorrow, 10:00 AM", "Upcoming"),
+        EventModel("2", "Hackathon Pitching", "Friday, 02:00 PM", "Upcoming")
     )
 
     fun getWeather(): WeatherModel = WeatherModel(

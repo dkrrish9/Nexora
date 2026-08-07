@@ -135,7 +135,7 @@ fun EventCard(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "${event.date} • ${event.startTime}",
+                            text = "${if (event.startDate == event.endDate) event.startDate else "${event.startDate} to ${event.endDate}"} • ${event.startTime}",
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

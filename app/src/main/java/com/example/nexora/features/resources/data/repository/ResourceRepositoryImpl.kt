@@ -16,6 +16,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.retryWhen
+import android.util.Log
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -35,9 +38,15 @@ class ResourceRepositoryImpl @Inject constructor(
     ): Flow<List<Resource>> {
         // Trigger background sync
         scope.launch {
-            firestore.observeAllResources().collect { remoteResources ->
-                dao.insertResources(remoteResources.map { it.toEntity() })
-            }
+            firestore.observeAllResources()
+                .retryWhen { cause, _ -> 
+                    Log.e("ResourceRepository", "Failed to observe resources, retrying in 5s", cause)
+                    kotlinx.coroutines.delay(5000)
+                    true
+                }
+                .collect { remoteResources ->
+                    dao.insertResources(remoteResources.map { it.toEntity() })
+                }
         }
 
         return combine(

@@ -62,6 +62,26 @@ service cloud.firestore {
       allow read: if isSignedIn();
       allow write: if isFaculty() || isCR() || isSuperAdmin();
     }
+    
+    match /timetables/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isFaculty() || isCR() || isSuperAdmin();
+    }
+
+    match /attendance/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isFaculty() || isCR() || isSuperAdmin();
+    }
+
+    match /assignments/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isFaculty() || isCR() || isSuperAdmin();
+    }
+
+    match /exams/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isFaculty() || isCR() || isSuperAdmin();
+    }
 
     match /class_announcements/{docId} {
       allow read: if isSignedIn();
@@ -90,6 +110,21 @@ service cloud.firestore {
       allow read: if isSignedIn();
       allow create, update: if isSignedIn();
       allow delete: if isSuperAdmin();
+    }
+    
+    match /eventRegistrations/{regId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn();
+    }
+
+    match /attendance_sessions/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isFaculty() || isCR() || isSuperAdmin();
+    }
+    
+    match /roleRequests/{reqId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn();
     }
 
     // ── ORGANIZATIONS & CLUBS COLLECTION ──

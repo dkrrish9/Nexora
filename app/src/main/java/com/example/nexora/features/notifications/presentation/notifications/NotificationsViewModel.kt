@@ -47,6 +47,7 @@ class NotificationsViewModel @Inject constructor(
         }
 
         repository.observeNotifications(currentUid)
+            .catch { e -> android.util.Log.e("NotificationsVM", "Failed", e) }
             .combine(_selectedCategory) { list, category ->
                 val filteredList = if (category == null) list else list.filter { it.category == category }
                 filteredList.sortedByDescending { if (it.createdAt > 0) it.createdAt else it.timestamp }

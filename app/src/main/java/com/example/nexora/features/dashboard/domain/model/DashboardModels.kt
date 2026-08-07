@@ -23,6 +23,7 @@ data class EventModel(
     val id: String,
     val title: String,
     val date: String,
+    val statusTag: String,
     val imageUrl: String? = null // Placeholder for Coil later
 )
 

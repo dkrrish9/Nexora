@@ -109,7 +109,7 @@ class UniversalSearchRepositoryImpl @Inject constructor(
                     subtitle = it.organizer,
                     matchScore = 0,
                     navigationRoute = "events_details/${it.eventId}",
-                    date = it.date
+                    date = it.startDate
                 )
             }
         }

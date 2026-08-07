@@ -24,7 +24,8 @@ data class EventFormUiState(
     val organizer: String = "",
     val conductingClub: String = "",
     val venue: String = "",
-    val date: String = "",
+    val startDate: String = "",
+    val endDate: String = "",
     val startTime: String = "",
     val endTime: String = "",
     val registrationDeadlineDate: String = "",
@@ -76,7 +77,8 @@ class EventFormViewModel @Inject constructor(
                         organizer = event.organizer,
                         conductingClub = event.conductingClub,
                         venue = event.venue,
-                        date = event.date,
+                        startDate = event.startDate,
+                        endDate = event.endDate,
                         startTime = event.startTime,
                         endTime = event.endTime,
                         registrationDeadlineDate = if (event.registrationDeadline > 0) java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date(event.registrationDeadline)) else "",
@@ -103,7 +105,8 @@ class EventFormViewModel @Inject constructor(
             is EventFormAction.OrganizerChanged -> _uiState.update { it.copy(organizer = action.value) }
             is EventFormAction.ConductingClubChanged -> _uiState.update { it.copy(conductingClub = action.value) }
             is EventFormAction.VenueChanged -> _uiState.update { it.copy(venue = action.value) }
-            is EventFormAction.DateChanged -> _uiState.update { it.copy(date = action.value) }
+            is EventFormAction.StartDateChanged -> _uiState.update { it.copy(startDate = action.value) }
+            is EventFormAction.EndDateChanged -> _uiState.update { it.copy(endDate = action.value) }
             is EventFormAction.StartTimeChanged -> _uiState.update { it.copy(startTime = action.value) }
             is EventFormAction.EndTimeChanged -> _uiState.update { it.copy(endTime = action.value) }
             is EventFormAction.RegistrationDeadlineDateChanged -> _uiState.update { it.copy(registrationDeadlineDate = action.value) }
@@ -131,15 +134,15 @@ class EventFormViewModel @Inject constructor(
             val state = _uiState.value
             
             // Basic validation
-            if (state.title.isBlank() || state.date.isBlank() || state.startTime.isBlank() || state.endTime.isBlank()) {
+            if (state.title.isBlank() || state.startDate.isBlank() || state.endDate.isBlank() || state.startTime.isBlank() || state.endTime.isBlank()) {
                 _uiState.update { it.copy(isLoading = false, error = "Please fill all required fields, including end time") }
                 return@launch
             }
 
             // Date validation parsing
             val sdf = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault())
-            val eventStartMillis = try { sdf.parse("${state.date} ${state.startTime}")?.time ?: 0L } catch(e: Exception) { 0L }
-            val eventEndMillis = try { sdf.parse("${state.date} ${state.endTime}")?.time ?: 0L } catch(e: Exception) { 0L }
+            val eventStartMillis = try { sdf.parse("${state.startDate} ${state.startTime}")?.time ?: 0L } catch(e: Exception) { 0L }
+            val eventEndMillis = try { sdf.parse("${state.endDate} ${state.endTime}")?.time ?: 0L } catch(e: Exception) { 0L }
             val currentTime = System.currentTimeMillis()
 
             if (eventStartMillis < currentTime + 86400000L) {
@@ -193,7 +196,8 @@ class EventFormViewModel @Inject constructor(
                     it.equals("super_admin", ignoreCase = true)
                 } ?: "organizer",
                 venue = state.venue,
-                date = state.date,
+                startDate = state.startDate,
+                endDate = state.endDate,
                 startTime = state.startTime,
                 endTime = state.endTime,
                 registrationDeadline = regDeadlineMillis,
@@ -225,7 +229,8 @@ sealed class EventFormAction {
     data class OrganizerChanged(val value: String) : EventFormAction()
     data class ConductingClubChanged(val value: String) : EventFormAction()
     data class VenueChanged(val value: String) : EventFormAction()
-    data class DateChanged(val value: String) : EventFormAction()
+    data class StartDateChanged(val value: String) : EventFormAction()
+    data class EndDateChanged(val value: String) : EventFormAction()
     data class StartTimeChanged(val value: String) : EventFormAction()
     data class EndTimeChanged(val value: String) : EventFormAction()
     data class RegistrationDeadlineDateChanged(val value: String) : EventFormAction()

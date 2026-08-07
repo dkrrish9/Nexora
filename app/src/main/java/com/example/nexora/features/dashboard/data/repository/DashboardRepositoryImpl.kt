@@ -200,14 +200,30 @@ class DashboardRepositoryImpl @Inject constructor(
     }.catch { emit(MessMenuModel(emptyList(), emptyList(), emptyList(), emptyList())) }
 
     override fun observeUpcomingEvents(): Flow<List<EventModel>> = eventsRepository.observeEvents().map { events ->
-        if (events.isEmpty()) {
+        val currentTimeMillis = System.currentTimeMillis()
+        val sdf = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault())
+
+        val validEvents = events.filter { event ->
+            val endMillis = try { sdf.parse("${event.endDate} ${event.endTime}")?.time ?: 0L } catch (e: Exception) { 0L }
+            endMillis > currentTimeMillis
+        }.sortedBy { event ->
+            try { sdf.parse("${event.startDate} ${event.startTime}")?.time ?: 0L } catch (e: Exception) { 0L }
+        }
+        
+        if (validEvents.isEmpty()) {
             emptyList()
         } else {
-            events.take(3).map { event ->
+            validEvents.take(3).map { event ->
+                val startMillis = try { sdf.parse("${event.startDate} ${event.startTime}")?.time ?: 0L } catch (e: Exception) { 0L }
+                
+                val statusTag = if (currentTimeMillis >= startMillis) "Ongoing" else "Upcoming"
+                val displayDate = if (event.startDate == event.endDate) event.startDate else "${event.startDate} - ${event.endDate}"
+                
                 EventModel(
                     id = event.eventId,
                     title = event.title,
-                    date = event.date,
+                    date = displayDate,
+                    statusTag = statusTag,
                     imageUrl = event.bannerUrl.ifBlank { null }
                 )
             }
@@ -260,7 +276,7 @@ class DashboardRepositoryImpl @Inject constructor(
             )
         }
         
-        allAnnouncements.sortedByDescending { it.first }.map { it.second }
+        allAnnouncements.sortedByDescending { it.first }.map { it.second }.take(10)
     }.catch { emit(emptyList()) }
 
     private suspend fun getCurrentUserEntity() = try {

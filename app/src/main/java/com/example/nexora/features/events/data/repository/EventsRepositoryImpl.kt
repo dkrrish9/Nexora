@@ -21,6 +21,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.retryWhen
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -69,14 +72,20 @@ class EventsRepositoryImpl @Inject constructor(
             Log.e("EventsRepository", "Failed to trigger WorkManager", e)
         }
     }
-
+    
     private val scope = CoroutineScope(Dispatchers.IO)
 
     init {
         scope.launch {
-            remoteDataSource.observeEvents().collect { events ->
-                dao.updateEvents(events.map { it.toEntity() })
-            }
+            remoteDataSource.observeEvents()
+                .retryWhen { cause, _ -> 
+                    android.util.Log.e("EventsRepository", "Failed to observe events, retrying in 5s", cause)
+                    delay(5000)
+                    true
+                }
+                .collect { events ->
+                    dao.updateEvents(events.map { it.toEntity() })
+                }
         }
     }
 

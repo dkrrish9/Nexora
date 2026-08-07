@@ -66,7 +66,7 @@ class HomeViewModel @Inject constructor(
                         val hasExamToday = exams.any { it.date in startOfToday..endOfToday }
                         val hasEventToday = events.any {
                             val parsed = try {
-                                java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).parse(it.date)?.time ?: 0L
+                                java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).parse(it.startDate)?.time ?: 0L
                             } catch(e: Exception) { 0L }
                             parsed in startOfToday..endOfToday
                         }
@@ -79,7 +79,9 @@ class HomeViewModel @Inject constructor(
                 }
 
                 launch {
-                    notificationsRepository.observeUnreadCount(uid).collect { count ->
+                    notificationsRepository.observeUnreadCount(uid)
+                        .catch { e -> android.util.Log.e("HomeViewModel", "Failed to fetch unread count", e) }
+                        .collect { count ->
                         _uiState.update { it.copy(unreadNotificationsCount = count) }
                     }
                 }

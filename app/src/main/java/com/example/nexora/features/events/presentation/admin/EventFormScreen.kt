@@ -164,29 +164,46 @@ fun EventFormScreen(
                     }
 
                     // Date & Time
-                    var showDatePicker by remember { mutableStateOf(false) }
+                    var showStartDatePicker by remember { mutableStateOf(false) }
+                    var showEndDatePicker by remember { mutableStateOf(false) }
                     var showStartTimePicker by remember { mutableStateOf(false) }
                     var showEndTimePicker by remember { mutableStateOf(false) }
                     var showRegDatePicker by remember { mutableStateOf(false) }
                     var showRegTimePicker by remember { mutableStateOf(false) }
                     
-                    val datePickerState = rememberDatePickerState()
+                    val startDatePickerState = rememberDatePickerState()
+                    val endDatePickerState = rememberDatePickerState()
                     val regDatePickerState = rememberDatePickerState()
                     val startTimePickerState = rememberTimePickerState()
                     val endTimePickerState = rememberTimePickerState()
                     val regTimePickerState = rememberTimePickerState()
 
-                    Row(modifier = Modifier.fillMaxWidth()) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         OutlinedTextField(
-                            value = uiState.date,
+                            value = uiState.startDate,
                             onValueChange = {},
                             readOnly = true,
-                            label = { Text("Date") },
+                            label = { Text("Start Date") },
                             modifier = Modifier.weight(1f),
                             interactionSource = remember { MutableInteractionSource() }.also { interactionSource ->
                                 LaunchedEffect(interactionSource) {
                                     interactionSource.interactions.collect {
-                                        if (it is PressInteraction.Release) showDatePicker = true
+                                        if (it is PressInteraction.Release) showStartDatePicker = true
+                                    }
+                                }
+                            }
+                        )
+                        
+                        OutlinedTextField(
+                            value = uiState.endDate,
+                            onValueChange = {},
+                            readOnly = true,
+                            label = { Text("End Date") },
+                            modifier = Modifier.weight(1f),
+                            interactionSource = remember { MutableInteractionSource() }.also { interactionSource ->
+                                LaunchedEffect(interactionSource) {
+                                    interactionSource.interactions.collect {
+                                        if (it is PressInteraction.Release) showEndDatePicker = true
                                     }
                                 }
                             }
@@ -258,23 +275,43 @@ fun EventFormScreen(
                         )
                     }
 
-                    if (showDatePicker) {
+                    if (showStartDatePicker) {
                         DatePickerDialog(
-                            onDismissRequest = { showDatePicker = false },
+                            onDismissRequest = { showStartDatePicker = false },
                             confirmButton = {
                                 TextButton(onClick = {
-                                    showDatePicker = false
-                                    datePickerState.selectedDateMillis?.let { millis ->
+                                    showStartDatePicker = false
+                                    startDatePickerState.selectedDateMillis?.let { millis ->
                                         val formattedDate = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date(millis))
-                                        viewModel.onEvent(EventFormAction.DateChanged(formattedDate))
+                                        viewModel.onEvent(EventFormAction.StartDateChanged(formattedDate))
                                     }
                                 }) { Text("OK") }
                             },
                             dismissButton = {
-                                TextButton(onClick = { showDatePicker = false }) { Text("Cancel") }
+                                TextButton(onClick = { showStartDatePicker = false }) { Text("Cancel") }
                             }
                         ) {
-                            DatePicker(state = datePickerState)
+                            DatePicker(state = startDatePickerState)
+                        }
+                    }
+
+                    if (showEndDatePicker) {
+                        DatePickerDialog(
+                            onDismissRequest = { showEndDatePicker = false },
+                            confirmButton = {
+                                TextButton(onClick = {
+                                    showEndDatePicker = false
+                                    endDatePickerState.selectedDateMillis?.let { millis ->
+                                        val formattedDate = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date(millis))
+                                        viewModel.onEvent(EventFormAction.EndDateChanged(formattedDate))
+                                    }
+                                }) { Text("OK") }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { showEndDatePicker = false }) { Text("Cancel") }
+                            }
+                        ) {
+                            DatePicker(state = endDatePickerState)
                         }
                     }
 

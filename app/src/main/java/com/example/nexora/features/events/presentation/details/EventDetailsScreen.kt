@@ -67,9 +67,10 @@ fun EventDetailsScreen(
                         IconButton(
                             onClick = {
                                 val shareIntent = Intent().apply {
+                                    val displayDate = if (event.startDate == event.endDate) event.startDate else "${event.startDate} to ${event.endDate}"
                                     action = Intent.ACTION_SEND
                                     type = "text/plain"
-                                    putExtra(Intent.EXTRA_TEXT, "Check out this event: ${event.title} at ${event.venue} on ${event.date}!")
+                                    putExtra(Intent.EXTRA_TEXT, "Check out this event: ${event.title} at ${event.venue} on $displayDate!")
                                 }
                                 context.startActivity(Intent.createChooser(shareIntent, "Share Event via"))
                             }
@@ -96,7 +97,7 @@ fun EventDetailsScreen(
                         var isEventOver = false
                         try {
                             val sdf = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
-                            val dateTimeString = "${event.date} ${if (event.endTime.isNotBlank()) event.endTime else event.startTime}"
+                            val dateTimeString = "${event.endDate} ${if (event.endTime.isNotBlank()) event.endTime else event.startTime}"
                             val eventDate = sdf.parse(dateTimeString)
                             if (eventDate != null && System.currentTimeMillis() > eventDate.time) {
                                 isEventOver = true
@@ -250,7 +251,8 @@ fun EventDetailsScreen(
                         // Info grid
                         Row(modifier = Modifier.fillMaxWidth()) {
                             Column(modifier = Modifier.weight(1f)) {
-                                InfoItem(Icons.Default.DateRange, "Date", event.date)
+                                val displayDate = if (event.startDate == event.endDate) event.startDate else "${event.startDate} to ${event.endDate}"
+                                InfoItem(Icons.Default.DateRange, "Date", displayDate)
                                 Spacer(modifier = Modifier.height(12.dp))
                                 InfoItem(Icons.Default.Person, "Organizer", event.organizer)
                                 if (event.conductingClub.isNotBlank()) {

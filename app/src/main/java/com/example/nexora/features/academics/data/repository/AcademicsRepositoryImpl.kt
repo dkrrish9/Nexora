@@ -269,7 +269,10 @@ class AcademicsRepositoryImpl @Inject constructor(
             .whereEqualTo("branch", branch)
             .whereEqualTo("semester", semester)
             .whereEqualTo("subjectName", subjectName)
-            .addSnapshotListener { snapshot, _ ->
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    return@addSnapshotListener
+                }
                 if (snapshot != null) {
                     val sessions = snapshot.documents.map { doc ->
                         AttendanceSession(
@@ -503,7 +506,10 @@ class AcademicsRepositoryImpl @Inject constructor(
             query = query.whereEqualTo(filterField2, filterValue2)
         }
 
-        val registration = query.addSnapshotListener { snapshot, _ ->
+        val registration = query.addSnapshotListener { snapshot, error ->
+            if (error != null) {
+                return@addSnapshotListener
+            }
             if (snapshot != null) {
                 onUpdate(snapshot.documents)
             }

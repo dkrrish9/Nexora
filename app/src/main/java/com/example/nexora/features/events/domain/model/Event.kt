@@ -10,7 +10,8 @@ data class Event(
     val conductingClub: String,
     val organizerRole: String,
     val venue: String,
-    val date: String, // format: "yyyy-MM-dd" or formatted string
+    val startDate: String, // format: "yyyy-MM-dd"
+    val endDate: String, // format: "yyyy-MM-dd"
     val startTime: String, // format: "HH:mm"
     val endTime: String,
     val registrationDeadline: Long, // timestamp

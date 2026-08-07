@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface EventsDao {
-    @Query("SELECT * FROM events ORDER BY date ASC, startTime ASC")
+    @Query("SELECT * FROM events ORDER BY startDate ASC, startTime ASC")
     fun observeEvents(): Flow<List<EventEntity>>
 
     @Query("SELECT * FROM events WHERE eventId = :eventId")

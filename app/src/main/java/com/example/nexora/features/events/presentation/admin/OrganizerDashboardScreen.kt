@@ -103,7 +103,7 @@ fun OrganizerDashboardScreen(
                         }
 
                         val sdf = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault())
-                        val eventEndMillis = try { sdf.parse("${event.date} ${event.endTime}")?.time ?: 0L } catch (e: Exception) { 0L }
+                        val eventEndMillis = try { sdf.parse("${event.endDate} ${event.endTime}")?.time ?: 0L } catch (e: Exception) { 0L }
                         val isEventChronologicallyEnded = eventEndMillis > 0 && System.currentTimeMillis() > eventEndMillis
 
                         EventCard(

@@ -23,6 +23,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -65,21 +67,39 @@ class MessRepositoryImpl @Inject constructor(
     init {
         // Start syncing remote data to local room db
         scope.launch {
-            remoteDataSource.observeMeals().collect { meals ->
-                dao.updateMeals(meals)
-            }
+            remoteDataSource.observeMeals()
+                .retryWhen { cause, _ -> 
+                    android.util.Log.e("MessRepository", "Failed", cause)
+                    kotlinx.coroutines.delay(5000)
+                    true
+                }
+                .collect { meals ->
+                    dao.updateMeals(meals)
+                }
         }
         
         scope.launch {
-            remoteDataSource.observeAnnouncements().collect { items ->
-                dao.updateAnnouncements(items)
-            }
+            remoteDataSource.observeAnnouncements()
+                .retryWhen { cause, _ -> 
+                    android.util.Log.e("MessRepository", "Failed", cause)
+                    kotlinx.coroutines.delay(5000)
+                    true
+                }
+                .collect { items ->
+                    dao.updateAnnouncements(items)
+                }
         }
         
         scope.launch {
-            remoteDataSource.observeTimings().collect { items ->
-                dao.updateTimings(items)
-            }
+            remoteDataSource.observeTimings()
+                .retryWhen { cause, _ -> 
+                    android.util.Log.e("MessRepository", "Failed", cause)
+                    kotlinx.coroutines.delay(5000)
+                    true
+                }
+                .collect { items ->
+                    dao.updateTimings(items)
+                }
         }
     }
 

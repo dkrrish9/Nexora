@@ -100,7 +100,7 @@ class BackgroundSyncWorker @AssistedInject constructor(
                     val now = System.currentTimeMillis()
                     for (event in events) {
                         try {
-                            val dateString = "${event.date} ${event.startTime}"
+                            val dateString = "${event.startDate} ${event.startTime}"
                             val date = sdf.parse(dateString)
                             if (date != null) {
                                 val eventTime = date.time

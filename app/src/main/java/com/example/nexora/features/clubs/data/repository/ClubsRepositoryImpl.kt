@@ -98,6 +98,9 @@ class ClubsRepositoryImpl @Inject constructor(
     override fun observeOrgAnnouncements(orgId: String): Flow<List<OrgAnnouncement>> =
         clubsDao.observeOrgAnnouncements(orgId).map { it.map { entity -> entity.toDomain() } }
 
+    override fun observeAllOrgAnnouncements(): Flow<List<OrgAnnouncement>> =
+        clubsDao.observeAllOrgAnnouncements().map { it.map { entity -> entity.toDomain() } }
+
     override fun observeOrgDiscussions(orgId: String): Flow<List<OrgDiscussion>> =
         clubsDao.observeOrgDiscussions(orgId).map { it.map { entity -> entity.toDomain() } }
 

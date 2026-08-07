@@ -1,6 +1,7 @@
 package com.example.nexora.features.dashboard.presentation.home.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -27,6 +28,8 @@ import kotlinx.collections.immutable.ImmutableList
 @Composable
 fun UpcomingEventsSection(
     state: WidgetState<ImmutableList<EventModel>>,
+    onSeeAllClick: () -> Unit = {},
+    onEventClick: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -49,7 +52,8 @@ fun UpcomingEventsSection(
                 text = "See All",
                 fontSize = 14.sp,
                 color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Medium
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.clickable { onSeeAllClick() }.padding(4.dp)
             )
         }
 
@@ -76,7 +80,10 @@ fun UpcomingEventsSection(
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     items(state.data, key = { it.id }) { event ->
-                        EventCard(event = event)
+                        EventCard(
+                            event = event,
+                            onClick = { onEventClick(event.id) }
+                        )
                     }
                 }
             }
@@ -111,6 +118,7 @@ fun UpcomingEventsSection(
 @Composable
 fun EventCard(
     event: EventModel,
+    onClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -118,7 +126,8 @@ fun EventCard(
         color = MaterialTheme.colorScheme.surface,
         shadowElevation = 2.dp,
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-        modifier = modifier.width(220.dp)
+        modifier = modifier.width(220.dp),
+        onClick = onClick
     ) {
         Column {
             if (event.imageUrl != null) {

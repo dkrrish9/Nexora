@@ -81,6 +81,34 @@ class OrganizationDetailViewModel @Inject constructor(
                     repository.syncOrgResources(orgId)
                     repository.syncOrgWallOfFame(orgId)
                 }
+            }.onFailure {
+                // If it fails to load locally, we should probably sync it globally, 
+                // but for now we set it to null or a dummy error state to avoid infinite loading.
+                // However _organization is already null initially.
+                // Wait, if it fails, maybe we should fetch from network.
+                // For this quick fix, let's sync all organizations just in case.
+                repository.syncOrganizations()
+                
+                // Then try getting it again
+                repository.getOrganizationById(orgId).onSuccess { org ->
+                    _organization.value = org
+                }.onFailure {
+                    // Still failed. Set a dummy org to stop infinite loading.
+                    _organization.value = com.example.nexora.features.clubs.domain.model.Organization(
+                        organizationId = orgId, 
+                        name = "Organization Not Found", 
+                        description = "This organization could not be found or is taking too long to load.",
+                        bannerUrl = "",
+                        logoUrl = "",
+                        category = com.example.nexora.features.clubs.domain.model.OrganizationCategory.TECHNICAL,
+                        hasChildren = false,
+                        childrenIds = emptyList(),
+                        recruitmentOpen = false,
+                        memberCount = 0,
+                        createdAt = 0L,
+                        updatedAt = 0L
+                    )
+                }
             }
             val role = repository.getCurrentUserRole(orgId)
             _userRole.value = role

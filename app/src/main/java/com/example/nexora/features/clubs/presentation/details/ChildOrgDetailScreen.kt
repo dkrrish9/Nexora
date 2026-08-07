@@ -52,6 +52,7 @@ import android.webkit.URLUtil
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChildOrgDetailScreen(
+    initialTab: String? = null,
     onBackClick: () -> Unit,
     onManageClick: (String, String) -> Unit,
     viewModel: ChildOrgDetailViewModel = hiltViewModel()
@@ -73,8 +74,6 @@ fun ChildOrgDetailScreen(
     val currentUserId = viewModel.currentUserId
     val currentCycle by viewModel.currentCycle.collectAsState()
 
-    var selectedTab by remember { mutableIntStateOf(0) }
-    
     val tabs = remember(child?.parentId) {
         val baseTabs = mutableListOf("Announcements", "Gallery", "Discussion", "Team", "Recruitment", "Wall of Fame")
         if (child?.parentId == "axios") {
@@ -82,6 +81,12 @@ fun ChildOrgDetailScreen(
         }
         baseTabs
     }
+    var selectedTab by remember(tabs, initialTab) { 
+        mutableIntStateOf(
+            if (initialTab != null && tabs.contains(initialTab)) tabs.indexOf(initialTab) else 0
+        ) 
+    }
+    
     val currentTab = tabs.getOrNull(selectedTab.coerceAtMost(maxOf(0, tabs.size - 1))) ?: ""
 
     var showCreateAnnouncement by remember { mutableStateOf(false) }

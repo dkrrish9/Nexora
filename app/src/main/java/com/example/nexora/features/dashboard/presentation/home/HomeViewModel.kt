@@ -77,89 +77,89 @@ class HomeViewModel @Inject constructor(
                     }
                     _uiState.update { it.copy(hasImportantBadge = hasBadge) }
                 }
+
+                launch {
+                    notificationsRepository.observeUnreadCount(uid).collect { count ->
+                        _uiState.update { it.copy(unreadNotificationsCount = count) }
+                    }
+                }
+
+                launch {
+                    dashboardRepository.getGreeting()
+                        .catch { emit("Good Morning, Student!") }
+                        .collect { greeting ->
+                            _uiState.update { it.copy(greeting = greeting) }
+                        }
+                }
+
+                launch {
+                    _uiState.update { it.copy(weather = WidgetState.Loading) }
+                    dashboardRepository.observeWeather()
+                        .catch { _uiState.update { state -> state.copy(weather = WidgetState.Error("Failed to load weather")) } }
+                        .collect { data ->
+                            _uiState.update { it.copy(weather = WidgetState.Success(data)) }
+                        }
+                }
+
+                launch {
+                    _uiState.update { it.copy(announcements = WidgetState.Loading) }
+                    dashboardRepository.observeAnnouncements()
+                        .catch { _uiState.update { state -> state.copy(announcements = WidgetState.Error("Failed to load announcements")) } }
+                        .collect { data ->
+                            val state = if (data.isEmpty()) WidgetState.Empty else WidgetState.Success(data.toImmutableList())
+                            _uiState.update { it.copy(announcements = state) }
+                        }
+                }
+
+                launch {
+                    _uiState.update { it.copy(classes = WidgetState.Loading) }
+                    dashboardRepository.observeTodayClasses()
+                        .catch { _uiState.update { state -> state.copy(classes = WidgetState.Error("Failed to load classes")) } }
+                        .collect { data ->
+                            val state = if (data.isEmpty()) WidgetState.Empty else WidgetState.Success(data.toImmutableList())
+                            _uiState.update { it.copy(classes = state) }
+                        }
+                }
+
+                launch {
+                    _uiState.update { it.copy(assignments = WidgetState.Loading) }
+                    dashboardRepository.observeTodayAssignments()
+                        .catch { _uiState.update { state -> state.copy(assignments = WidgetState.Error("Failed to load assignments")) } }
+                        .collect { data ->
+                            val state = if (data.isEmpty()) WidgetState.Empty else WidgetState.Success(data.toImmutableList())
+                            _uiState.update { it.copy(assignments = state) }
+                        }
+                }
+
+                launch {
+                    _uiState.update { it.copy(attendance = WidgetState.Loading) }
+                    dashboardRepository.observeAttendance()
+                        .catch { _uiState.update { state -> state.copy(attendance = WidgetState.Error("Failed to load attendance")) } }
+                        .collect { data ->
+                            _uiState.update { it.copy(attendance = WidgetState.Success(data)) }
+                        }
+                }
+
+                launch {
+                    _uiState.update { it.copy(messMenu = WidgetState.Loading) }
+                    dashboardRepository.observeTodayMessMenu()
+                        .catch { _uiState.update { state -> state.copy(messMenu = WidgetState.Error("Failed to load menu")) } }
+                        .collect { data ->
+                            val state = if (data.breakfast.isEmpty() && data.lunch.isEmpty() && data.dinner.isEmpty()) WidgetState.Empty else WidgetState.Success(data)
+                            _uiState.update { it.copy(messMenu = state) }
+                        }
+                }
+
+                launch {
+                    _uiState.update { it.copy(events = WidgetState.Loading) }
+                    dashboardRepository.observeUpcomingEvents()
+                        .catch { _uiState.update { state -> state.copy(events = WidgetState.Error("Failed to load events")) } }
+                        .collect { data ->
+                            val state = if (data.isEmpty()) WidgetState.Empty else WidgetState.Success(data.toImmutableList())
+                            _uiState.update { it.copy(events = state) }
+                        }
+                }
             }
-            
-            viewModelScope.launch {
-                notificationsRepository.observeUnreadCount(uid).collect { count ->
-                    _uiState.update { it.copy(unreadNotificationsCount = count) }
-                }
-            }
-        }
-
-        viewModelScope.launch {
-            dashboardRepository.getGreeting()
-                .catch { emit("Good Morning, Student!") }
-                .collect { greeting ->
-                    _uiState.update { it.copy(greeting = greeting) }
-                }
-        }
-
-        viewModelScope.launch {
-            _uiState.update { it.copy(weather = WidgetState.Loading) }
-            dashboardRepository.observeWeather()
-                .catch { _uiState.update { state -> state.copy(weather = WidgetState.Error("Failed to load weather")) } }
-                .collect { data ->
-                    _uiState.update { it.copy(weather = WidgetState.Success(data)) }
-                }
-        }
-
-        viewModelScope.launch {
-            _uiState.update { it.copy(announcements = WidgetState.Loading) }
-            dashboardRepository.observeAnnouncements()
-                .catch { _uiState.update { state -> state.copy(announcements = WidgetState.Error("Failed to load announcements")) } }
-                .collect { data ->
-                    val state = if (data.isEmpty()) WidgetState.Empty else WidgetState.Success(data.toImmutableList())
-                    _uiState.update { it.copy(announcements = state) }
-                }
-        }
-
-        viewModelScope.launch {
-            _uiState.update { it.copy(classes = WidgetState.Loading) }
-            dashboardRepository.observeTodayClasses()
-                .catch { _uiState.update { state -> state.copy(classes = WidgetState.Error("Failed to load classes")) } }
-                .collect { data ->
-                    val state = if (data.isEmpty()) WidgetState.Empty else WidgetState.Success(data.toImmutableList())
-                    _uiState.update { it.copy(classes = state) }
-                }
-        }
-
-        viewModelScope.launch {
-            _uiState.update { it.copy(assignments = WidgetState.Loading) }
-            dashboardRepository.observeTodayAssignments()
-                .catch { _uiState.update { state -> state.copy(assignments = WidgetState.Error("Failed to load assignments")) } }
-                .collect { data ->
-                    val state = if (data.isEmpty()) WidgetState.Empty else WidgetState.Success(data.toImmutableList())
-                    _uiState.update { it.copy(assignments = state) }
-                }
-        }
-
-        viewModelScope.launch {
-            _uiState.update { it.copy(attendance = WidgetState.Loading) }
-            dashboardRepository.observeAttendance()
-                .catch { _uiState.update { state -> state.copy(attendance = WidgetState.Error("Failed to load attendance")) } }
-                .collect { data ->
-                    _uiState.update { it.copy(attendance = WidgetState.Success(data)) }
-                }
-        }
-
-        viewModelScope.launch {
-            _uiState.update { it.copy(messMenu = WidgetState.Loading) }
-            dashboardRepository.observeTodayMessMenu()
-                .catch { _uiState.update { state -> state.copy(messMenu = WidgetState.Error("Failed to load menu")) } }
-                .collect { data ->
-                    val state = if (data.breakfast.isEmpty() && data.lunch.isEmpty() && data.dinner.isEmpty()) WidgetState.Empty else WidgetState.Success(data)
-                    _uiState.update { it.copy(messMenu = state) }
-                }
-        }
-
-        viewModelScope.launch {
-            _uiState.update { it.copy(events = WidgetState.Loading) }
-            dashboardRepository.observeUpcomingEvents()
-                .catch { _uiState.update { state -> state.copy(events = WidgetState.Error("Failed to load events")) } }
-                .collect { data ->
-                    val state = if (data.isEmpty()) WidgetState.Empty else WidgetState.Success(data.toImmutableList())
-                    _uiState.update { it.copy(events = state) }
-                }
         }
     }
 }

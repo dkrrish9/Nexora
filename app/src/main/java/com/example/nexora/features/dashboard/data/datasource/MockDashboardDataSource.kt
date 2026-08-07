@@ -25,10 +25,22 @@ class MockDashboardDataSource @Inject constructor() {
     )
 
     fun getAttendance(): AttendanceModel = AttendanceModel(
-        percentage = 0.85f,
-        present = 42,
-        absent = 8,
-        targetPercentage = 0.90f
+        subjects = listOf(
+            com.example.nexora.features.dashboard.domain.model.SubjectAttendanceModel(
+                subjectName = "Mathematics",
+                present = 20,
+                total = 25,
+                percentage = 0.8f,
+                classesRequired = 0
+            ),
+            com.example.nexora.features.dashboard.domain.model.SubjectAttendanceModel(
+                subjectName = "Physics",
+                present = 15,
+                total = 22,
+                percentage = 0.68f,
+                classesRequired = 2
+            )
+        )
     )
 
     fun getTodayMessMenu(): MessMenuModel = MessMenuModel(

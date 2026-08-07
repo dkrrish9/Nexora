@@ -12,4 +12,5 @@ interface PersonalAttendanceRepository {
     suspend fun addAttendanceRecord(uid: String, record: PersonalAttendanceRecord)
     suspend fun deleteAttendanceRecord(uid: String, activityId: String, recordId: String)
     fun observeAttendanceRecords(uid: String, activityId: String): Flow<List<PersonalAttendanceRecord>>
+    fun observeAllAttendanceRecords(uid: String): Flow<List<PersonalAttendanceRecord>>
 }

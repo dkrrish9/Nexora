@@ -32,6 +32,9 @@ interface ClubsDao {
     @Query("SELECT * FROM org_announcements WHERE orgId = :orgId ORDER BY timestamp DESC")
     fun observeOrgAnnouncements(orgId: String): Flow<List<OrgAnnouncementEntity>>
 
+    @Query("SELECT * FROM org_announcements ORDER BY timestamp DESC")
+    fun observeAllOrgAnnouncements(): Flow<List<OrgAnnouncementEntity>>
+
     @Upsert
     suspend fun insertOrgAnnouncements(announcements: List<OrgAnnouncementEntity>)
 

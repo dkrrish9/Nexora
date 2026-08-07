@@ -12,6 +12,7 @@ interface ClubsRepository {
 
     // Features
     fun observeOrgAnnouncements(orgId: String): Flow<List<OrgAnnouncement>>
+    fun observeAllOrgAnnouncements(): Flow<List<OrgAnnouncement>>
     fun observeOrgDiscussions(orgId: String): Flow<List<OrgDiscussion>>
     fun observeOrgGallery(orgId: String): Flow<List<OrgGalleryMedia>>
     fun observeOrgResources(orgId: String): Flow<List<OrgResource>>

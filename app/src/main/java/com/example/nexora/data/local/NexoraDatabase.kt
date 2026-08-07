@@ -65,7 +65,7 @@ import com.example.nexora.features.academics.data.local.AcademicsDao
         com.example.nexora.features.dashboard.data.local.LinkedAccountsEntity::class,
         PendingSyncEntity::class
     ],
-    version = 22,
+    version = 23,
     exportSchema = false
 )
 @TypeConverters(StringListConverter::class)

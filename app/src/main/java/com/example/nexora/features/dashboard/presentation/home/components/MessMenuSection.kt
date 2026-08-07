@@ -1,6 +1,7 @@
 package com.example.nexora.features.dashboard.presentation.home.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -19,6 +20,7 @@ import java.util.Calendar
 @Composable
 fun MessMenuSection(
     state: WidgetState<MessMenuModel>,
+    onFullMenuClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -43,7 +45,8 @@ fun MessMenuSection(
                 text = "Full Menu",
                 fontSize = 14.sp,
                 color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Medium
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.clickable { onFullMenuClick() }.padding(4.dp)
             )
         }
 
@@ -72,16 +75,19 @@ fun MessMenuSection(
                         val menu = state.data
                         val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
                         
-                        // Simple heuristic for "serving"
                         val isBreakfastServing = hour in 6..10
                         val isLunchServing = hour in 11..15
                         val isDinnerServing = hour in 19..22
 
-                        MealSection("BREAKFAST", menu.breakfast, isBreakfastServing)
+                        val isBreakfastNext = hour < 6
+                        val isLunchNext = hour in 6..10
+                        val isDinnerNext = hour in 11..18
+
+                        MealSection("BREAKFAST", menu.breakfast, isBreakfastServing, isBreakfastNext)
                         Spacer(modifier = Modifier.height(16.dp))
-                        MealSection("LUNCH", menu.lunch, isLunchServing)
+                        MealSection("LUNCH", menu.lunch, isLunchServing, isLunchNext)
                         Spacer(modifier = Modifier.height(16.dp))
-                        MealSection("DINNER", menu.dinner, isDinnerServing)
+                        MealSection("DINNER", menu.dinner, isDinnerServing, isDinnerNext)
                     }
                     is WidgetState.Empty -> {
                         Box(
@@ -109,10 +115,11 @@ fun MessMenuSection(
 fun MealSection(
     title: String,
     items: List<String>,
-    isServing: Boolean
+    isServing: Boolean,
+    isNext: Boolean = false
 ) {
     val bgColor = if (isServing) Color(0xFFE8F5E9) else Color.Transparent // Green tint if serving
-    val titleColor = if (isServing) Color(0xFF388E3C) else MaterialTheme.colorScheme.onSurfaceVariant
+    val titleColor = if (isServing) Color(0xFF388E3C) else if (isNext) Color(0xFF1976D2) else MaterialTheme.colorScheme.onSurfaceVariant
 
     Surface(
         color = bgColor,
@@ -145,6 +152,19 @@ fun MealSection(
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                } else if (isNext) {
+                    Surface(
+                        color = Color(0xFFE3F2FD),
+                        shape = RoundedCornerShape(4.dp)
+                    ) {
+                        Text(
+                            text = "NEXT",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF1976D2),
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
                     }

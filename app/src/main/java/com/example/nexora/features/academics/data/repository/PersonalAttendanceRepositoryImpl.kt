@@ -68,6 +68,12 @@ class PersonalAttendanceRepositoryImpl @Inject constructor(
         return dao.observeRecords(uid, activityId).map { list -> list.map { it.toDomain() } }
     }
 
+    override fun observeAllAttendanceRecords(uid: String): Flow<List<PersonalAttendanceRecord>> {
+        // Sync is handled per activity, so we just return the local Flow.
+        // Dashboard uses this and it relies on the user having previously synced or viewed these in the attendance screen.
+        return dao.observeAllRecords(uid).map { list -> list.map { it.toDomain() } }
+    }
+
     private fun syncActivities(uid: String) {
         activitiesCollection(uid).addSnapshotListener { snapshot, error ->
             if (error != null || snapshot == null) return@addSnapshotListener

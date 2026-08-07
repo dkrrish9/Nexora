@@ -135,11 +135,20 @@ class BackgroundSyncWorker @AssistedInject constructor(
                     Log.e("BackgroundSync", "Events sync failed", e)
                 }
 
-                // 4. Sync Club Deadlines
+                // 4. Sync Clubs (and alarms)
                 try {
+                    clubsRepository.syncOrganizations()
                     val orgs = clubsRepository.observeOrganizations().first()
                     val now = System.currentTimeMillis()
                     for (org in orgs) {
+                        clubsRepository.syncOrgAnnouncements(org.organizationId)
+                        if (org.hasChildren) {
+                            clubsRepository.syncChildOrganizations(org.organizationId)
+                            val children = clubsRepository.observeChildOrganizations(org.organizationId).first()
+                            for (child in children) {
+                                clubsRepository.syncOrgAnnouncements(child.childId)
+                            }
+                        }
                         if (org.recruitmentOpen && org.currentRecruitmentCycleId != null) {
                             val cycleResult = clubsRepository.getRecruitmentCycle(org.organizationId, null)
                             if (cycleResult.isSuccess) {

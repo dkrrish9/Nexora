@@ -24,6 +24,7 @@ import kotlinx.collections.immutable.ImmutableList
 @Composable
 fun AnnouncementsSection(
     state: WidgetState<ImmutableList<AnnouncementModel>>,
+    onAnnouncementClick: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -41,12 +42,6 @@ fun AnnouncementsSection(
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground
-            )
-            Text(
-                text = "See All",
-                fontSize = 14.sp,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Medium
             )
         }
 
@@ -73,7 +68,10 @@ fun AnnouncementsSection(
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     items(state.data, key = { it.id }) { announcement ->
-                        AnnouncementCard(announcement = announcement)
+                        AnnouncementCard(
+                            announcement = announcement,
+                            onClick = { announcement.route?.let { onAnnouncementClick(it) } }
+                        )
                     }
                 }
             }
@@ -108,6 +106,7 @@ fun AnnouncementsSection(
 @Composable
 fun AnnouncementCard(
     announcement: AnnouncementModel,
+    onClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -115,7 +114,8 @@ fun AnnouncementCard(
         color = MaterialTheme.colorScheme.surface,
         shadowElevation = 2.dp,
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-        modifier = modifier.width(280.dp)
+        modifier = modifier.width(280.dp),
+        onClick = onClick
     ) {
         Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
             // Red border highlight
@@ -137,14 +137,17 @@ fun AnnouncementCard(
                 ) {
                     Surface(
                         color = Color(0xFFFFEBEE),
-                        shape = RoundedCornerShape(8.dp)
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.weight(1f, fill = false).padding(end = 8.dp)
                     ) {
                         Text(
                             text = announcement.sender.uppercase(), // Assuming sender is acting as tag
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFFD32F2F),
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                     Text(

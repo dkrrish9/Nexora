@@ -1,6 +1,7 @@
 package com.example.nexora.features.dashboard.presentation.home.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -20,6 +21,8 @@ import kotlinx.collections.immutable.ImmutableList
 @Composable
 fun AssignmentsSection(
     state: WidgetState<ImmutableList<AssignmentModel>>,
+    onSeeAllClick: () -> Unit = {},
+    onAssignmentClick: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -44,7 +47,8 @@ fun AssignmentsSection(
                 text = "See All",
                 fontSize = 14.sp,
                 color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Medium
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.clickable { onSeeAllClick() }.padding(4.dp)
             )
         }
 
@@ -70,7 +74,10 @@ fun AssignmentsSection(
                     is WidgetState.Success -> {
                         val assignments = state.data
                         assignments.forEachIndexed { index, assignment ->
-                            AssignmentRow(assignment = assignment)
+                            AssignmentRow(
+                                assignment = assignment,
+                                onClick = { onAssignmentClick(assignment.id) } // Deep linking uses assignment ID
+                            )
                             if (index < assignments.size - 1) {
                                 HorizontalDivider(
                                     modifier = Modifier.padding(horizontal = 16.dp),
@@ -86,7 +93,7 @@ fun AssignmentsSection(
                                 .padding(32.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("All caught up! 🎉", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("All caught up!", color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                     is WidgetState.Error -> {
@@ -107,11 +114,13 @@ fun AssignmentsSection(
 
 @Composable
 fun AssignmentRow(
-    assignment: AssignmentModel
+    assignment: AssignmentModel,
+    onClick: () -> Unit = {}
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clickable { onClick() }
             .padding(16.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically

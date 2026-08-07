@@ -101,5 +101,15 @@ class NexoraApp : Application(), Configuration.Provider {
             ExistingPeriodicWorkPolicy.UPDATE,
             workRequest
         )
+        
+        // Also trigger an immediate sync since the app just started
+        val immediateRequest = androidx.work.OneTimeWorkRequestBuilder<com.example.nexora.features.academics.data.worker.BackgroundSyncWorker>()
+            .setConstraints(constraints)
+            .build()
+        WorkManager.getInstance(this).enqueueUniqueWork(
+            "ImmediateBackgroundSyncWorker",
+            androidx.work.ExistingWorkPolicy.KEEP,
+            immediateRequest
+        )
     }
 }

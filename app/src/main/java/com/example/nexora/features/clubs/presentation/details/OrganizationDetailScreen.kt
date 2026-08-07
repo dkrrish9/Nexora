@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.Add
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OrganizationDetailScreen(
+    initialTab: String? = null,
     onBackClick: () -> Unit,
     onChildClick: (String) -> Unit,
     onManageClick: (String, String) -> Unit,
@@ -50,7 +51,6 @@ fun OrganizationDetailScreen(
     val events by viewModel.events.collectAsState()
     val userRole by viewModel.userRole.collectAsState()
 
-    var selectedTab by remember { mutableIntStateOf(0) }
     val tabs = if (org?.hasChildren == false) {
         buildList {
             add("Overview")
@@ -67,6 +67,12 @@ fun OrganizationDetailScreen(
         }
     } else {
         emptyList()
+    }
+
+    var selectedTab by remember(tabs, initialTab) { 
+        mutableIntStateOf(
+            if (initialTab != null && tabs.contains(initialTab)) tabs.indexOf(initialTab) else 0
+        ) 
     }
     
     val currentTab = if (org?.hasChildren == true) "Wings" else tabs.getOrNull(selectedTab.coerceAtMost(maxOf(0, tabs.size - 1))) ?: ""

@@ -21,10 +21,15 @@ object PreviewDataProvider {
         location = "Lucknow"
     )
 
-    val sampleAttendance = AttendanceModel(
-        percentage = 0.88f,
-        present = 44,
-        absent = 6,
-        targetPercentage = 0.75f
+    val attendance = AttendanceModel(
+        subjects = listOf(
+            com.example.nexora.features.dashboard.domain.model.SubjectAttendanceModel(
+                subjectName = "Mathematics",
+                present = 20,
+                total = 25,
+                percentage = 0.8f,
+                classesRequired = 0
+            )
+        )
     )
 }

@@ -88,27 +88,53 @@ fun HomeScreenContent(
             }
 
             item {
-                AnnouncementsSection(state = uiState.announcements)
+                AnnouncementsSection(
+                    state = uiState.announcements,
+                    onAnnouncementClick = { route -> onNavigateToRoute(route) }
+                )
             }
 
             item {
-                ClassesSection(state = uiState.classes)
+                ClassesSection(
+                    state = uiState.classes,
+                    onViewTimetableClick = { onNavigateToRoute("timetable") }
+                )
             }
 
             item {
-                AssignmentsSection(state = uiState.assignments)
+                AssignmentsSection(
+                    state = uiState.assignments,
+                    onSeeAllClick = { onNavigateToRoute("assignments") },
+                    onAssignmentClick = { assignmentId ->
+                        // In Academics module, there might be a specific route for assignment details. 
+                        // For now we'll route to the module. (If a specific route exists, like assignment_details/{id}, update this later)
+                        onNavigateToRoute("assignments") 
+                    }
+                )
             }
 
             item {
-                AttendanceSection(state = uiState.attendance)
+                AttendanceSection(
+                    state = uiState.attendance,
+                    onViewDetailsClick = { onNavigateToRoute("attendance") }
+                )
             }
 
             item {
-                MessMenuSection(state = uiState.messMenu)
+                MessMenuSection(
+                    state = uiState.messMenu,
+                    onFullMenuClick = { onNavigateToRoute("mess_root") }
+                )
             }
 
             item {
-                UpcomingEventsSection(state = uiState.events)
+                UpcomingEventsSection(
+                    state = uiState.events,
+                    onSeeAllClick = { onNavigateToRoute("events") }, // events tab
+                    onEventClick = { eventId -> 
+                        onNavigateToRoute(com.example.nexora.features.events.presentation.navigation.EventsRoutes.createDetailsRoute(eventId))
+                    }
+                )
             }
 
             item {

@@ -43,12 +43,18 @@ data class AnnouncementModel(
     val id: String,
     val title: String,
     val date: String,
-    val sender: String
+    val sender: String,
+    val route: String? = null
+)
+
+data class SubjectAttendanceModel(
+    val subjectName: String,
+    val present: Int,
+    val total: Int,
+    val percentage: Float,
+    val classesRequired: Int
 )
 
 data class AttendanceModel(
-    val percentage: Float, // e.g., 0.85f for 85%
-    val present: Int,
-    val absent: Int,
-    val targetPercentage: Float // e.g., 0.90f
+    val subjects: List<SubjectAttendanceModel>
 )

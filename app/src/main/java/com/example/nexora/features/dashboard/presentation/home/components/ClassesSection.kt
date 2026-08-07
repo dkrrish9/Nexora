@@ -20,6 +20,7 @@ import kotlinx.collections.immutable.ImmutableList
 @Composable
 fun ClassesSection(
     state: WidgetState<ImmutableList<ClassModel>>,
+    onViewTimetableClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -57,7 +58,7 @@ fun ClassesSection(
                     is WidgetState.Success -> {
                         val classes = state.data
                         classes.forEachIndexed { index, classModel ->
-                            ClassRow(classModel = classModel, isNext = index == 0) // Assume first is NEXT for now
+                            ClassRow(classModel = classModel, isNext = classModel.isUpcoming)
                             if (index < classes.size - 1) {
                                 HorizontalDivider(
                                     modifier = Modifier.padding(horizontal = 16.dp),
@@ -69,7 +70,7 @@ fun ClassesSection(
                         HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
                         
                         TextButton(
-                            onClick = { /* Navigate to Timetable */ },
+                            onClick = onViewTimetableClick,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(8.dp)
@@ -88,7 +89,7 @@ fun ClassesSection(
                                 .padding(32.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("No classes today! 🎉", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("No classes today!", color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                     is WidgetState.Error -> {

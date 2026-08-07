@@ -3,35 +3,37 @@ package com.example.nexora.features.dashboard.data.repository
 import com.example.nexora.data.local.UserDao
 import com.example.nexora.data.repository.AuthRepository
 import com.example.nexora.features.academics.domain.repository.AcademicsRepository
+import com.example.nexora.features.clubs.domain.repository.ClubsRepository
 import com.example.nexora.features.dashboard.domain.model.AnnouncementModel
-import com.example.nexora.features.dashboard.domain.model.AssignmentModel
-import com.example.nexora.features.dashboard.domain.model.AttendanceModel
-import com.example.nexora.features.dashboard.domain.model.ClassModel
-import com.example.nexora.features.dashboard.domain.model.EventModel
-import com.example.nexora.features.dashboard.domain.model.MessMenuModel
-import com.example.nexora.features.dashboard.domain.model.WeatherModel
+import com.example.nexora.features.dashboard.domain.model.*
 import com.example.nexora.features.dashboard.domain.repository.DashboardRepository
 import com.example.nexora.features.events.domain.repository.EventsRepository
 import com.example.nexora.features.mess.domain.model.DayOfWeek
 import com.example.nexora.features.mess.domain.model.MealType
 import com.example.nexora.features.mess.domain.repository.MessRepository
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.catch
 import javax.inject.Inject
 import javax.inject.Singleton
+import com.example.nexora.features.academics.domain.repository.PersonalAttendanceRepository
+import com.example.nexora.features.dashboard.domain.model.SubjectAttendanceModel
+import kotlinx.coroutines.flow.combine
+import kotlin.math.ceil
 
 @Singleton
 class DashboardRepositoryImpl @Inject constructor(
     private val academicsRepository: AcademicsRepository,
     private val messRepository: MessRepository,
     private val eventsRepository: EventsRepository,
+    private val clubsRepository: ClubsRepository,
+    private val personalAttendanceRepository: PersonalAttendanceRepository,
     private val authRepository: AuthRepository,
     private val userDao: UserDao
 ) : DashboardRepository {
@@ -55,25 +57,43 @@ class DashboardRepositoryImpl @Inject constructor(
             if (entries.isEmpty()) {
                 emit(emptyList())
             } else {
-                val cal = Calendar.getInstance().apply {
+                val cal = Calendar.getInstance()
+                val todayStr = SimpleDateFormat("EEEE", Locale.getDefault()).format(cal.time) // e.g. "Monday"
+                
+                // Usually timetable is by day of week or actual date. Let's assume date is timestamp, but if timetable is weekly, it might be DayOfWeek string or just a timestamp we have to match day for.
+                // Let's filter classes that match today's day of week or date.
+                // But wait, the date field is Long. Let's do a day-start to day-end check.
+                cal.apply {
                     set(Calendar.HOUR_OF_DAY, 0)
                     set(Calendar.MINUTE, 0)
                     set(Calendar.SECOND, 0)
                     set(Calendar.MILLISECOND, 0)
                 }
                 val startOfToday = cal.timeInMillis
+                val endOfToday = startOfToday + 24 * 60 * 60 * 1000L - 1L
 
-                val filtered = entries.filter { it.date == startOfToday }
-                    .ifEmpty { entries.take(3) }
+                // If date is 0 or weekly, this might not match. Let's safely filter.
+                // Assuming date is scheduled date timestamp:
+                val todayClasses = entries.filter { it.date in startOfToday..endOfToday }
+                    .sortedBy { it.startTime }
+                
+                // Calculate next class
+                val nowTime = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+                var nextClassId: String? = null
+                todayClasses.forEach { 
+                    if (nextClassId == null && it.startTime >= nowTime) {
+                        nextClassId = it.id
+                    }
+                }
 
-                emit(filtered.map { entry ->
+                emit(todayClasses.map { entry ->
                     ClassModel(
                         id = entry.id,
                         subject = entry.subjectName,
                         time = "${entry.startTime} - ${entry.endTime}",
                         faculty = entry.facultyName,
                         room = entry.roomNumber,
-                        isUpcoming = true
+                        isUpcoming = entry.id == nextClassId
                     )
                 })
             }
@@ -106,27 +126,55 @@ class DashboardRepositoryImpl @Inject constructor(
     }.catch { emit(emptyList()) }
 
     override fun observeAttendance(): Flow<AttendanceModel> = flow {
-        val currentUser = authRepository.getCurrentUser() ?: return@flow emit(AttendanceModel(0f, 0, 0, 0.75f))
-        academicsRepository.observeAttendance(currentUser.uid).collect { records ->
-            if (records.isEmpty()) {
-                emit(AttendanceModel(0f, 0, 0, 0.75f))
-            } else {
-                var attended = 0
-                var total = 0
-                records.forEach {
-                    attended += it.classesAttended
-                    total += it.totalClasses
+        val user = getCurrentUserEntity() ?: return@flow emit(AttendanceModel(emptyList()))
+        
+        combine(
+            academicsRepository.observeAttendance(user.rollNumber),
+            personalAttendanceRepository.observeActivities(user.uid),
+            personalAttendanceRepository.observeAllAttendanceRecords(user.uid)
+        ) { mainRecords, personalActivities, personalRecords ->
+            val subjects = mutableListOf<SubjectAttendanceModel>()
+            
+            // Map main subjects
+            mainRecords.forEach { record ->
+                val pct = if (record.totalClasses > 0) record.classesAttended.toFloat() / record.totalClasses else 0f
+                val required = if (pct < 0.75f) {
+                    ceil((0.75f * record.totalClasses - record.classesAttended) / 0.25f).toInt()
+                } else {
+                    0
                 }
-                val pct = if (total > 0) attended.toFloat() / total.toFloat() else 0f
-                emit(AttendanceModel(
+                subjects.add(SubjectAttendanceModel(
+                    subjectName = record.subjectName,
+                    present = record.classesAttended,
+                    total = record.totalClasses,
                     percentage = pct,
-                    present = attended,
-                    absent = (total - attended).coerceAtLeast(0),
-                    targetPercentage = 0.75f
+                    classesRequired = required
                 ))
             }
-        }
-    }.catch { emit(AttendanceModel(0f, 0, 0, 0.75f)) }
+            
+            // Map personal trackers
+            personalActivities.forEach { activity ->
+                val recordsForActivity = personalRecords.filter { it.activityId == activity.id }
+                val present = recordsForActivity.count { it.isPresent }
+                val total = recordsForActivity.size
+                val pct = if (total > 0) present.toFloat() / total else 0f
+                val required = if (pct < 0.75f) {
+                    ceil((0.75f * total - present) / 0.25f).toInt()
+                } else {
+                    0
+                }
+                subjects.add(SubjectAttendanceModel(
+                    subjectName = activity.activityName,
+                    present = present,
+                    total = total,
+                    percentage = pct,
+                    classesRequired = required
+                ))
+            }
+            
+            AttendanceModel(subjects = subjects)
+        }.collect { emit(it) }
+    }.catch { emit(AttendanceModel(emptyList())) }
 
     override fun observeTodayMessMenu(): Flow<MessMenuModel> = messRepository.observeWeeklyMenu().map { meals ->
         val calendar = Calendar.getInstance()
@@ -174,19 +222,45 @@ class DashboardRepositoryImpl @Inject constructor(
         ))
     }
 
-    override fun observeAnnouncements(): Flow<List<AnnouncementModel>> = messRepository.observeAnnouncements().map { messAnnouncements ->
-        if (messAnnouncements.isNotEmpty()) {
-            messAnnouncements.map {
-                AnnouncementModel(
+    override fun observeAnnouncements(): Flow<List<AnnouncementModel>> = combine(
+        messRepository.observeAnnouncements(),
+        clubsRepository.observeAllOrgAnnouncements()
+    ) { mess, clubs ->
+        val allAnnouncements = mutableListOf<Pair<Long, AnnouncementModel>>()
+        
+        mess.forEach {
+            allAnnouncements.add(
+                it.date to AnnouncementModel(
                     id = it.announcementId,
                     title = it.title,
                     date = SimpleDateFormat("dd MMM", Locale.getDefault()).format(Date(it.date)),
-                    sender = it.postedBy
+                    sender = "Mess: ${it.postedBy}",
+                    route = "mess_root"
                 )
-            }
-        } else {
-            emptyList()
+            )
         }
+        
+        clubs.forEach {
+            // Check if it's a child org
+            val isChild = clubsRepository.getChildOrganizationById(it.orgId).isSuccess
+            val route = if (isChild) {
+                "child_org_detail/${it.orgId}?initialTab=Announcements"
+            } else {
+                "organization_detail/${it.orgId}?initialTab=Announcements"
+            }
+
+            allAnnouncements.add(
+                it.timestamp to AnnouncementModel(
+                    id = it.id,
+                    title = it.title,
+                    date = SimpleDateFormat("dd MMM", Locale.getDefault()).format(Date(it.timestamp)),
+                    sender = "Club: ${it.authorName}",
+                    route = route
+                )
+            )
+        }
+        
+        allAnnouncements.sortedByDescending { it.first }.map { it.second }
     }.catch { emit(emptyList()) }
 
     private suspend fun getCurrentUserEntity() = try {

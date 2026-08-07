@@ -1,6 +1,7 @@
 package com.example.nexora.features.dashboard.presentation.home.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -19,6 +20,7 @@ import com.example.nexora.features.dashboard.presentation.components.shimmer
 @Composable
 fun AttendanceSection(
     state: WidgetState<AttendanceModel>,
+    onViewDetailsClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -34,7 +36,7 @@ fun AttendanceSection(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Attendance Alert",
+                text = "Attendance",
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground
@@ -43,7 +45,8 @@ fun AttendanceSection(
                 text = "View Details",
                 fontSize = 14.sp,
                 color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Medium
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.clickable { onViewDetailsClick() }.padding(4.dp)
             )
         }
 
@@ -62,67 +65,48 @@ fun AttendanceSection(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(100.dp)
+                                .height(150.dp)
                                 .shimmer()
                         )
                     }
                     is WidgetState.Success -> {
                         val attendance = state.data
-                        val pctString = String.format(java.util.Locale.getDefault(), "%.1f%%", attendance.percentage * 100)
-                        val isBelowMin = attendance.percentage < attendance.targetPercentage
-                        val progressColor = if (isBelowMin) Color(0xFFD32F2F) else Color(0xFF388E3C)
-
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(24.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column {
-                                    Text(
-                                        text = "Overall Attendance",
-                                        fontSize = 16.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                    Text(
-                                        text = "Min Req ${(attendance.targetPercentage * 100).toInt()}%",
-                                        fontSize = 12.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                Text(
-                                    text = pctString,
-                                    fontSize = 20.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = progressColor
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(16.dp))
-                            LinearProgressIndicator(
-                                progress = { attendance.percentage },
+                        if (attendance.subjects.isEmpty()) {
+                            Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(8.dp)
-                                    .clip(RoundedCornerShape(4.dp)),
-                                color = progressColor,
-                                trackColor = MaterialTheme.colorScheme.surfaceVariant
-                            )
+                                    .padding(32.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text("No attendance records found.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        } else {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp)
+                            ) {
+                                // Show up to 4 subjects to keep dashboard compact
+                                attendance.subjects.take(4).forEachIndexed { index, subject ->
+                                    SubjectAttendanceRow(subject = subject)
+                                    if (index < minOf(attendance.subjects.size, 4) - 1) {
+                                        HorizontalDivider(
+                                            modifier = Modifier.padding(vertical = 8.dp),
+                                            color = MaterialTheme.colorScheme.surfaceVariant
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                     is WidgetState.Empty -> {
-                        // Not usually empty but handle just in case
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(32.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("No attendance records.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("No attendance records found.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                     is WidgetState.Error -> {
@@ -137,6 +121,60 @@ fun AttendanceSection(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+fun SubjectAttendanceRow(subject: com.example.nexora.features.dashboard.domain.model.SubjectAttendanceModel) {
+    val pctString = String.format(java.util.Locale.getDefault(), "%.1f%%", subject.percentage * 100)
+    val isBelowMin = subject.percentage < 0.75f
+    val progressColor = if (isBelowMin) Color(0xFFD32F2F) else Color(0xFF388E3C)
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = subject.subjectName,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            if (isBelowMin && subject.classesRequired > 0) {
+                Text(
+                    text = "Requires ${subject.classesRequired} classes to hit 75%",
+                    fontSize = 10.sp,
+                    color = Color(0xFFD32F2F)
+                )
+            } else {
+                Text(
+                    text = "On track",
+                    fontSize = 10.sp,
+                    color = Color(0xFF388E3C)
+                )
+            }
+        }
+        
+        Spacer(modifier = Modifier.width(8.dp))
+        
+        Column(horizontalAlignment = Alignment.End) {
+            Text(
+                text = pctString,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = progressColor
+            )
+            Text(
+                text = "${subject.present}/${subject.total} attended",
+                fontSize = 10.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

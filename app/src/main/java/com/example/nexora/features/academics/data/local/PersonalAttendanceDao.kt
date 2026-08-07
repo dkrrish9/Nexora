@@ -28,4 +28,7 @@ interface PersonalAttendanceDao {
 
     @Query("SELECT * FROM personal_attendance_records WHERE uid = :uid AND activityId = :activityId ORDER BY date DESC")
     fun observeRecords(uid: String, activityId: String): Flow<List<PersonalAttendanceRecordEntity>>
+    
+    @Query("SELECT * FROM personal_attendance_records WHERE uid = :uid ORDER BY date DESC")
+    fun observeAllRecords(uid: String): Flow<List<PersonalAttendanceRecordEntity>>
 }

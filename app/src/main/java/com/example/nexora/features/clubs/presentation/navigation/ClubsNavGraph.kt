@@ -24,10 +24,15 @@ fun NavGraphBuilder.clubsNavGraph(navController: NavHostController) {
         }
 
         composable(
-            route = "organization_detail/{orgId}",
-            arguments = listOf(navArgument("orgId") { type = NavType.StringType })
-        ) {
+            route = "organization_detail/{orgId}?initialTab={initialTab}",
+            arguments = listOf(
+                navArgument("orgId") { type = NavType.StringType },
+                navArgument("initialTab") { type = NavType.StringType; nullable = true; defaultValue = null }
+            )
+        ) { backStackEntry ->
+            val initialTab = backStackEntry.arguments?.getString("initialTab")
             OrganizationDetailScreen(
+                initialTab = initialTab,
                 onBackClick = { navController.popBackStack() },
                 onChildClick = { childId ->
                     navController.navigate("child_org_detail/$childId")
@@ -39,10 +44,15 @@ fun NavGraphBuilder.clubsNavGraph(navController: NavHostController) {
         }
 
         composable(
-            route = "child_org_detail/{childId}",
-            arguments = listOf(navArgument("childId") { type = NavType.StringType })
-        ) {
+            route = "child_org_detail/{childId}?initialTab={initialTab}",
+            arguments = listOf(
+                navArgument("childId") { type = NavType.StringType },
+                navArgument("initialTab") { type = NavType.StringType; nullable = true; defaultValue = null }
+            )
+        ) { backStackEntry ->
+            val initialTab = backStackEntry.arguments?.getString("initialTab")
             ChildOrgDetailScreen(
+                initialTab = initialTab,
                 onBackClick = { navController.popBackStack() },
                 onManageClick = { parentId, childId ->
                     navController.navigate("coordinator_dashboard/$parentId/$childId")

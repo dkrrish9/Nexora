@@ -55,6 +55,7 @@ sealed class SettingsSubScreen {
     object About : SettingsSubScreen()
     object SyncDashboard : SettingsSubScreen()
     object Widgets : SettingsSubScreen()
+    object DeveloperDashboard : SettingsSubScreen()
 }
 
 @HiltViewModel
@@ -68,6 +69,16 @@ class SettingsViewModel @Inject constructor(
     val widgetPreferenceManager: WidgetPreferenceManager,
     @ApplicationContext private val context: Context
 ) : ViewModel() {
+    // --- Role Check ---
+    val isDeveloper: StateFlow<Boolean> = flow {
+        val uid = authRepository.getCurrentUser()?.uid
+        if (uid != null) {
+            val user = userRepository.getUser(uid)
+            emit(user?.roles?.any { it.trim().equals("Developer", ignoreCase = true) || it.trim().equals("super_admin", ignoreCase = true) } == true)
+        } else {
+            emit(false)
+        }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     // --- Widget Preferences ---
     val widgetAutoRefresh: StateFlow<Boolean> = widgetPreferenceManager.autoRefresh

@@ -196,7 +196,7 @@ class AcademicsRepositoryImpl @Inject constructor(
         } else {
             // Note: In local DB we query by batchId or we can just fetch all since we only insert their own
             academicsDao.getAllAttendance().map { list -> 
-                list.filter { it.studentId == studentId }.map { it.toDomain() } 
+                list.filter { it.studentId.equals(studentId, ignoreCase = true) }.map { it.toDomain() } 
             }
         }
     }

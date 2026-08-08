@@ -100,7 +100,8 @@ class ProfileViewModel @Inject constructor(
             launch {
                 profileRepository.observeAchievements(currentUid).collect { achList ->
                     _uiState.update { state ->
-                        val updatedState = state.copy(achievements = achList)
+                        val distinctAchievements = achList.distinctBy { it.title.trim().lowercase() }
+                        val updatedState = state.copy(achievements = distinctAchievements)
                         updatedState.copy(completeness = calculateCompleteness(updatedState))
                     }
                 }
@@ -388,6 +389,21 @@ class ProfileViewModel @Inject constructor(
                 _uiState.update { it.copy(successMessage = "Achievement added successfully!") }
             } else {
                 _uiState.update { it.copy(errorMessage = "Failed to add achievement") }
+            }
+            _uiState.update { it.copy(isLoading = false) }
+        }
+    }
+
+    fun updateAchievement(
+        achievement: Achievement
+    ) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true) }
+            val res = profileRepository.saveAchievement(achievement, null, null)
+            if (res.isSuccess) {
+                _uiState.update { it.copy(successMessage = "Achievement updated successfully!") }
+            } else {
+                _uiState.update { it.copy(errorMessage = "Failed to update achievement") }
             }
             _uiState.update { it.copy(isLoading = false) }
         }

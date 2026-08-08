@@ -220,10 +220,9 @@ fun RoleRequestDialog(
 @Composable
 fun AddSkillDialog(
     onDismiss: () -> Unit,
-    onAdd: (String, String) -> Unit
+    onAdd: (String) -> Unit
 ) {
     var skillName by remember { mutableStateOf("") }
-    var category by remember { mutableStateOf("Technical") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -231,15 +230,14 @@ fun AddSkillDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 NexoraTextField(value = skillName, onValueChange = { skillName = it }, label = "Skill Name (e.g. Kotlin)")
-                NexoraTextField(value = category, onValueChange = { category = it }, label = "Category (e.g. Technical, Soft Skills)")
             }
         },
         confirmButton = {
             Button(
-                onClick = { onAdd(skillName, category) },
-                enabled = skillName.isNotBlank() && category.isNotBlank()
+                onClick = { onAdd(skillName) },
+                enabled = skillName.isNotBlank()
             ) {
-                Text("Add Skill")
+                Text("Add")
             }
         },
         dismissButton = {
@@ -397,4 +395,47 @@ fun ImageViewerDialog(
             }
         }
     }
+}
+
+@Composable
+fun EditAchievementDialog(
+    achievement: com.example.nexora.features.dashboard.domain.model.Achievement,
+    onDismiss: () -> Unit,
+    onSave: (com.example.nexora.features.dashboard.domain.model.Achievement) -> Unit
+) {
+    var title by remember { mutableStateOf(achievement.title) }
+    var description by remember { mutableStateOf(achievement.description) }
+    var date by remember { mutableStateOf(achievement.date) }
+    var issuedBy by remember { mutableStateOf(achievement.issuedBy) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Edit Achievement") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                NexoraTextField(value = title, onValueChange = { title = it }, label = "Title (e.g. Hackathon Winner)")
+                NexoraTextField(value = description, onValueChange = { description = it }, label = "Description")
+                NexoraTextField(value = date, onValueChange = { date = it }, label = "Date (e.g. 2025)")
+                NexoraTextField(value = issuedBy, onValueChange = { issuedBy = it }, label = "Issued By (e.g. Google)")
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { 
+                    onSave(achievement.copy(
+                        title = title,
+                        description = description,
+                        date = date,
+                        issuedBy = issuedBy
+                    )) 
+                },
+                enabled = title.isNotBlank() && description.isNotBlank() && issuedBy.isNotBlank()
+            ) {
+                Text("Save")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
 }

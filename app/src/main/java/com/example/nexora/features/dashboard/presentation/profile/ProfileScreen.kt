@@ -27,6 +27,7 @@ fun ProfileScreen(
     onNavigateToClubDetails: (String) -> Unit = {},
     onNavigateToClubs: () -> Unit = {},
     onNavigateToEventDetails: (String) -> Unit = {},
+    onNavigateToSettings: () -> Unit = {},
     viewModel: ProfileViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -36,12 +37,13 @@ fun ProfileScreen(
     var showExportDialog by remember { mutableStateOf(false) }
     var showSignOutDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
-    
     // Dialog States
     var showEditPersonalInfo by remember { mutableStateOf(false) }
+    var itemToDelete by remember { mutableStateOf<Pair<String, String>?>(null) } // Pair(Type, Id)
     var showRoleRequest by remember { mutableStateOf(false) }
     var showAddSkill by remember { mutableStateOf(false) }
     var showAddAchievement by remember { mutableStateOf(false) }
+    var achievementToEdit by remember { mutableStateOf<com.example.nexora.features.dashboard.domain.model.Achievement?>(null) }
     var showEditLinkedAccounts by remember { mutableStateOf(false) }
     var viewingImageUrl by remember { mutableStateOf<String?>(null) }
 
@@ -87,16 +89,11 @@ fun ProfileScreen(
                             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
                         )
                     },
-                    navigationIcon = {
-                        IconButton(onClick = { /* TODO: Back navigation if needed */ }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                        }
-                    },
                     actions = {
                         IconButton(onClick = { showEditPersonalInfo = true }) {
                             Icon(Icons.Default.Edit, contentDescription = "Edit Profile")
                         }
-                        IconButton(onClick = { /* TODO: Navigate to Settings */ }) {
+                        IconButton(onClick = { onNavigateToSettings() }) {
                             Icon(Icons.Default.Settings, contentDescription = "Settings")
                         }
                     },
@@ -148,10 +145,9 @@ fun ProfileScreen(
             if (showAddSkill) {
                 AddSkillDialog(
                     onDismiss = { showAddSkill = false },
-                    onAdd = { name, cat ->
+                    onAdd = { name ->
                         showAddSkill = false
-                        val skillCategory = try { com.example.nexora.features.dashboard.domain.model.SkillCategory.valueOf(cat.uppercase().replace(" ", "_")) } catch (e: Exception) { com.example.nexora.features.dashboard.domain.model.SkillCategory.OTHER }
-                        viewModel.addSkill(name, skillCategory, com.example.nexora.features.dashboard.domain.model.SkillProficiency.INTERMEDIATE)
+                        viewModel.addSkill(name, com.example.nexora.features.dashboard.domain.model.SkillCategory.OTHER, com.example.nexora.features.dashboard.domain.model.SkillProficiency.INTERMEDIATE)
                     }
                 )
             }
@@ -170,6 +166,17 @@ fun ProfileScreen(
                             imageUri = null,
                             pdfUri = null
                         )
+                    }
+                )
+            }
+
+            achievementToEdit?.let { achievement ->
+                EditAchievementDialog(
+                    achievement = achievement,
+                    onDismiss = { achievementToEdit = null },
+                    onSave = { updatedAchievement ->
+                        achievementToEdit = null
+                        viewModel.updateAchievement(updatedAchievement)
                     }
                 )
             }
@@ -266,7 +273,11 @@ fun ProfileScreen(
                         AchievementsSection(
                             achievements = uiState.achievements,
                             onAddClick = { showAddAchievement = true },
-                            onDeleteAchievement = { viewModel.deleteAchievement(it) }
+                            onDeleteClick = { id ->
+                                itemToDelete = "achievement" to id
+                                showDeleteDialog = true
+                            },
+                            onEditClick = { achievementToEdit = it }
                         )
                     }
 

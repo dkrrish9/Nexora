@@ -52,6 +52,9 @@ fun DashboardNavGraph(
                 },
                 onNavigateToEventDetails = { eventId ->
                     rootNavController.navigate(com.example.nexora.features.events.presentation.navigation.EventsRoutes.createDetailsRoute(eventId))
+                },
+                onNavigateToSettings = {
+                    rootNavController.navigate(com.example.nexora.ui.navigation.Routes.SETTINGS)
                 }
             )
         }

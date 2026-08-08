@@ -98,7 +98,7 @@ class AttendanceViewModel @Inject constructor(
                     onTargetClassSelected(targetBranch, targetSemester)
                 }
 
-                academicsRepository.observeAttendance(user.rollNumber, isGlobal = false).collect { records ->
+                academicsRepository.observeAttendance(user.rollNumber.uppercase(), isGlobal = false).collect { records ->
                     _state.value = _state.value.copy(
                         records = records,
                         isLoading = false

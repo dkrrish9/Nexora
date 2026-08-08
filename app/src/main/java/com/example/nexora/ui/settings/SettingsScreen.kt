@@ -60,9 +60,11 @@ fun SettingsScreen(
     currentTheme: ThemeMode,
     onThemeSelected: (ThemeMode) -> Unit,
     onNavigateBack: () -> Unit,
+    onNavigateToDeveloperDashboard: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
     themeViewModel: ThemeViewModel = hiltViewModel()
 ) {
+    val isDeveloper by viewModel.isDeveloper.collectAsState()
     val subScreen by viewModel.currentSubScreen.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
     val reduceAnimations = LocalReduceAnimations.current
@@ -94,6 +96,7 @@ fun SettingsScreen(
         SettingsSubScreen.About -> "About Nexora"
         SettingsSubScreen.SyncDashboard -> "Offline Sync"
         SettingsSubScreen.Widgets -> "Widgets"
+        SettingsSubScreen.DeveloperDashboard -> "Developer Dashboard"
     }
 
     Scaffold(
@@ -145,9 +148,17 @@ fun SettingsScreen(
                     null -> SettingsHomeScreen(
                         searchQuery = searchQuery,
                         onSearchQueryChange = { viewModel.setSearchQuery(it) },
-                        onNavigate = { viewModel.navigateToSubScreen(it) },
-                        language = language
+                        onNavigate = { 
+                            if (it == SettingsSubScreen.DeveloperDashboard) {
+                                onNavigateToDeveloperDashboard()
+                            } else {
+                                viewModel.navigateToSubScreen(it)
+                            }
+                        },
+                        language = language,
+                        isDeveloper = isDeveloper
                     )
+                    SettingsSubScreen.DeveloperDashboard -> {} // Handled in interceptor
                     SettingsSubScreen.Appearance -> AppearanceScreen(themeViewModel = themeViewModel, language = language)
                     SettingsSubScreen.Language -> LanguageScreen(themeViewModel = themeViewModel, language = language)
                     SettingsSubScreen.Downloads -> DownloadsScreen(viewModel = viewModel, language = language)
@@ -212,14 +223,15 @@ fun SettingsHomeScreen(
     searchQuery: String,
     onSearchQueryChange: (String) -> Unit,
     onNavigate: (SettingsSubScreen) -> Unit,
-    language: String
+    language: String,
+    isDeveloper: Boolean
 ) {
     val spacing = LocalSpacing.current
     val focusManager = LocalFocusManager.current
 
     // Build the list of settings categories
-    val categories = remember {
-        listOf(
+    val categories = remember(isDeveloper) {
+        val list = mutableListOf(
             SettingsCategoryItem(
                 screen = SettingsSubScreen.Appearance,
                 icon = Icons.Outlined.Palette,
@@ -298,6 +310,19 @@ fun SettingsHomeScreen(
                 keywords = listOf("widget", "home screen", "classes", "attendance", "mess", "assignment", "refresh")
             )
         )
+        
+        if (isDeveloper) {
+            val devCategory = SettingsCategoryItem(
+                screen = SettingsSubScreen.DeveloperDashboard,
+                icon = Icons.Outlined.Code,
+                title = "Assign Roles",
+                subtitle = "Manage roles and permissions",
+                keywords = listOf("developer", "assign roles", "roles", "admin")
+            )
+            list.add(devCategory)
+        }
+        
+        list
     }
 
     // Filter categories based on search query

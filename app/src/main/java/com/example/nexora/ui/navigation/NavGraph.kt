@@ -119,7 +119,8 @@ fun NexoraNavGraph(navController: NavHostController, startDestination: String = 
             com.example.nexora.ui.settings.SettingsScreen(
                 currentTheme = themeMode,
                 onThemeSelected = { themeViewModel.setThemeMode(it) },
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateToDeveloperDashboard = { navController.navigate(Routes.DEVELOPER_DASHBOARD) }
             )
         }
 

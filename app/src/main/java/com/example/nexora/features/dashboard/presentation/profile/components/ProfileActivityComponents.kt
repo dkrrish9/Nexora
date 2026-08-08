@@ -27,7 +27,8 @@ import java.util.Locale
 fun AchievementsSection(
     achievements: List<Achievement>,
     onAddClick: () -> Unit,
-    onDeleteAchievement: (String) -> Unit,
+    onDeleteClick: (String) -> Unit,
+    onEditClick: (Achievement) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Card(
@@ -103,8 +104,11 @@ fun AchievementsSection(
                             }
                         }
                         
-                        IconButton(onClick = { onDeleteAchievement(ach.id) }) {
-                            Icon(Icons.Default.Close, contentDescription = "Delete Achievement", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        IconButton(onClick = { onEditClick(ach) }) {
+                            Icon(Icons.Default.Edit, contentDescription = "Edit Achievement", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                        }
+                        IconButton(onClick = { onDeleteClick(ach.id) }) {
+                            Icon(Icons.Default.Close, contentDescription = "Delete Achievement", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
                         }
                     }
                     if (ach != achievements.last()) {
@@ -157,20 +161,6 @@ fun CommunityActivitySection(
                     modifier = Modifier.weight(1f)
                 )
             }
-            
-            Spacer(modifier = Modifier.height(16.dp))
-            
-            Text(
-                text = "Recent Activity",
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
-            
-            // Dummy recent activities per Figma
-            RecentActivityItem(Icons.Default.PostAdd, "Posted a new discussion in Tech Talk", "2 hours ago")
-            RecentActivityItem(Icons.Default.GroupAdd, "Joined the App Dev Wing club", "1 day ago")
-            RecentActivityItem(Icons.Default.EventAvailable, "Registered for Tech Symposium 2026", "2 days ago")
         }
     }
 }
@@ -194,20 +184,6 @@ private fun CommunityStatCard(title: String, value: String, icon: androidx.compo
     }
 }
 
-@Composable
-private fun RecentActivityItem(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, time: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(imageVector = icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-        Spacer(modifier = Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
-            Text(text = time, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
 
 @Composable
 fun EventsSection(

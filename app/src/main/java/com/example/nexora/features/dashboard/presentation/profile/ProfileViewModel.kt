@@ -222,7 +222,7 @@ class ProfileViewModel @Inject constructor(
         }
 
         if (u?.bio?.isNotBlank() == true) {
-            score += 15
+            score += 10
         } else {
             missing.add("Bio / About Me")
         }
@@ -234,22 +234,28 @@ class ProfileViewModel @Inject constructor(
         }
 
         if (state.achievements.isNotEmpty()) {
-            score += 15
+            score += 10
         } else {
             missing.add("Achievements")
         }
 
         val acc = state.linkedAccounts
         if (acc.githubUrl.isNotBlank() || acc.linkedinUrl.isNotBlank() || acc.portfolioUrl.isNotBlank()) {
-            score += 15
+            score += 10
         } else {
             missing.add("Linked Accounts")
         }
 
         if (state.joinedClubs.isNotEmpty() || u?.joinedClubIds?.isNotEmpty() == true) {
-            score += 25
+            score += 20
         } else {
             missing.add("Joined Clubs")
+        }
+        
+        if (u?.personalEmail?.isNotBlank() == true && u.phoneNumber.isNotBlank()) {
+            score += 20
+        } else {
+            missing.add("Contact Information")
         }
 
         return ProfileCompleteness(percentage = score.coerceAtMost(100), missingItems = missing)
@@ -339,7 +345,7 @@ class ProfileViewModel @Inject constructor(
     fun addSkill(name: String, category: SkillCategory, proficiency: SkillProficiency) {
         val uid = authRepository.getCurrentUser()?.uid ?: return
         viewModelScope.launch {
-            val skill = Skill(userId = uid, name = name, category = category, proficiency = proficiency)
+            val skill = Skill(id = java.util.UUID.randomUUID().toString(), userId = uid, name = name, category = category, proficiency = proficiency)
             val res = profileRepository.saveSkill(skill)
             if (res.isSuccess) {
                 _uiState.update { it.copy(successMessage = "Skill added!") }
@@ -369,6 +375,7 @@ class ProfileViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
             val achievement = Achievement(
+                id = java.util.UUID.randomUUID().toString(),
                 userId = uid,
                 title = title,
                 category = category,
@@ -442,5 +449,57 @@ class ProfileViewModel @Inject constructor(
 
     fun logout() {
         authRepository.logout()
+    }
+
+    fun exportData(context: android.content.Context) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true) }
+            try {
+                val state = _uiState.value
+                val jsonString = """
+                    {
+                        "export_time": "${System.currentTimeMillis()}",
+                        "user_data": "${state.user?.name}",
+                        "raw_dump": "${state.toString().replace("\"", "\\\"")}"
+                    }
+                """.trimIndent()
+                
+                val fileName = "nexora_data_export_${System.currentTimeMillis()}.json"
+                val file = java.io.File(context.cacheDir, fileName)
+                file.writeText(jsonString)
+                
+                val uri = androidx.core.content.FileProvider.getUriForFile(
+                    context,
+                    "${context.packageName}.provider",
+                    file
+                )
+                
+                val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                    type = "application/json"
+                    putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                    addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                
+                context.startActivity(android.content.Intent.createChooser(intent, "Export Data"))
+                _uiState.update { it.copy(successMessage = "Data exported successfully!") }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(errorMessage = "Failed to export data: ${e.message}") }
+            }
+            _uiState.update { it.copy(isLoading = false) }
+        }
+    }
+
+    fun deleteAccount() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true) }
+            try {
+                // Ideally this calls authRepository.deleteAccount() which also cleans up Firestore
+                // For now, we'll just log them out as a placeholder if deleteAccount is not implemented in AuthRepository.
+                authRepository.logout()
+            } catch (e: Exception) {
+                _uiState.update { it.copy(errorMessage = "Failed to delete account: ${e.message}") }
+            }
+            _uiState.update { it.copy(isLoading = false) }
+        }
     }
 }

@@ -1,0 +1,361 @@
+package com.example.nexora.features.dashboard.presentation.profile.components
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.nexora.R
+import com.example.nexora.data.model.User
+import com.example.nexora.features.dashboard.domain.model.LinkedAccounts
+import com.example.nexora.features.dashboard.domain.model.RoleRequest
+import com.example.nexora.features.dashboard.domain.model.Skill
+
+@Composable
+fun PersonalInformationCard(
+    user: User,
+    onEditClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Personal Information",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                IconButton(onClick = onEditClick, modifier = Modifier.size(24.dp)) {
+                    Icon(
+                        imageVector = Icons.Default.Edit,
+                        contentDescription = "Edit Personal Information",
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+
+            PersonalInfoRow(Icons.Default.Person, "Full Name", user.name)
+            PersonalInfoRow(Icons.Default.Badge, "Roll Number", user.rollNumber)
+            PersonalInfoRow(Icons.Default.Email, "Institute Email", user.email)
+            PersonalInfoRow(Icons.Default.MailOutline, "Personal Email", if (user.personalEmail.isBlank()) "Not Added" else user.personalEmail)
+            PersonalInfoRow(Icons.Default.Phone, "Phone Number", if (user.phoneNumber.isBlank()) "Not Added" else user.phoneNumber)
+            PersonalInfoRow(Icons.Default.Wc, "Gender", if (user.gender.isBlank()) "Not Added" else user.gender)
+            PersonalInfoRow(Icons.Default.Cake, "Date of Birth", if (user.dob.isBlank()) "Not Added" else user.dob)
+            
+            val hostelInfo = if (user.hostelStatus == "Day Scholar") {
+                "Day Scholar"
+            } else if (user.hostelName.isNotBlank() || user.roomNumber.isNotBlank()) {
+                "${user.hostelName} - Room ${user.roomNumber}"
+            } else {
+                "Not Added"
+            }
+            PersonalInfoRow(Icons.Default.Home, "Hostel / Room", hostelInfo)
+        }
+    }
+}
+
+@Composable
+private fun PersonalInfoRow(icon: ImageVector, label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(24.dp)
+        )
+        Spacer(modifier = Modifier.width(16.dp))
+        Column {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (value == "Not Added") MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f) else MaterialTheme.colorScheme.onSurface
+            )
+        }
+    }
+}
+
+@Composable
+fun RoleRequestsCard(
+    requests: List<RoleRequest>,
+    onApplyClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Role Requests",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                TextButton(onClick = onApplyClick) {
+                    Text("Apply for Role")
+                }
+            }
+
+            if (requests.isEmpty()) {
+                Text(
+                    text = "No role requests submitted yet.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = 16.dp)
+                )
+            } else {
+                Spacer(modifier = Modifier.height(8.dp))
+                requests.forEach { request ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = request.requestedRole,
+                                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "${request.organization} • ${java.text.SimpleDateFormat("MMM dd, yyyy", java.util.Locale.getDefault()).format(java.util.Date(request.createdAt))}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        
+                        // Status Badge
+                        val (containerColor, contentColor) = when (request.status.name.lowercase()) {
+                            "approved" -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
+                            "rejected" -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
+                            else -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
+                        }
+                        
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = containerColor,
+                            modifier = Modifier.padding(start = 8.dp)
+                        ) {
+                            Text(
+                                text = request.status.name.replace("_", " ").lowercase().replaceFirstChar { it.uppercase() },
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = contentColor,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+                    if (request != requests.last()) {
+                        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.1f))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun SkillsSection(
+    skills: List<Skill>,
+    onAddClick: () -> Unit,
+    onDeleteSkill: (String) -> Unit,
+    onViewAllClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Skills",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Row {
+                    IconButton(onClick = onAddClick) {
+                        Icon(Icons.Default.Add, contentDescription = "Add Skill", tint = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
+            
+            Spacer(modifier = Modifier.height(8.dp))
+
+            if (skills.isEmpty()) {
+                Text(
+                    text = "No skills added yet.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+            } else {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    skills.forEach { skill ->
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = getColorForString(skill.name)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+                                Text(
+                                    text = skill.name,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = getOnColorForString(skill.name)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "Delete Skill",
+                                    tint = getOnColorForString(skill.name),
+                                    modifier = Modifier.size(16.dp).clickable { onDeleteSkill(skill.id) }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun LinkedAccountsSection(
+    linkedAccounts: LinkedAccounts,
+    onEditClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Linked Accounts",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                IconButton(onClick = onEditClick) {
+                    Icon(Icons.Default.Edit, contentDescription = "Edit Linked Accounts", tint = MaterialTheme.colorScheme.primary)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+            
+            var hasLinks = false
+
+            if (linkedAccounts.githubUrl.isNotBlank()) {
+                hasLinks = true
+                LinkedAccountRowVector(R.drawable.ic_github, "GitHub", linkedAccounts.githubUrl)
+            }
+            if (linkedAccounts.linkedinUrl.isNotBlank()) {
+                hasLinks = true
+                LinkedAccountRowVector(R.drawable.ic_linkedin, "LinkedIn", linkedAccounts.linkedinUrl)
+            }
+            if (linkedAccounts.portfolioUrl.isNotBlank()) {
+                hasLinks = true
+                LinkedAccountRowVector(R.drawable.ic_portfolio, "Portfolio Website", linkedAccounts.portfolioUrl)
+            }
+            if (linkedAccounts.leetcodeUrl.isNotBlank()) {
+                hasLinks = true
+                LinkedAccountRowVector(R.drawable.ic_leetcode, "LeetCode", linkedAccounts.leetcodeUrl)
+            }
+            if (linkedAccounts.codechefUrl.isNotBlank()) {
+                hasLinks = true
+                LinkedAccountRowVector(R.drawable.ic_codechef, "CodeChef", linkedAccounts.codechefUrl)
+            }
+            if (linkedAccounts.codeforcesUrl.isNotBlank()) {
+                hasLinks = true
+                LinkedAccountRowVector(R.drawable.ic_codeforces, "Codeforces", linkedAccounts.codeforcesUrl)
+            }
+
+            if (!hasLinks) {
+                Text(
+                    text = "No accounts linked yet.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LinkedAccountRowVector(iconRes: Int, platform: String, url: String) {
+    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+    Row(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { uriHandler.openUri(url) }.padding(vertical = 12.dp, horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            painter = painterResource(id = iconRes),
+            contentDescription = platform,
+            tint = androidx.compose.ui.graphics.Color.Unspecified, // Keep original SVG colors
+            modifier = Modifier.size(24.dp)
+        )
+        Spacer(modifier = Modifier.width(16.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = platform,
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = url.substringAfter("://").removeSuffix("/"),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1
+            )
+        }
+        Icon(
+            imageVector = Icons.Default.ChevronRight,
+            contentDescription = "Open Link",
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}

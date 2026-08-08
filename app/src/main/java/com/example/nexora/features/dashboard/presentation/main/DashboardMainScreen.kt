@@ -136,7 +136,7 @@ fun DashboardMainScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .padding(bottom = innerPadding.calculateBottomPadding())
         ) {
             bannerText?.let { text ->
                 androidx.compose.foundation.layout.Box(

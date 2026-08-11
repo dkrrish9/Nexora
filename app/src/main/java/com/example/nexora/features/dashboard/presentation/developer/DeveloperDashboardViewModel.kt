@@ -32,7 +32,8 @@ data class DeveloperDashboardUiState(
 class DeveloperDashboardViewModel @Inject constructor(
     private val userRepository: UserRepository,
     private val notificationsRepository: NotificationsRepository,
-    private val feedbackRepository: FeedbackRepository
+    private val feedbackRepository: FeedbackRepository,
+    private val profileRepository: com.example.nexora.features.dashboard.domain.repository.ProfileRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DeveloperDashboardUiState())
@@ -84,6 +85,18 @@ class DeveloperDashboardViewModel @Inject constructor(
             val updatedPending = user.pendingRoleRequests.filter { it != role }
             
             try {
+                // Update matching RoleRequest document in Firestore & Room DB
+                val roleRequestsRes = profileRepository.getAllRoleRequests()
+                val matchingRequests = roleRequestsRes.getOrNull()?.filter { 
+                    it.userId == user.uid && 
+                    (it.requestedRole.equals(role, ignoreCase = true) || it.requestedRole.equals("CR", ignoreCase = true)) &&
+                    it.status == com.example.nexora.features.dashboard.domain.model.RoleRequestStatus.PENDING
+                } ?: emptyList()
+                
+                matchingRequests.forEach { req ->
+                    profileRepository.updateRoleRequestStatus(req.id, com.example.nexora.features.dashboard.domain.model.RoleRequestStatus.APPROVED)
+                }
+
                 userRepository.updateUserRolesAndRequests(user.uid, updatedRoles, updatedPending)
                 
                 // Send Notification
@@ -117,6 +130,18 @@ class DeveloperDashboardViewModel @Inject constructor(
         viewModelScope.launch {
             val updatedPending = user.pendingRoleRequests.filter { it != role }
             try {
+                // Update matching RoleRequest document in Firestore & Room DB
+                val roleRequestsRes = profileRepository.getAllRoleRequests()
+                val matchingRequests = roleRequestsRes.getOrNull()?.filter { 
+                    it.userId == user.uid && 
+                    (it.requestedRole.equals(role, ignoreCase = true) || it.requestedRole.equals("CR", ignoreCase = true)) &&
+                    it.status == com.example.nexora.features.dashboard.domain.model.RoleRequestStatus.PENDING
+                } ?: emptyList()
+                
+                matchingRequests.forEach { req ->
+                    profileRepository.updateRoleRequestStatus(req.id, com.example.nexora.features.dashboard.domain.model.RoleRequestStatus.REJECTED)
+                }
+
                 userRepository.updateUserRolesAndRequests(user.uid, user.roles, updatedPending)
                 
                 // Send Notification

@@ -265,9 +265,25 @@ class AttendanceViewModel @Inject constructor(
         }
     }
 
+    private fun isSameDay(time1: Long, time2: Long): Boolean {
+        val cal1 = java.util.Calendar.getInstance().apply { timeInMillis = time1 }
+        val cal2 = java.util.Calendar.getInstance().apply { timeInMillis = time2 }
+        return cal1.get(java.util.Calendar.YEAR) == cal2.get(java.util.Calendar.YEAR) &&
+               cal1.get(java.util.Calendar.DAY_OF_YEAR) == cal2.get(java.util.Calendar.DAY_OF_YEAR)
+    }
+
     fun addPersonalAttendanceRecord(activityId: String, date: Long, isPresent: Boolean, remarks: String) {
         viewModelScope.launch {
             val uid = authRepository.getCurrentUser()?.uid ?: return@launch
+            val existing = _state.value.personalRecords.find { rec ->
+                rec.activityId == activityId && isSameDay(rec.date, date)
+            }
+            if (existing != null) {
+                // Update existing record for the date instead of creating duplicate
+                val updatedRecord = existing.copy(isPresent = isPresent, remarks = remarks)
+                personalAttendanceRepository.addAttendanceRecord(uid, updatedRecord)
+                return@launch
+            }
             val record = PersonalAttendanceRecord(id = UUID.randomUUID().toString(), activityId = activityId, date = date, isPresent = isPresent, remarks = remarks)
             personalAttendanceRepository.addAttendanceRecord(uid, record)
         }

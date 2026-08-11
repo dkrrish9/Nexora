@@ -104,6 +104,29 @@ class FirestoreProfileDataSource @Inject constructor(
         return request.copy(id = reqId)
     }
 
+    fun observeRoleRequestsForUser(userId: String, onUpdate: (List<RoleRequest>) -> Unit): com.google.firebase.firestore.ListenerRegistration {
+        return firestore.collection("roleRequests").whereEqualTo("userId", userId)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null || snapshot == null) return@addSnapshotListener
+                val list = snapshot.documents.mapNotNull { doc ->
+                    val statusStr = doc.getString("status") ?: "PENDING"
+                    val status = try { RoleRequestStatus.valueOf(statusStr) } catch (e: Exception) { RoleRequestStatus.PENDING }
+                    RoleRequest(
+                        id = doc.id,
+                        userId = doc.getString("userId") ?: userId,
+                        userName = doc.getString("userName") ?: "",
+                        requestedRole = doc.getString("requestedRole") ?: "",
+                        organization = doc.getString("organization") ?: "",
+                        reason = doc.getString("reason") ?: "",
+                        supportingDocumentUrl = doc.getString("supportingDocumentUrl") ?: "",
+                        status = status,
+                        createdAt = doc.getLong("createdAt") ?: System.currentTimeMillis()
+                    )
+                }
+                onUpdate(list)
+            }
+    }
+
     suspend fun getRoleRequestsForUser(userId: String): List<RoleRequest> {
         val snap = firestore.collection("roleRequests").whereEqualTo("userId", userId).get().await()
         return snap.documents.mapNotNull { doc ->

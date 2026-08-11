@@ -23,6 +23,7 @@ import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -181,8 +182,20 @@ class ProfileRepositoryImpl @Inject constructor(
         }
     }
 
+    private val coroutineScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO + kotlinx.coroutines.SupervisorJob())
+
     // --- Role Requests ---
+    private val activeRoleListeners = mutableMapOf<String, com.google.firebase.firestore.ListenerRegistration>()
+
     override fun observeRoleRequests(userId: String): Flow<List<RoleRequest>> {
+        if (!activeRoleListeners.containsKey(userId)) {
+            val listener = firestoreProfileDataSource.observeRoleRequestsForUser(userId) { list ->
+                coroutineScope.launch {
+                    profileDao.upsertRoleRequests(list.map { it.toEntity() })
+                }
+            }
+            activeRoleListeners[userId] = listener
+        }
         return profileDao.getRoleRequestsFlow(userId).map { entities ->
             entities.map { it.toDomain() }
         }

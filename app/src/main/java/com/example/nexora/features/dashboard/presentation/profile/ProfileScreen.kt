@@ -283,8 +283,12 @@ fun ProfileScreen(
 
                     // Linked Accounts
                     item {
+                        val mergedLinks = uiState.linkedAccounts.copy(
+                            githubUrl = uiState.linkedAccounts.githubUrl.ifBlank { uiState.user?.githubUrl ?: "" },
+                            linkedinUrl = uiState.linkedAccounts.linkedinUrl.ifBlank { uiState.user?.linkedinUrl ?: "" }
+                        )
                         LinkedAccountsSection(
-                            linkedAccounts = uiState.linkedAccounts,
+                            linkedAccounts = mergedLinks,
                             onEditClick = { showEditLinkedAccounts = true }
                         )
                     }

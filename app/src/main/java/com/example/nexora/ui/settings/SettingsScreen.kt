@@ -172,7 +172,7 @@ fun SettingsScreen(
                     )
                     SettingsSubScreen.Storage -> StorageScreen(viewModel = viewModel, language = language)
                     SettingsSubScreen.Accessibility -> AccessibilityScreen(viewModel = viewModel, language = language)
-                    SettingsSubScreen.About -> AboutScreen(language = language)
+                    SettingsSubScreen.About -> AboutScreen(language = language, viewModel = viewModel)
                     SettingsSubScreen.SyncDashboard -> SyncDashboardScreen(language = language)
                     SettingsSubScreen.Widgets -> WidgetsSettingsScreen(viewModel = viewModel, language = language)
                 }
@@ -315,9 +315,9 @@ fun SettingsHomeScreen(
             val devCategory = SettingsCategoryItem(
                 screen = SettingsSubScreen.DeveloperDashboard,
                 icon = Icons.Outlined.Code,
-                title = "Assign Roles",
-                subtitle = "Manage roles and permissions",
-                keywords = listOf("developer", "assign roles", "roles", "admin")
+                title = "Developer Dashboard",
+                subtitle = "Manage bugs, reviews, and roles",
+                keywords = listOf("developer", "assign roles", "roles", "admin", "bugs", "reviews")
             )
             list.add(devCategory)
         }
@@ -326,7 +326,7 @@ fun SettingsHomeScreen(
     }
 
     // Filter categories based on search query
-    val filteredCategories = remember(searchQuery) {
+    val filteredCategories = remember(searchQuery, categories) {
         if (searchQuery.isBlank()) {
             categories
         } else {
@@ -380,10 +380,11 @@ fun SettingsHomeScreen(
                 verticalArrangement = Arrangement.spacedBy(spacing.small),
                 contentPadding = PaddingValues(bottom = 24.dp)
             ) {
-                val appearanceLang = filteredCategories.filter { it.screen == SettingsSubScreen.Appearance || it.screen == SettingsSubScreen.Language }
+                val appearanceLang = filteredCategories.filter { it.screen == SettingsSubScreen.Appearance || it.screen == SettingsSubScreen.Language || it.screen == SettingsSubScreen.Widgets }
                 val privacyNotif = filteredCategories.filter { it.screen == SettingsSubScreen.Privacy || it.screen == SettingsSubScreen.Notifications }
                 val dataStorage = filteredCategories.filter { it.screen == SettingsSubScreen.Downloads || it.screen == SettingsSubScreen.Storage || it.screen == SettingsSubScreen.SyncDashboard }
                 val systemHelp = filteredCategories.filter { it.screen == SettingsSubScreen.Accessibility || it.screen == SettingsSubScreen.Account || it.screen == SettingsSubScreen.About }
+                val developerGroup = filteredCategories.filter { it.screen == SettingsSubScreen.DeveloperDashboard }
 
                 if (appearanceLang.isNotEmpty()) {
                     item {
@@ -419,6 +420,16 @@ fun SettingsHomeScreen(
                     item {
                         SettingsGroupCard(title = "System & Support".localized()) {
                             systemHelp.forEach { item ->
+                                SettingsRow(item = item, onClick = { onNavigate(item.screen) })
+                            }
+                        }
+                    }
+                }
+
+                if (developerGroup.isNotEmpty()) {
+                    item {
+                        SettingsGroupCard(title = "Developer".localized()) {
+                            developerGroup.forEach { item ->
                                 SettingsRow(item = item, onClick = { onNavigate(item.screen) })
                             }
                         }
@@ -1114,9 +1125,12 @@ fun AccessibilityScreen(viewModel: SettingsViewModel, language: String) {
 //  9. ABOUT NEXORA SCREEN
 // ═══════════════════════════════════════════════════════════════
 @Composable
-fun AboutScreen(language: String) {
+fun AboutScreen(language: String, viewModel: SettingsViewModel) {
     val spacing = LocalSpacing.current
     val context = LocalContext.current
+    
+    var showBugDialog by remember { mutableStateOf(false) }
+    var showReviewDialog by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -1142,11 +1156,86 @@ fun AboutScreen(language: String) {
         Spacer(modifier = Modifier.height(spacing.medium))
 
         SettingsGroupCard(title = "App Information".localized()) {
-            AboutTextRow("Report Bug".localized()) { openWebLink(context, "https://github.com/krrish2025/Nexora/issues", language) }
+            AboutTextRow("Report Bug".localized()) { showBugDialog = true }
             AboutTextRow("Send Feedback".localized()) { openWebLink(context, "mailto:nexora-support@iiitl.ac.in", language) }
-            AboutTextRow("Rate App".localized()) { Toast.makeText(context, "Thank you for supporting Nexora!".localized(language), Toast.LENGTH_SHORT).show() }
+            AboutTextRow("Rate App".localized()) { showReviewDialog = true }
             AboutTextRow("Visit IIIT Lucknow Website".localized()) { openWebLink(context, "https://iiitl.ac.in", language) }
         }
+    }
+    
+    if (showBugDialog) {
+        var bugText by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showBugDialog = false },
+            title = { Text("Report a Bug") },
+            text = {
+                OutlinedTextField(
+                    value = bugText,
+                    onValueChange = { bugText = it },
+                    label = { Text("Describe the issue") },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 3
+                )
+            },
+            confirmButton = {
+                Button(onClick = {
+                    if (bugText.isNotBlank()) {
+                        viewModel.submitBugReport(bugText)
+                        Toast.makeText(context, "Bug reported. Thank you!", Toast.LENGTH_SHORT).show()
+                        showBugDialog = false
+                    }
+                }) { Text("Submit") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showBugDialog = false }) { Text("Cancel") }
+            }
+        )
+    }
+    
+    if (showReviewDialog) {
+        var reviewText by remember { mutableStateOf("") }
+        var rating by remember { mutableStateOf(5) }
+        AlertDialog(
+            onDismissRequest = { showReviewDialog = false },
+            title = { Text("Rate Nexora") },
+            text = {
+                Column {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        for (i in 1..5) {
+                            Icon(
+                                imageVector = if (i <= rating) Icons.Default.Star else Icons.Outlined.Star,
+                                contentDescription = null,
+                                tint = if (i <= rating) Color(0xFFFFC107) else Color.Gray,
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clickable { rating = i }
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(16.dp))
+                    OutlinedTextField(
+                        value = reviewText,
+                        onValueChange = { reviewText = it },
+                        label = { Text("Leave a review (optional)") },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 3
+                    )
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    viewModel.submitAppReview(rating, reviewText)
+                    Toast.makeText(context, "Thank you for your feedback!", Toast.LENGTH_SHORT).show()
+                    showReviewDialog = false
+                }) { Text("Submit") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showReviewDialog = false }) { Text("Cancel") }
+            }
+        )
     }
 }
 

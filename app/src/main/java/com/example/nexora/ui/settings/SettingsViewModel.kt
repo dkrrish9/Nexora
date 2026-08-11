@@ -11,9 +11,12 @@ import com.example.nexora.data.repository.UserRepository
 import com.example.nexora.data.local.NexoraDatabase
 import com.example.nexora.features.resources.data.local.ResourceDao
 import com.example.nexora.features.resources.data.local.DownloadEntity
+import com.example.nexora.features.dashboard.domain.model.AppFeedback
+import com.example.nexora.features.dashboard.domain.model.FeedbackType
 import com.example.nexora.features.dashboard.domain.model.PrivacySettings
 import com.example.nexora.features.dashboard.domain.model.NotificationPreferences
 import com.example.nexora.features.dashboard.domain.repository.ProfileRepository
+import com.example.nexora.features.dashboard.domain.repository.FeedbackRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -65,20 +68,14 @@ class SettingsViewModel @Inject constructor(
     private val profileRepository: ProfileRepository,
     private val authRepository: AuthRepository,
     private val userRepository: UserRepository,
+    private val feedbackRepository: FeedbackRepository,
     private val database: NexoraDatabase,
     val widgetPreferenceManager: WidgetPreferenceManager,
     @ApplicationContext private val context: Context
 ) : ViewModel() {
     // --- Role Check ---
-    val isDeveloper: StateFlow<Boolean> = flow {
-        val uid = authRepository.getCurrentUser()?.uid
-        if (uid != null) {
-            val user = userRepository.getUser(uid)
-            emit(user?.roles?.any { it.trim().equals("Developer", ignoreCase = true) || it.trim().equals("super_admin", ignoreCase = true) } == true)
-        } else {
-            emit(false)
-        }
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    private val _isDeveloper = MutableStateFlow(false)
+    val isDeveloper: StateFlow<Boolean> = _isDeveloper.asStateFlow()
 
     // --- Widget Preferences ---
     val widgetAutoRefresh: StateFlow<Boolean> = widgetPreferenceManager.autoRefresh
@@ -208,6 +205,35 @@ class SettingsViewModel @Inject constructor(
 
     init {
         calculateStorageStats()
+        // Force refresh user from Firestore and keep isDeveloper updated
+        viewModelScope.launch {
+            val uid = authRepository.getCurrentUser()?.uid
+            if (uid != null) {
+                // Observe local Room DB for real-time changes independently
+                launch {
+                    userRepository.observeUser(uid).collect { user ->
+                        val hasRole = user?.roles?.any { 
+                            it.trim().equals("Developer", ignoreCase = true) || 
+                            it.trim().equals("super_admin", ignoreCase = true) 
+                        } == true
+                        if (hasRole) _isDeveloper.value = true
+                    }
+                }
+                
+                // Direct Firestore fallback (guaranteed to work)
+                com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                    .collection("users").document(uid).get()
+                    .addOnSuccessListener { doc ->
+                        val roles = doc.get("roles") as? List<*>
+                        if (roles?.any { it.toString().trim().equals("Developer", ignoreCase = true) } == true) {
+                            _isDeveloper.value = true
+                        }
+                    }
+                
+                // Sync with local DB in background
+                userRepository.getUser(uid)
+            }
+        }
     }
 
     fun navigateToSubScreen(screen: SettingsSubScreen?) {
@@ -376,6 +402,38 @@ class SettingsViewModel @Inject constructor(
                 resourceDao.deleteDownload(download.resourceId)
             }
             calculateStorageStats()
+        }
+    }
+
+    // --- Feedback ---
+    fun submitBugReport(message: String) {
+        viewModelScope.launch {
+            val uid = authRepository.getCurrentUser()?.uid ?: return@launch
+            val user = userRepository.getUser(uid)
+            val feedback = AppFeedback(
+                userId = uid,
+                type = FeedbackType.BUG_REPORT,
+                message = message,
+                userEmail = user?.email ?: "",
+                userName = user?.name ?: ""
+            )
+            feedbackRepository.submitFeedback(feedback)
+        }
+    }
+
+    fun submitAppReview(rating: Int, review: String) {
+        viewModelScope.launch {
+            val uid = authRepository.getCurrentUser()?.uid ?: return@launch
+            val user = userRepository.getUser(uid)
+            val feedback = AppFeedback(
+                userId = uid,
+                type = FeedbackType.APP_REVIEW,
+                message = review,
+                rating = rating,
+                userEmail = user?.email ?: "",
+                userName = user?.name ?: ""
+            )
+            feedbackRepository.submitFeedback(feedback)
         }
     }
 

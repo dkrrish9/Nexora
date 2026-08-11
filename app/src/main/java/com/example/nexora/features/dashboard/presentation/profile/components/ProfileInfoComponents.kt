@@ -24,7 +24,8 @@ import com.example.nexora.features.dashboard.domain.model.Skill
 fun PersonalInformationCard(
     user: User,
     onEditClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isOwnProfile: Boolean = true
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -42,12 +43,14 @@ fun PersonalInformationCard(
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                IconButton(onClick = onEditClick, modifier = Modifier.size(24.dp)) {
-                    Icon(
-                        imageVector = Icons.Default.Edit,
-                        contentDescription = "Edit Personal Information",
-                        tint = MaterialTheme.colorScheme.primary
-                    )
+                if (isOwnProfile) {
+                    IconButton(onClick = onEditClick, modifier = Modifier.size(24.dp)) {
+                        Icon(
+                            imageVector = Icons.Default.Edit,
+                            contentDescription = "Edit Personal Information",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
                 }
             }
 
@@ -190,7 +193,8 @@ fun SkillsSection(
     onAddClick: () -> Unit,
     onDeleteSkill: (String) -> Unit,
     onViewAllClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isOwnProfile: Boolean = true
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -208,9 +212,11 @@ fun SkillsSection(
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                Row {
-                    IconButton(onClick = onAddClick) {
-                        Icon(Icons.Default.Add, contentDescription = "Add Skill", tint = MaterialTheme.colorScheme.primary)
+                if (isOwnProfile) {
+                    Row {
+                        IconButton(onClick = onAddClick) {
+                            Icon(Icons.Default.Add, contentDescription = "Add Skill", tint = MaterialTheme.colorScheme.primary)
+                        }
                     }
                 }
             }
@@ -241,13 +247,15 @@ fun SkillsSection(
                                     style = MaterialTheme.typography.labelMedium,
                                     color = getOnColorForString(skill.name)
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Icon(
-                                    imageVector = Icons.Default.Close,
-                                    contentDescription = "Delete Skill",
-                                    tint = getOnColorForString(skill.name),
-                                    modifier = Modifier.size(16.dp).clickable { onDeleteSkill(skill.id) }
-                                )
+                                if (isOwnProfile) {
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = "Delete Skill",
+                                        tint = getOnColorForString(skill.name),
+                                        modifier = Modifier.size(16.dp).clickable { onDeleteSkill(skill.id) }
+                                    )
+                                }
                             }
                         }
                     }
@@ -261,7 +269,8 @@ fun SkillsSection(
 fun LinkedAccountsSection(
     linkedAccounts: LinkedAccounts,
     onEditClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isOwnProfile: Boolean = true
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -279,8 +288,10 @@ fun LinkedAccountsSection(
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                IconButton(onClick = onEditClick) {
-                    Icon(Icons.Default.Edit, contentDescription = "Edit Linked Accounts", tint = MaterialTheme.colorScheme.primary)
+                if (isOwnProfile) {
+                    IconButton(onClick = onEditClick) {
+                        Icon(Icons.Default.Edit, contentDescription = "Edit Linked Accounts", tint = MaterialTheme.colorScheme.primary)
+                    }
                 }
             }
 

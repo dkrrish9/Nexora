@@ -42,6 +42,7 @@ fun EditPersonalInfoDialog(
     var roomNumber by remember { mutableStateOf(user.roomNumber) }
 
     var showDatePicker by remember { mutableStateOf(false) }
+    var genderExpanded by remember { mutableStateOf(false) }
 
     if (showDatePicker) {
         val datePickerState = rememberDatePickerState(
@@ -128,7 +129,35 @@ fun EditPersonalInfoDialog(
                             .clickable { showDatePicker = true }
                     )
 
-                    NexoraTextField(value = gender, onValueChange = { gender = it }, label = "Gender")
+                    ExposedDropdownMenuBox(
+                        expanded = genderExpanded,
+                        onExpandedChange = { genderExpanded = !genderExpanded }
+                    ) {
+                        OutlinedTextField(
+                            value = gender,
+                            onValueChange = {},
+                            readOnly = true,
+                            label = { Text("Gender") },
+                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = genderExpanded) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .menuAnchor()
+                        )
+                        ExposedDropdownMenu(
+                            expanded = genderExpanded,
+                            onDismissRequest = { genderExpanded = false }
+                        ) {
+                            listOf("Female", "Male", "Others").forEach { option ->
+                                DropdownMenuItem(
+                                    text = { Text(option) },
+                                    onClick = {
+                                        gender = option
+                                        genderExpanded = false
+                                    }
+                                )
+                            }
+                        }
+                    }
                     NexoraTextField(value = hostelName, onValueChange = { hostelName = it }, label = "Hostel Name")
                     NexoraTextField(value = roomNumber, onValueChange = { roomNumber = it }, label = "Room Number")
                 }

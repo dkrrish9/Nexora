@@ -8,7 +8,8 @@ import com.example.nexora.features.notifications.domain.model.Notification
 import com.example.nexora.features.notifications.domain.model.NotificationType
 import com.example.nexora.features.notifications.domain.model.TargetType
 import com.example.nexora.features.notifications.domain.repository.NotificationsRepository
-import com.example.nexora.features.community.domain.repository.CommunityRepository
+import com.example.nexora.features.dashboard.domain.model.AppFeedback
+import com.example.nexora.features.dashboard.domain.repository.FeedbackRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,6 +22,8 @@ import javax.inject.Inject
 data class DeveloperDashboardUiState(
     val users: List<User> = emptyList(),
     val pendingRequestsUsers: List<User> = emptyList(),
+    val bugReports: List<AppFeedback> = emptyList(),
+    val appReviews: List<AppFeedback> = emptyList(),
     val isLoading: Boolean = true,
     val error: String? = null
 )
@@ -28,7 +31,8 @@ data class DeveloperDashboardUiState(
 @HiltViewModel
 class DeveloperDashboardViewModel @Inject constructor(
     private val userRepository: UserRepository,
-    private val notificationsRepository: NotificationsRepository
+    private val notificationsRepository: NotificationsRepository,
+    private val feedbackRepository: FeedbackRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DeveloperDashboardUiState())
@@ -36,6 +40,20 @@ class DeveloperDashboardViewModel @Inject constructor(
 
     init {
         loadUsers()
+        loadFeedback()
+    }
+
+    private fun loadFeedback() {
+        viewModelScope.launch {
+            feedbackRepository.getBugReports().collect { bugs ->
+                _uiState.update { it.copy(bugReports = bugs) }
+            }
+        }
+        viewModelScope.launch {
+            feedbackRepository.getAppReviews().collect { reviews ->
+                _uiState.update { it.copy(appReviews = reviews) }
+            }
+        }
     }
 
     private fun loadUsers() {
@@ -159,6 +177,18 @@ class DeveloperDashboardViewModel @Inject constructor(
             } catch (e: Exception) {
                 _uiState.update { it.copy(error = e.message) }
             }
+        }
+    }
+
+    fun updateFeedbackStatus(feedbackId: String, status: String) {
+        viewModelScope.launch {
+            feedbackRepository.updateFeedbackStatus(feedbackId, status)
+        }
+    }
+
+    fun deleteFeedback(feedbackId: String) {
+        viewModelScope.launch {
+            feedbackRepository.deleteFeedback(feedbackId)
         }
     }
 }

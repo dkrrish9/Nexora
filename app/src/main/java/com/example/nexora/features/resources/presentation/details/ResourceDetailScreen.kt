@@ -191,24 +191,31 @@ fun ResourceDetailScreen(
                             Button(
                                 onClick = {
                                     val localPath = resource.localFilePath
-                                    val file = if (localPath != null) java.io.File(localPath) else null
+                                    val downloadId = localPath?.toLongOrNull()
                                     
-                                    if (file != null && file.exists()) {
-                                        val uri = try {
-                                            androidx.core.content.FileProvider.getUriForFile(
-                                                context,
-                                                "${context.packageName}.fileprovider",
-                                                file
-                                            )
-                                        } catch (e: Exception) {
-                                            android.net.Uri.fromFile(file)
-                                        }
-                                        
-                                        val extension = file.extension.ifBlank {
+                                    val uri = if (downloadId != null) {
+                                        val dm = context.getSystemService(android.content.Context.DOWNLOAD_SERVICE) as android.app.DownloadManager
+                                        dm.getUriForDownloadedFile(downloadId)
+                                    } else {
+                                        val file = if (localPath != null) java.io.File(localPath) else null
+                                        if (file != null && file.exists()) {
+                                            try {
+                                                androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+                                            } catch (e: Exception) {
+                                                android.net.Uri.fromFile(file)
+                                            }
+                                        } else null
+                                    }
+                                    
+                                    val mimeType = if (downloadId != null) {
+                                        val dm = context.getSystemService(android.content.Context.DOWNLOAD_SERVICE) as android.app.DownloadManager
+                                        dm.getMimeTypeForDownloadedFile(downloadId) ?: "*/*"
+                                    } else {
+                                        val ext = if (localPath != null) java.io.File(localPath).extension.ifBlank {
                                             android.webkit.MimeTypeMap.getFileExtensionFromUrl(resource.cloudinaryUrl) ?: ""
-                                        }.lowercase()
+                                        }.lowercase() else ""
                                         
-                                        val mimeType = when (extension) {
+                                        when (ext) {
                                             "pdf" -> "application/pdf"
                                             "jpg", "jpeg" -> "image/jpeg"
                                             "png" -> "image/png"
@@ -218,9 +225,11 @@ fun ResourceDetailScreen(
                                             "ppt", "pptx" -> "application/vnd.openxmlformats-officedocument.presentationml.presentation"
                                             "xls", "xlsx" -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                                             "txt" -> "text/plain"
-                                            else -> android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension) ?: "*/*"
+                                            else -> android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "*/*"
                                         }
-                                        
+                                    }
+
+                                    if (uri != null) {
                                         val intent = android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
                                             setDataAndType(uri, mimeType)
                                             clipData = android.content.ClipData.newRawUri("Resource", uri)

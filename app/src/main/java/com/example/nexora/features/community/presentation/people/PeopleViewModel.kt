@@ -32,6 +32,9 @@ data class PeopleUiState(
 data class PeopleProfileUiState(
     val user: User? = null,
     val privacySettings: PrivacySettings = PrivacySettings(),
+    val skills: List<com.example.nexora.features.dashboard.domain.model.Skill> = emptyList(),
+    val achievements: List<com.example.nexora.features.dashboard.domain.model.Achievement> = emptyList(),
+    val linkedAccounts: com.example.nexora.features.dashboard.domain.model.LinkedAccounts = com.example.nexora.features.dashboard.domain.model.LinkedAccounts(),
     val isCurrentUser: Boolean = false,
     val isLoading: Boolean = true,
     val errorMessage: String? = null
@@ -93,11 +96,24 @@ class PeopleViewModel @Inject constructor(
                 }
             }
             launch {
-                profileRepository.observePrivacySettings(uid).collect { privacy ->
+                val remotePrivacy = profileRepository.getPrivacySettingsRemote(uid)
+                remotePrivacy.onSuccess { privacy ->
                     _profileUiState.update { state ->
                         state.copy(privacySettings = privacy)
                     }
                 }
+            }
+            launch {
+                val skills = profileRepository.getSkillsRemote(uid).getOrDefault(emptyList())
+                _profileUiState.update { it.copy(skills = skills) }
+            }
+            launch {
+                val achievements = profileRepository.getAchievementsRemote(uid).getOrDefault(emptyList())
+                _profileUiState.update { it.copy(achievements = achievements) }
+            }
+            launch {
+                val linkedAccounts = profileRepository.getLinkedAccountsRemote(uid).getOrDefault(com.example.nexora.features.dashboard.domain.model.LinkedAccounts())
+                _profileUiState.update { it.copy(linkedAccounts = linkedAccounts) }
             }
             try {
                 userRepository.getUser(uid)

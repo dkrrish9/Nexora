@@ -8,12 +8,14 @@ import kotlinx.coroutines.flow.Flow
 interface ProfileRepository {
     // --- Skills ---
     fun observeSkills(userId: String): Flow<List<Skill>>
+    suspend fun getSkillsRemote(userId: String): Result<List<Skill>>
     suspend fun refreshSkills(userId: String): Result<Unit>
     suspend fun saveSkill(skill: Skill): Result<Unit>
     suspend fun deleteSkill(userId: String, skillId: String): Result<Unit>
 
     // --- Achievements ---
     fun observeAchievements(userId: String): Flow<List<Achievement>>
+    suspend fun getAchievementsRemote(userId: String): Result<List<Achievement>>
     suspend fun refreshAchievements(userId: String): Result<Unit>
     suspend fun saveAchievement(achievement: Achievement, certificateImageUri: Uri? = null, certificatePdfUri: Uri? = null): Result<Unit>
     suspend fun deleteAchievement(userId: String, achievementId: String): Result<Unit>
@@ -26,6 +28,7 @@ interface ProfileRepository {
 
     // --- Privacy Settings ---
     fun observePrivacySettings(userId: String): Flow<PrivacySettings>
+    suspend fun getPrivacySettingsRemote(userId: String): Result<PrivacySettings>
     suspend fun updatePrivacySettings(settings: PrivacySettings): Result<Unit>
 
     // --- Notification Preferences ---
@@ -34,6 +37,7 @@ interface ProfileRepository {
 
     // --- Linked Accounts ---
     fun observeLinkedAccounts(userId: String): Flow<LinkedAccounts>
+    suspend fun getLinkedAccountsRemote(userId: String): Result<LinkedAccounts>
     suspend fun updateLinkedAccounts(accounts: LinkedAccounts): Result<Unit>
 
     // --- Profile Picture Upload ---

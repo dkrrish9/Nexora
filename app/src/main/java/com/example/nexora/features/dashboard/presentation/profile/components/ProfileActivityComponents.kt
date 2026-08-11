@@ -28,7 +28,8 @@ fun AchievementsSection(
     onAddClick: () -> Unit,
     onDeleteClick: (String) -> Unit,
     onEditClick: (Achievement) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isOwnProfile: Boolean = true
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -46,8 +47,10 @@ fun AchievementsSection(
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                IconButton(onClick = onAddClick) {
-                    Icon(Icons.Default.Add, contentDescription = "Add Achievement")
+                if (isOwnProfile) {
+                    IconButton(onClick = onAddClick) {
+                        Icon(Icons.Default.Add, contentDescription = "Add Achievement")
+                    }
                 }
             }
 
@@ -103,11 +106,13 @@ fun AchievementsSection(
                             }
                         }
                         
-                        IconButton(onClick = { onEditClick(ach) }) {
-                            Icon(Icons.Default.Edit, contentDescription = "Edit Achievement", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
-                        }
-                        IconButton(onClick = { onDeleteClick(ach.id) }) {
-                            Icon(Icons.Default.Close, contentDescription = "Delete Achievement", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                        if (isOwnProfile) {
+                            IconButton(onClick = { onEditClick(ach) }) {
+                                Icon(Icons.Default.Edit, contentDescription = "Edit Achievement", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                            }
+                            IconButton(onClick = { onDeleteClick(ach.id) }) {
+                                Icon(Icons.Default.Close, contentDescription = "Delete Achievement", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                            }
                         }
                     }
                     if (ach != achievements.last()) {

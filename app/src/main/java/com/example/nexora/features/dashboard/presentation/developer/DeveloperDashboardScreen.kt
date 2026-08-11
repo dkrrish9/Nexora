@@ -29,7 +29,7 @@ fun DeveloperDashboardScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     var selectedTab by remember { mutableIntStateOf(0) }
-    val tabs = listOf("Pending Requests", "Assign Roles", "Testing")
+    val tabs = listOf("Role Requests", "Bug Reports", "App Reviews")
 
     Scaffold(
         topBar = {
@@ -73,11 +73,15 @@ fun DeveloperDashboardScreen(
                         onApprove = viewModel::approveRequest,
                         onReject = viewModel::rejectRequest
                     )
-                    1 -> AssignRolesList(
-                        users = uiState.users,
-                        onAssign = viewModel::assignManualRoles
+                    1 -> BugReportsList(
+                        reports = uiState.bugReports,
+                        onUpdateStatus = viewModel::updateFeedbackStatus,
+                        onDelete = viewModel::deleteFeedback
                     )
-                    2 -> TestingTab()
+                    2 -> AppReviewsList(
+                        reviews = uiState.appReviews,
+                        onDelete = viewModel::deleteFeedback
+                    )
                 }
             }
         }
@@ -85,43 +89,80 @@ fun DeveloperDashboardScreen(
 }
 
 @Composable
-fun TestingTab() {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    var isTriggered by remember { mutableStateOf(false) }
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        if (!isTriggered) {
-            Button(onClick = {
-                val workRequest = androidx.work.OneTimeWorkRequestBuilder<com.example.nexora.features.academics.data.worker.BackgroundSyncWorker>().build()
-                androidx.work.WorkManager.getInstance(context).enqueue(workRequest)
-                isTriggered = true
-            }) {
-                Text("Force Run Background Sync (Alarms)")
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                "Clicking this will instantly run the BackgroundSyncWorker.\n" +
-                "Any pending notifications (Events in <30 mins, Assignments in <24h) will instantly pop up.",
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-            )
-        } else {
-            Text("Background Sync Triggered!", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-            Spacer(modifier = Modifier.height(8.dp))
-            Text("Check your notifications panel.")
-            Spacer(modifier = Modifier.height(16.dp))
-            Button(onClick = { isTriggered = false }) {
-                Text("Run Again")
+fun BugReportsList(
+    reports: List<com.example.nexora.features.dashboard.domain.model.AppFeedback>,
+    onUpdateStatus: (String, String) -> Unit,
+    onDelete: (String) -> Unit
+) {
+    if (reports.isEmpty()) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text("No bug reports.")
+        }
+        return
+    }
+    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        items(reports) { report ->
+            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("User: ${report.userName}", fontWeight = FontWeight.Bold)
+                        Text(report.status, color = if (report.status == "PENDING") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+                    }
+                    Text("Email: ${report.userEmail}", fontSize = 12.sp, color = Color.Gray)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(report.message, style = MaterialTheme.typography.bodyMedium)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        if (report.status == "PENDING") {
+                            Button(onClick = { onUpdateStatus(report.id, "RESOLVED") }) {
+                                Text("Mark Resolved")
+                            }
+                        } else {
+                            TextButton(onClick = { onDelete(report.id) }) {
+                                Text("Delete", color = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                    }
+                }
             }
         }
     }
 }
+
+@Composable
+fun AppReviewsList(
+    reviews: List<com.example.nexora.features.dashboard.domain.model.AppFeedback>,
+    onDelete: (String) -> Unit
+) {
+    if (reviews.isEmpty()) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text("No app reviews.")
+        }
+        return
+    }
+    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        items(reviews) { review ->
+            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("User: ${review.userName}", fontWeight = FontWeight.Bold)
+                    Text("Rating: ${review.rating} / 5", color = Color(0xFFFFC107), fontWeight = FontWeight.Bold)
+                    if (review.message.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(review.message, style = MaterialTheme.typography.bodyMedium)
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        TextButton(onClick = { onDelete(review.id) }) {
+                            Text("Delete", color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+
 
 @Composable
 fun PendingRequestsList(
@@ -268,120 +309,3 @@ fun PendingRequestsList(
     }
 }
 
-val AVAILABLE_ROLES = listOf(
-    "Developer", "super_admin", "CR", "MessCommittee", "event_manager", "senior_event_manager", "PlacementCell"
-)
-
-@Composable
-fun AssignRolesList(
-    users: List<User>,
-    onAssign: (User, List<String>) -> Unit
-) {
-    var searchQuery by remember { mutableStateOf("") }
-    
-    val filteredUsers = users.filter { 
-        it.email.contains(searchQuery, ignoreCase = true) || 
-        it.name.contains(searchQuery, ignoreCase = true) ||
-        it.rollNumber.contains(searchQuery, ignoreCase = true)
-    }
-
-    Column(
-        modifier = Modifier.fillMaxSize().padding(16.dp)
-    ) {
-        OutlinedTextField(
-            value = searchQuery,
-            onValueChange = { searchQuery = it },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text("Search by name, email, or roll no.") },
-            singleLine = true
-        )
-        
-        Spacer(modifier = Modifier.height(16.dp))
-
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            items(filteredUsers) { user ->
-                var showDialog by remember { mutableStateOf(false) }
-                
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(text = user.name, fontWeight = FontWeight.Bold)
-                            Text(text = user.email, style = MaterialTheme.typography.bodySmall)
-                            Text(text = "Roles: ${user.roles.joinToString()}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-                        }
-                        Button(onClick = { showDialog = true }) {
-                            Text("Assign")
-                        }
-                    }
-                }
-
-                if (showDialog) {
-                    val selectedRoles = remember(user.roles) { mutableStateListOf(*user.roles.toTypedArray()) }
-                    
-                    AlertDialog(
-                        onDismissRequest = { showDialog = false },
-                        title = { Text("Assign Roles") },
-                        text = {
-                            Column {
-                                Text("Select roles to assign to ${user.name}:")
-                                Spacer(modifier = Modifier.height(8.dp))
-                                LazyColumn(
-                                    modifier = Modifier.heightIn(max = 300.dp)
-                                ) {
-                                    items(AVAILABLE_ROLES) { role ->
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            modifier = Modifier.fillMaxWidth().clickable {
-                                                if (selectedRoles.contains(role)) selectedRoles.remove(role)
-                                                else selectedRoles.add(role)
-                                            }.padding(vertical = 4.dp)
-                                        ) {
-                                            Checkbox(
-                                                checked = selectedRoles.contains(role),
-                                                onCheckedChange = { checked ->
-                                                    if (checked) selectedRoles.add(role)
-                                                    else selectedRoles.remove(role)
-                                                }
-                                            )
-                                            Spacer(modifier = Modifier.width(8.dp))
-                                            Text(text = role)
-                                        }
-                                    }
-                                }
-                            }
-                        },
-                        confirmButton = {
-                            Button(
-                                onClick = {
-                                    if (selectedRoles.isNotEmpty()) {
-                                        onAssign(user, selectedRoles.toList())
-                                        showDialog = false
-                                    }
-                                }
-                            ) {
-                                Text("Assign")
-                            }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = { showDialog = false }) {
-                                Text("Cancel")
-                            }
-                        }
-                    )
-                }
-            }
-        }
-    }
-}

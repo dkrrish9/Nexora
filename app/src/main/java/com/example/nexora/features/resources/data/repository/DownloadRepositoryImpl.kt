@@ -40,17 +40,14 @@ class DownloadRepositoryImpl @Inject constructor(
                 .setAllowedOverMetered(true)
                 .setAllowedOverRoaming(true)
 
-            downloadManager.enqueue(request)
+            val downloadId = downloadManager.enqueue(request)
 
             // Mark as downloaded in our local DB so the UI updates
-            // (Note: it's downloading in background, but we'll consider it handled by the system)
-            val publicDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-            val file = File(publicDir, "Nexora/$fileName")
-            
+            // Store the downloadId as a string in localFilePath
             dao.insertDownload(
                 DownloadEntity(
                     resourceId = resource.resourceId,
-                    localFilePath = file.absolutePath,
+                    localFilePath = downloadId.toString(),
                     downloadProgress = 100,
                     status = DownloadStatus.DOWNLOADED.name,
                     downloadedAt = System.currentTimeMillis()
@@ -79,30 +76,36 @@ class DownloadRepositoryImpl @Inject constructor(
         val down = dao.getDownload(resourceId)
         if (down != null) {
             down.localFilePath?.let { localPath ->
-                try {
-                    val query = DownloadManager.Query()
-                    val cursor = downloadManager.query(query)
-                    if (cursor != null) {
-                        while (cursor.moveToNext()) {
-                            val idIndex = cursor.getColumnIndex(DownloadManager.COLUMN_ID)
-                            val localUriIndex = cursor.getColumnIndex(DownloadManager.COLUMN_LOCAL_URI)
-                            if (idIndex != -1 && localUriIndex != -1) {
-                                val id = cursor.getLong(idIndex)
-                                val localUri = cursor.getString(localUriIndex)
-                                if (localUri != null && localUri.contains(File(localPath).name)) {
-                                    downloadManager.remove(id)
+                val downloadId = localPath.toLongOrNull()
+                if (downloadId != null) {
+                    // It's a DownloadManager ID
+                    downloadManager.remove(downloadId)
+                } else {
+                    // Legacy fallback: It's an absolute path
+                    try {
+                        val query = DownloadManager.Query()
+                        val cursor = downloadManager.query(query)
+                        if (cursor != null) {
+                            while (cursor.moveToNext()) {
+                                val idIndex = cursor.getColumnIndex(DownloadManager.COLUMN_ID)
+                                val localUriIndex = cursor.getColumnIndex(DownloadManager.COLUMN_LOCAL_URI)
+                                if (idIndex != -1 && localUriIndex != -1) {
+                                    val id = cursor.getLong(idIndex)
+                                    val localUri = cursor.getString(localUriIndex)
+                                    if (localUri != null && localUri.contains(File(localPath).name)) {
+                                        downloadManager.remove(id)
+                                    }
                                 }
                             }
+                            cursor.close()
                         }
-                        cursor.close()
+                    } catch (e: Exception) {
+                        // Ignore
                     }
-                } catch (e: Exception) {
-                    // Ignore
-                }
-                
-                val file = File(localPath)
-                if (file.exists()) {
-                    file.delete()
+                    val file = File(localPath)
+                    if (file.exists()) {
+                        file.delete()
+                    }
                 }
             }
             dao.deleteDownload(resourceId)

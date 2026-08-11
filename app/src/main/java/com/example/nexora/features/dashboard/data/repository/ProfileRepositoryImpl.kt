@@ -69,6 +69,15 @@ class ProfileRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun getSkillsRemote(userId: String): Result<List<Skill>> {
+        return try {
+            val remote = firestoreProfileDataSource.getSkills(userId)
+            Result.success(remote)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     override suspend fun refreshSkills(userId: String): Result<Unit> {
         return try {
             val remoteSkills = firestoreProfileDataSource.getSkills(userId)
@@ -104,6 +113,15 @@ class ProfileRepositoryImpl @Inject constructor(
     override fun observeAchievements(userId: String): Flow<List<Achievement>> {
         return profileDao.getAchievementsFlow(userId).map { entities ->
             entities.map { it.toDomain() }
+        }
+    }
+
+    override suspend fun getAchievementsRemote(userId: String): Result<List<Achievement>> {
+        return try {
+            val remote = firestoreProfileDataSource.getAchievements(userId)
+            Result.success(remote)
+        } catch (e: Exception) {
+            Result.failure(e)
         }
     }
 
@@ -189,6 +207,7 @@ class ProfileRepositoryImpl @Inject constructor(
                 val updatedPending = userEntity.pendingRoleRequests + created.requestedRole
                 val updatedUser = userEntity.copy(pendingRoleRequests = updatedPending.distinct())
                 userDao.upsertUser(updatedUser)
+                firestoreUserDataSource.saveUser(updatedUser.toDomain())
             }
             Result.success(Unit)
         } catch (e: Exception) {
@@ -239,6 +258,15 @@ class ProfileRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun getPrivacySettingsRemote(userId: String): Result<PrivacySettings> {
+        return try {
+            val remote = firestoreProfileDataSource.getPrivacySettings(userId)
+            Result.success(remote)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     override suspend fun updatePrivacySettings(settings: PrivacySettings): Result<Unit> {
         return try {
             firestoreProfileDataSource.savePrivacySettings(settings)
@@ -270,6 +298,15 @@ class ProfileRepositoryImpl @Inject constructor(
     override fun observeLinkedAccounts(userId: String): Flow<LinkedAccounts> {
         return profileDao.getLinkedAccountsFlow(userId).map { entity ->
             entity?.toDomain() ?: LinkedAccounts(userId = userId)
+        }
+    }
+
+    override suspend fun getLinkedAccountsRemote(userId: String): Result<LinkedAccounts> {
+        return try {
+            val remote = firestoreProfileDataSource.getLinkedAccounts(userId)
+            Result.success(remote)
+        } catch (e: Exception) {
+            Result.failure(e)
         }
     }
 

@@ -162,7 +162,8 @@ class DashboardRepositoryImpl @Inject constructor(
             }
             
             // Map personal trackers
-            personalActivities.forEach { activity ->
+            val distinctPersonalActivities = personalActivities.distinctBy { it.activityName.trim().lowercase() }
+            distinctPersonalActivities.forEach { activity ->
                 val recordsForActivity = personalRecords.filter { it.activityId == activity.id }
                 val present = recordsForActivity.count { it.isPresent }
                 val total = recordsForActivity.size

@@ -70,6 +70,8 @@ Nexora integrates with leading open APIs, cloud infrastructure, and device servi
 | **Android WorkManager API** | `androidx.work` | Asynchronous background task scheduler (`BackgroundSyncWorker`) running background syncs for class reminders and assignment deadlines. |
 | **Android AlarmManager API** | `android.app.AlarmManager` | Delivers exact timing triggers for timetable alarms and class notifications. |
 | **Android FileProvider API** | `androidx.core.content.FileProvider` | Grants secure, temporary Uri access to downloaded PDFs, lecture notes, and lab manuals for external viewers (Google PDF Viewer, Google Drive, WPS Office). |
+| **Google Docs Viewer API** | `https://docs.google.com/gview` | Embedded online document viewer to render PDFs and text files directly in the browser without downloading. |
+| **Microsoft Office Web Viewer API** | `https://view.officeapps.live.com/op/view.aspx` | Renders Microsoft Office documents (Excel, PowerPoint) in the browser without requiring local MS Office installation. |
 | **Firebase Analytics & Crashlytics** | `com.google.firebase.crashlytics` | Real-time crash logging, stability metrics, and usage telemetry. |
 
 ---
@@ -190,6 +192,8 @@ Nexora integrates with leading open APIs, cloud infrastructure, and device servi
   - **Real-Time Snapshot Listener**: Listens to Firestore `roleRequests` (`status = PENDING`). Applications populate automatically without restarting the app.
   - **Atomic Approval**: Updates Firestore document `roleRequests/{id}` (`status = APPROVED`, `reviewedBy`, `reviewedAt`) and updates student document `users/{userId}.roles`.
   - **Rejection Dialog**: Prompts confirmation modal before marking request `REJECTED`.
+- **Content Moderation Panel**: Approve, reject, or delete flagged community posts to maintain a healthy campus environment.
+- **App Bug Reports & Feedback**: View, track, and manage incoming bug reports and feature requests directly from the dashboard.
 - **Manual Role Assignment**: Assign or revoke roles manually across all registered student profiles.
 
 ---
@@ -232,6 +236,9 @@ Nexora strictly follows Google's **Clean Architecture** recommendations:
 - **Persistence**: Room Database (`NexoraDatabase`, Schema Version 27) + DataStore Preferences.
 - **Dependency Injection**: Hilt (Dagger).
 - **Asynchronous Flow**: Kotlin Coroutines & Flow (`callbackFlow`, `stateIn`).
+- **Authentication**: Google Credential Manager API (Google ID) & Firebase Authentication.
+- **Image Loading**: Coil for seamless, memory-efficient Compose image rendering.
+- **Performance Optimizations**: Kotlinx Collections Immutable for Recomposition stability, and Android Core Splashscreen API for cold start optimizations.
 
 ---
 

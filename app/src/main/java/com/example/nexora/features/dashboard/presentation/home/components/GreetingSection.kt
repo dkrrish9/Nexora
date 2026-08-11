@@ -1,6 +1,7 @@
 package com.example.nexora.features.dashboard.presentation.home.components
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -14,13 +15,16 @@ import androidx.compose.ui.unit.sp
 import com.example.nexora.features.dashboard.domain.model.WeatherModel
 import com.example.nexora.features.dashboard.presentation.home.WidgetState
 import com.example.nexora.features.dashboard.presentation.components.shimmer
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.WbSunny
 import com.example.nexora.R
 
 @Composable
 fun GreetingSection(
     greeting: String,
     weatherState: WidgetState<WeatherModel>,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onWeatherClick: () -> Unit = {}
 ) {
     Row(
         modifier = modifier
@@ -57,21 +61,34 @@ fun GreetingSection(
             }
             is WidgetState.Success -> {
                 Surface(
-                    shape = RoundedCornerShape(24.dp),
+                    onClick = onWeatherClick,
+                    shape = RoundedCornerShape(20.dp),
                     color = MaterialTheme.colorScheme.surface,
-                    shadowElevation = 2.dp
+                    border = androidx.compose.foundation.BorderStroke(
+                        width = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
+                    ),
+                    shadowElevation = 0.dp
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_launcher_foreground),
-                            contentDescription = "Weather",
-                            tint = Color(0xFFFFB300),
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Surface(
+                            shape = CircleShape,
+                            color = Color(0xFFFFB300).copy(alpha = 0.15f),
+                            modifier = Modifier.size(28.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = com.example.nexora.features.weather.presentation.util.WeatherIconMapper.getWeatherIcon(0),
+                                    contentDescription = "Weather condition icon",
+                                    tint = Color(0xFFFFB300),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
                         Column {
                             Text(
                                 text = weatherState.data.temperature,
@@ -82,14 +99,51 @@ fun GreetingSection(
                             Text(
                                 text = weatherState.data.location,
                                 fontSize = 10.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1
                             )
                         }
                     }
                 }
             }
             else -> {
-                // Empty/Error state - just hide or show a simple placeholder
+                Surface(
+                    onClick = onWeatherClick,
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = androidx.compose.foundation.BorderStroke(
+                        width = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)
+                    ),
+                    shadowElevation = 0.dp
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = Color(0xFFFFB300).copy(alpha = 0.15f),
+                            modifier = Modifier.size(26.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = androidx.compose.material.icons.Icons.Outlined.WbSunny,
+                                    contentDescription = "Weather icon",
+                                    tint = Color(0xFFFFB300),
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Weather",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
             }
         }
     }

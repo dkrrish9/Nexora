@@ -70,7 +70,8 @@ fun HomeScreenContent(
             item {
                 GreetingSection(
                     greeting = uiState.greeting,
-                    weatherState = uiState.weather
+                    weatherState = uiState.weather,
+                    onWeatherClick = { onNavigateToRoute(com.example.nexora.ui.navigation.Routes.WEATHER) }
                 )
             }
 

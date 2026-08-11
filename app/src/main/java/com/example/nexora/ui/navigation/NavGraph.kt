@@ -35,6 +35,7 @@ object Routes {
     const val CALENDAR = "calendar"
     const val NOTIFICATIONS = "notifications"
     const val UNIVERSAL_SEARCH = "universal_search"
+    const val WEATHER = "weather"
 }
 
 @Composable
@@ -140,6 +141,12 @@ fun NexoraNavGraph(navController: NavHostController, startDestination: String = 
                         // Ignore invalid route from old notifications
                     }
                 }
+            )
+        }
+
+        composable(Routes.WEATHER) {
+            com.example.nexora.features.weather.presentation.WeatherScreen(
+                onNavigateBack = { navController.popBackStack() }
             )
         }
 

@@ -94,4 +94,9 @@ object DatabaseModule {
     @Singleton
     fun providePendingSyncDao(database: NexoraDatabase): PendingSyncDao =
         database.pendingSyncDao()
+
+    @Provides
+    @Singleton
+    fun provideWeatherCacheDao(database: NexoraDatabase): com.example.nexora.features.weather.data.local.WeatherCacheDao =
+        database.weatherCacheDao()
 }

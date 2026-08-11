@@ -32,7 +32,8 @@ class DashboardRepositoryImpl @Inject constructor(
     private val eventsRepository: EventsRepository,
     private val personalAttendanceRepository: PersonalAttendanceRepository,
     private val authRepository: AuthRepository,
-    private val userDao: UserDao
+    private val userDao: UserDao,
+    private val weatherRepository: com.example.nexora.features.weather.domain.repository.WeatherRepository
 ) : DashboardRepository {
 
     override fun getGreeting(): Flow<String> = flow {
@@ -227,12 +228,38 @@ class DashboardRepositoryImpl @Inject constructor(
         }
     }.catch { emit(emptyList()) }
 
-    override fun observeWeather(): Flow<WeatherModel> = flow {
-        emit(WeatherModel(
-            temperature = "28°C",
-            condition = "Partly Cloudy",
-            location = "Lucknow"
-        ))
+    override fun observeWeather(): Flow<WeatherModel> = weatherRepository.observeWeather().map { res ->
+        when (res) {
+            is com.example.nexora.features.weather.domain.repository.WeatherResult.Success -> {
+                val curr = res.data.current
+                WeatherModel(
+                    temperature = "${curr.temperatureCelsius.toInt()}°C",
+                    condition = curr.conditionTitle,
+                    location = res.data.cityName
+                )
+            }
+            is com.example.nexora.features.weather.domain.repository.WeatherResult.Error -> {
+                val data = res.cachedData
+                if (data != null) {
+                    WeatherModel(
+                        temperature = "${data.current.temperatureCelsius.toInt()}°C",
+                        condition = data.current.conditionTitle,
+                        location = data.cityName
+                    )
+                } else {
+                    WeatherModel(
+                        temperature = "--°C",
+                        condition = "Unavailable",
+                        location = "Offline"
+                    )
+                }
+            }
+            else -> WeatherModel(
+                temperature = "--°C",
+                condition = "Loading...",
+                location = "Locating..."
+            )
+        }
     }
 
     override fun observeAnnouncements(): Flow<List<AnnouncementModel>> = messRepository.observeAnnouncements().map { mess ->

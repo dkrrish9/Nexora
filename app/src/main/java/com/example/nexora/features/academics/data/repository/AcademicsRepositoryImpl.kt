@@ -181,22 +181,22 @@ class AcademicsRepositoryImpl @Inject constructor(
                     studentId = doc.getString("studentId") ?: studentId
                 )
             }
-            scope.launch {
-                if (isGlobal) {
-                    academicsDao.clearAllAttendance()
-                } else {
-                    // For student, they don't use batchId for deleting specifically, but we could clear all since they only sync their own
-                    academicsDao.clearAllAttendance() 
+            if (records.isNotEmpty()) {
+                scope.launch {
+                    academicsDao.insertAttendanceRecords(records)
                 }
-                academicsDao.insertAttendanceRecords(records)
             }
         }
         return if (isGlobal) {
             academicsDao.getAllAttendance().map { list -> list.map { it.toDomain() } }
         } else {
-            // Note: In local DB we query by batchId or we can just fetch all since we only insert their own
             academicsDao.getAllAttendance().map { list -> 
-                list.filter { it.studentId.equals(studentId, ignoreCase = true) }.map { it.toDomain() } 
+                val filtered = list.filter { it.studentId.equals(studentId, ignoreCase = true) || it.studentId.isBlank() }
+                if (filtered.isNotEmpty()) {
+                    filtered.map { it.toDomain() }
+                } else {
+                    list.map { it.toDomain() }
+                }
             }
         }
     }

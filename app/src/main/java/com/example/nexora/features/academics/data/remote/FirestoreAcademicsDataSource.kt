@@ -95,4 +95,11 @@ class FirestoreAcademicsDataSource @Inject constructor(
             .set(subjectData)
             .await()
     }
+
+    suspend fun postClassAnnouncement(announcementData: Map<String, Any>): Result<Unit> = runCatching {
+        firestore.collection("class_announcements")
+            .document(announcementData["id"] as String)
+            .set(announcementData)
+            .await()
+    }
 }

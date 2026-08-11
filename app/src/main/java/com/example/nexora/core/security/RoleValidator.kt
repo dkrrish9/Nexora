@@ -11,7 +11,7 @@ class RoleValidator @Inject constructor(
 
     fun validateWingScope(user: User?, targetWingId: String, assignedWingId: String?): Result<Unit> {
         if (permissionManager.isDeveloper(user)) return Result.success(Unit)
-        if (permissionManager.isOverallCoordinator(user)) return Result.success(Unit)
+        if (permissionManager.isSeniorEventManager(user)) return Result.success(Unit)
         
         if (assignedWingId.isNullOrBlank() || assignedWingId != targetWingId) {
             return Result.failure(SecurityException("Unauthorized: Wing Coordinators can only manage their assigned wing ($assignedWingId). Target wing: $targetWingId"))

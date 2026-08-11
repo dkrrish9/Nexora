@@ -39,6 +39,7 @@ fun QuickActionsSection(
         QuickActionItem("Resources", Icons.Outlined.MenuBook, Color(0xFFFFFDE7), Color(0xFFFBC02D), "resources"),
         QuickActionItem("Assignments", Icons.Outlined.Assignment, Color(0xFFF3E5F5), Color(0xFF7B1FA2), "assignments"),
         QuickActionItem("Attendance", Icons.Outlined.CheckCircleOutline, Color(0xFFE8F5E9), Color(0xFF388E3C), "attendance"),
+        QuickActionItem("Events", Icons.Outlined.Event, Color(0xFFE8EAF6), Color(0xFF3F51B5), "events"),
         QuickActionItem("Lost & Found", Icons.Outlined.Search, Color(0xFFFFEBEE), Color(0xFFD32F2F), "lost_found"),
         QuickActionItem("Settings", Icons.Outlined.Settings, Color(0xFFF5F5F5), Color(0xFF616161), "settings")
     )

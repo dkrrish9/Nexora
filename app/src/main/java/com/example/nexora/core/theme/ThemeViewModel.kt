@@ -15,14 +15,14 @@ class ThemeViewModel @Inject constructor(
     private val themePreferenceManager: ThemePreferenceManager
 ) : ViewModel() {
 
-    private val _isThemeLoaded = kotlinx.coroutines.flow.MutableStateFlow(false)
+    private val _isThemeLoaded = kotlinx.coroutines.flow.MutableStateFlow(true)
     val isThemeLoaded: StateFlow<Boolean> = _isThemeLoaded
 
     val themeMode: StateFlow<ThemeMode> = themePreferenceManager.themeMode
         .onEach { _isThemeLoaded.value = true }
         .stateIn(
             scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
+            started = SharingStarted.Eagerly,
             initialValue = ThemeMode.SYSTEM
         )
 

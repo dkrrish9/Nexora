@@ -129,6 +129,9 @@ fun PendingRequestsList(
     onApprove: (User, String) -> Unit,
     onReject: (User, String) -> Unit
 ) {
+    var verifyingRequest by remember { mutableStateOf<Pair<User, String>?>(null) }
+    var rejectingRequest by remember { mutableStateOf<Pair<User, String>?>(null) }
+
     if (users.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text("No pending role requests.")
@@ -171,7 +174,7 @@ fun PendingRequestsList(
                             }
                             Spacer(modifier = Modifier.height(4.dp))
                             val rollNo = if (user.rollNumber.isNotBlank()) user.rollNumber else user.uid.take(8).uppercase()
-                            Text(text = "Roll Number: $rollNo", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(text = "Roll Number: $rollNo • ${user.year} Year • ${user.branch}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(text = "Requested Role: $roleRequest", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
                             val org = if (user.branch.isNotBlank()) user.branch else "Nexora Campus"
                             Text(text = "Organization: $org", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -185,7 +188,11 @@ fun PendingRequestsList(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.End
                             ) {
-                                TextButton(onClick = { onReject(user, roleRequest) }) {
+                                OutlinedButton(onClick = { verifyingRequest = Pair(user, roleRequest) }) {
+                                    Text("Verify")
+                                }
+                                Spacer(modifier = Modifier.width(8.dp))
+                                TextButton(onClick = { rejectingRequest = Pair(user, roleRequest) }) {
                                     Text("Reject", color = MaterialTheme.colorScheme.error)
                                 }
                                 Spacer(modifier = Modifier.width(8.dp))
@@ -199,32 +206,70 @@ fun PendingRequestsList(
             }
         }
     }
+
+    verifyingRequest?.let { (user, roleReq) ->
+        AlertDialog(
+            onDismissRequest = { verifyingRequest = null },
+            title = { Text("Verify Role Request", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Student Details", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    Text("Name: ${user.name}")
+                    Text("Roll No: ${user.rollNumber.ifBlank { user.uid.take(8).uppercase() }}")
+                    Text("Branch: ${user.branch.ifBlank { "N/A" }} • Year: ${user.year}")
+                    Text("Email: ${user.email}")
+                    if (user.hostelName.isNotBlank()) Text("Hostel: ${user.hostelName} - ${user.roomNumber}")
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                    Text("Requested Role: $roleReq", fontWeight = FontWeight.Bold)
+                    Text("Status: PENDING Verification")
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    onApprove(user, roleReq)
+                    verifyingRequest = null
+                }) {
+                    Text("Approve Request")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    rejectingRequest = Pair(user, roleReq)
+                    verifyingRequest = null
+                }) {
+                    Text("Reject", color = MaterialTheme.colorScheme.error)
+                }
+            }
+        )
+    }
+
+    rejectingRequest?.let { (user, roleReq) ->
+        AlertDialog(
+            onDismissRequest = { rejectingRequest = null },
+            title = { Text("Reject Role Request?") },
+            text = { Text("Are you sure you want to reject the role request '$roleReq' for ${user.name}?") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onReject(user, roleReq)
+                        rejectingRequest = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text("Reject")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { rejectingRequest = null }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
 }
 
 val AVAILABLE_ROLES = listOf(
-    "Developer", "super_admin",
-    "CR", "MessCommittee", "ClubManager", "PlacementCell",
-    "axios_overall_coordinator"
-) + listOf("cp", "appdev", "webdev", "foss", "infosec", "ml", "web3", "design").flatMap { wing ->
-    listOf(
-        "coordinator_axios_$wing",
-        "senior_member_axios_$wing",
-        "member_axios_$wing",
-        "volunteer_axios_$wing",
-        "applicant_axios_$wing"
-    )
-} + listOf(
-    "cultural_overall_coordinator"
-) + listOf("goonj", "zephyr", "crotonia", "estrella", "utkrisht", "afterdark").flatMap { club ->
-    listOf(
-        "coordinator_$club",
-        "senior_member_$club",
-        "member_$club",
-        "volunteer_$club",
-        "applicant_$club"
-    )
-} + listOf(
-    "placement_coordinator", "placement_incharge"
+    "Developer", "super_admin", "CR", "MessCommittee", "event_manager", "senior_event_manager", "PlacementCell"
 )
 
 @Composable

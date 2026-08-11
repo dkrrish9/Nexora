@@ -43,9 +43,29 @@ class CreateEventUseCase @Inject constructor(
 }
 
 class DeleteEventUseCase @Inject constructor(
-    private val repository: EventsRepository
+    private val repository: EventsRepository,
+    private val getLoggedInUserUseCase: com.example.nexora.domain.usecase.GetLoggedInUserUseCase
 ) {
-    suspend operator fun invoke(eventId: String): Result<Unit> = repository.deleteEvent(eventId)
+    suspend operator fun invoke(eventId: String): Result<Unit> {
+        val user = getLoggedInUserUseCase() ?: return Result.failure(Exception("User not authenticated"))
+        val isSuperAdmin = user.roles.any {
+            it.equals("Developer", ignoreCase = true) ||
+            it.equals("SuperAdmin", ignoreCase = true) ||
+            it.equals("super_admin", ignoreCase = true) ||
+            it.equals("senior_event_manager", ignoreCase = true) ||
+            it.equals("Senior Event Manager", ignoreCase = true)
+        }
+        if (!isSuperAdmin) {
+            val eventRes = repository.getEventById(eventId)
+            if (eventRes.isSuccess) {
+                val event = eventRes.getOrNull()
+                if (event != null && event.createdBy.isNotBlank() && event.createdBy != user.uid) {
+                    return Result.failure(Exception("Permission denied: Event Managers can only manage their own events"))
+                }
+            }
+        }
+        return repository.deleteEvent(eventId)
+    }
 }
 
 class RegisterForEventUseCase @Inject constructor(
@@ -73,7 +93,21 @@ class CancelRegistrationUseCase @Inject constructor(
 }
 
 class UpdateEventUseCase @Inject constructor(
-    private val repository: EventsRepository
+    private val repository: EventsRepository,
+    private val getLoggedInUserUseCase: com.example.nexora.domain.usecase.GetLoggedInUserUseCase
 ) {
-    suspend operator fun invoke(event: Event): Result<Unit> = repository.updateEvent(event)
+    suspend operator fun invoke(event: Event): Result<Unit> {
+        val user = getLoggedInUserUseCase() ?: return Result.failure(Exception("User not authenticated"))
+        val isSuperAdmin = user.roles.any {
+            it.equals("Developer", ignoreCase = true) ||
+            it.equals("SuperAdmin", ignoreCase = true) ||
+            it.equals("super_admin", ignoreCase = true) ||
+            it.equals("senior_event_manager", ignoreCase = true) ||
+            it.equals("Senior Event Manager", ignoreCase = true)
+        }
+        if (!isSuperAdmin && event.createdBy.isNotBlank() && event.createdBy != user.uid) {
+            return Result.failure(Exception("Permission denied: Event Managers can only manage their own events"))
+        }
+        return repository.updateEvent(event)
+    }
 }

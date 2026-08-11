@@ -143,19 +143,20 @@ fun ProfileHeader(
         ) {
             val roles = buildList {
                 addAll(user.roles)
-                if (isEmpty()) add("App Dev Wing Member") 
+                if (isEmpty()) add("Student") 
             }
             roles.forEach { role ->
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = getColorForString(role),
-                    modifier = Modifier.padding(end = 8.dp, bottom = 8.dp)
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+                    modifier = Modifier.padding(end = 6.dp, bottom = 6.dp)
                 ) {
                     Text(
                         text = role,
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                        color = getOnColorForString(role),
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                 }
             }

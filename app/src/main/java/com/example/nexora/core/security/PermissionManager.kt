@@ -53,8 +53,12 @@ class PermissionManager @Inject constructor() {
         return getUserRoleTypes(user).contains(RoleType.MESS_COMMITTEE) || isDeveloper(user)
     }
 
-    fun isClubManager(user: User?): Boolean {
-        return getUserRoleTypes(user).contains(RoleType.CLUB_COORDINATOR) || isDeveloper(user)
+    fun isEventManager(user: User?): Boolean {
+        return getUserRoleTypes(user).contains(RoleType.EVENT_MANAGER) || getUserRoleTypes(user).contains(RoleType.SENIOR_EVENT_MANAGER) || isDeveloper(user)
+    }
+
+    fun isSeniorEventManager(user: User?): Boolean {
+        return getUserRoleTypes(user).contains(RoleType.SENIOR_EVENT_MANAGER) || isDeveloper(user)
     }
 
     fun isPlacementCell(user: User?): Boolean {
@@ -63,15 +67,6 @@ class PermissionManager @Inject constructor() {
 
     fun isLibrarian(user: User?): Boolean {
         return getUserRoleTypes(user).contains(RoleType.LIBRARIAN) || isDeveloper(user)
-    }
-
-    fun isOverallCoordinator(user: User?): Boolean {
-        if (isDeveloper(user)) return true
-        return user?.roles?.any {
-            it.equals("axios_overall_coordinator", ignoreCase = true) ||
-            it.equals("cultural_overall_coordinator", ignoreCase = true) ||
-            it.equals("overall_coordinator", ignoreCase = true)
-        } == true
     }
 
     fun canEditTimetable(user: User?): Boolean {

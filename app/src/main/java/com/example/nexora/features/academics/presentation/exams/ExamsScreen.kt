@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Launch
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -147,6 +149,24 @@ fun ExamCard(exam: ExamSchedule) {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(text = "Room: ${exam.room}", style = MaterialTheme.typography.bodySmall)
                 Text(text = "Invigilator: ${exam.faculty}", style = MaterialTheme.typography.bodySmall)
+            }
+            if (!exam.link.isNullOrBlank()) {
+                val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = {
+                        try {
+                            uriHandler.openUri(exam.link)
+                        } catch (e: Exception) {
+                            // Fallback
+                        }
+                    },
+                    modifier = Modifier.align(androidx.compose.ui.Alignment.End)
+                ) {
+                    Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.Launch, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Open Link", style = MaterialTheme.typography.labelMedium)
+                }
             }
         }
     }

@@ -10,7 +10,8 @@ data class ExamSchedule(
     val room: String = "",
     val faculty: String = "",
     val branch: String = "",
-    val semester: Int = 1
+    val semester: Int = 1,
+    val link: String? = null
 )
 
 enum class ExamType {

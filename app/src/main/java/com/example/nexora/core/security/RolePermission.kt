@@ -12,7 +12,8 @@ enum class RoleType(
     CR("cr", "Class Representative", Color(0xFF10B981), "Class Representative leadership dashboard"),
     FACULTY("faculty", "Faculty", Color(0xFF6366F1), "Faculty & teaching staff management"),
     MESS_COMMITTEE("mess_committee", "Mess Committee", Color(0xFFAF8F00), "Mess operations & student feedback"),
-    CLUB_COORDINATOR("club_coordinator", "Club Coordinator", Color(0xFF8B5CF6), "Society & Wing leadership"),
+    EVENT_MANAGER("event_manager", "Event Manager", Color(0xFF8B5CF6), "Manage own created events"),
+    SENIOR_EVENT_MANAGER("senior_event_manager", "Senior Event Manager", Color(0xFFE11D48), "Manage all events across campus"),
     PLACEMENT_CELL("placement_cell", "Placement Cell", Color(0xFF0284C7), "Campus recruitment & statistics"),
     LIBRARIAN("librarian", "Librarian", Color(0xFF0D9488), "Library catalog & circulation management"),
     SUPER_ADMIN("super_admin", "Super Admin", Color(0xFFDC2626), "Complete system authority & audit logs");
@@ -25,9 +26,10 @@ enum class RoleType(
                 normalized.contains("cr") || normalized.contains("class_rep") -> CR
                 normalized.contains("faculty") || normalized.contains("teacher") || normalized.contains("prof") -> FACULTY
                 normalized.contains("mess") -> MESS_COMMITTEE
+                normalized.contains("senior_event") -> SENIOR_EVENT_MANAGER
+                normalized.contains("event") -> EVENT_MANAGER
                 normalized.contains("placement") -> PLACEMENT_CELL
                 normalized.contains("lib") -> LIBRARIAN
-                normalized.contains("club") || normalized.contains("coordinator") || normalized.contains("society") || normalized.contains("wing") -> CLUB_COORDINATOR
                 else -> STUDENT
             }
         }
@@ -76,14 +78,12 @@ data class RoleDefinition(
                     Permission.MANAGE_MESS_INVENTORY
                 )
 
-                RoleType.CLUB_COORDINATOR -> setOf(
-                    Permission.MANAGE_CLUB_APPLICATIONS,
-                    Permission.MANAGE_CLUB_MEMBERS,
+                RoleType.EVENT_MANAGER -> setOf(
+                    Permission.MANAGE_CLUB_EVENTS
+                )
+
+                RoleType.SENIOR_EVENT_MANAGER -> setOf(
                     Permission.MANAGE_CLUB_EVENTS,
-                    Permission.MANAGE_CLUB_ANNOUNCEMENTS,
-                    Permission.MANAGE_WALL_OF_FAME,
-                    Permission.ASSIGN_CLUB_TASKS,
-                    Permission.MANAGE_WING_ONLY,
                     Permission.MANAGE_ALL_WINGS
                 )
 

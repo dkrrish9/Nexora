@@ -167,49 +167,73 @@ fun EditPersonalInfoDialog(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RoleRequestDialog(
+    userRoles: List<String> = emptyList(),
+    pendingRequests: List<String> = emptyList(),
     onDismiss: () -> Unit,
     onSubmit: (RoleRequestType) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
-    var selectedRole by remember { mutableStateOf(com.example.nexora.features.dashboard.domain.model.RoleRequestType.CR) }
+    
+    val normalizedUserRoles = remember(userRoles) { userRoles.map { it.lowercase() } }
+    val normalizedPendingRoles = remember(pendingRequests) { pendingRequests.map { it.lowercase() } }
+
+    val availableRoles = remember(normalizedUserRoles, normalizedPendingRoles) {
+        RoleRequestType.values().filter { roleType ->
+            val roleKey = roleType.name.lowercase()
+            val isAlreadyHasCR = (roleType == RoleRequestType.CR) && (normalizedUserRoles.contains("cr") || normalizedUserRoles.contains("class_representative"))
+            val isPendingCR = (roleType == RoleRequestType.CR) && (normalizedPendingRoles.contains("cr") || normalizedPendingRoles.contains("class_representative"))
+            
+            !isAlreadyHasCR && !isPendingCR
+        }
+    }
+
+    var selectedRole by remember(availableRoles) { 
+        mutableStateOf(availableRoles.firstOrNull() ?: RoleRequestType.MESS_COMMITTEE) 
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Apply for Role") },
         text = {
             Column {
-                Text("Select the role you wish to apply for:")
-                Spacer(modifier = Modifier.height(16.dp))
-                ExposedDropdownMenuBox(
-                    expanded = expanded,
-                    onExpandedChange = { expanded = it }
-                ) {
-                    OutlinedTextField(
-                        value = selectedRole.name.replace("_", " ").lowercase().replaceFirstChar { it.uppercase() },
-                        onValueChange = {},
-                        readOnly = true,
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-                        modifier = Modifier.menuAnchor().fillMaxWidth()
-                    )
-                    ExposedDropdownMenu(
+                if (availableRoles.isEmpty()) {
+                    Text("No additional roles available to request at this time.")
+                } else {
+                    Text("Select the role you wish to apply for:")
+                    Spacer(modifier = Modifier.height(16.dp))
+                    ExposedDropdownMenuBox(
                         expanded = expanded,
-                        onDismissRequest = { expanded = false }
+                        onExpandedChange = { expanded = it }
                     ) {
-                        com.example.nexora.features.dashboard.domain.model.RoleRequestType.values().forEach { role ->
-                            DropdownMenuItem(
-                                text = { Text(role.name.replace("_", " ").lowercase().replaceFirstChar { it.uppercase() }) },
-                                onClick = {
-                                    selectedRole = role
-                                    expanded = false
-                                }
-                            )
+                        OutlinedTextField(
+                            value = selectedRole.displayName,
+                            onValueChange = {},
+                            readOnly = true,
+                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+                            modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable).fillMaxWidth()
+                        )
+                        ExposedDropdownMenu(
+                            expanded = expanded,
+                            onDismissRequest = { expanded = false }
+                        ) {
+                            availableRoles.forEach { role ->
+                                DropdownMenuItem(
+                                    text = { Text(role.displayName) },
+                                    onClick = {
+                                        selectedRole = role
+                                        expanded = false
+                                    }
+                                )
+                            }
                         }
                     }
                 }
             }
         },
         confirmButton = {
-            Button(onClick = { onSubmit(selectedRole) }) { Text("Submit Request") }
+            if (availableRoles.isNotEmpty()) {
+                Button(onClick = { onSubmit(selectedRole) }) { Text("Submit Request") }
+            }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel") }

@@ -113,15 +113,16 @@ class AttendanceViewModel @Inject constructor(
             val uid = authRepository.getCurrentUser()?.uid ?: return@launch
             var hasInitializedDefaults = false
             personalAttendanceRepository.observeActivities(uid).collect { activities ->
-                if (activities.isEmpty() && !hasInitializedDefaults) {
+                val distinctActivities = activities.distinctBy { it.activityName.trim().lowercase() }
+                _state.value = _state.value.copy(personalActivities = distinctActivities)
+                if (distinctActivities.isEmpty() && !hasInitializedDefaults) {
                     hasInitializedDefaults = true
                     addPersonalActivity("Sports")
                     addPersonalActivity("Yoga")
                 } else {
                     hasInitializedDefaults = true
-                    _state.value = _state.value.copy(personalActivities = activities)
-                    if (_state.value.selectedPersonalActivityId.isEmpty() && activities.isNotEmpty()) {
-                        selectPersonalActivity(activities.first().id)
+                    if (_state.value.selectedPersonalActivityId.isEmpty() && distinctActivities.isNotEmpty()) {
+                        selectPersonalActivity(distinctActivities.first().id)
                     }
                 }
             }
@@ -228,9 +229,17 @@ class AttendanceViewModel @Inject constructor(
     }
 
     fun addPersonalActivity(activityName: String) {
+        val trimmed = activityName.trim()
+        if (trimmed.isBlank()) return
         viewModelScope.launch {
             val uid = authRepository.getCurrentUser()?.uid ?: return@launch
-            val activity = PersonalActivity(id = UUID.randomUUID().toString(), activityName = activityName)
+            val existing = _state.value.personalActivities.find { it.activityName.trim().equals(trimmed, ignoreCase = true) }
+            if (existing != null) {
+                selectPersonalActivity(existing.id)
+                return@launch
+            }
+            val deterministicId = "activity_${uid}_${trimmed.lowercase().replace(Regex("[^a-z0-9]"), "_")}"
+            val activity = PersonalActivity(id = deterministicId, activityName = trimmed)
             personalAttendanceRepository.addActivity(uid, activity)
             selectPersonalActivity(activity.id)
         }

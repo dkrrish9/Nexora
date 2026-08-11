@@ -1,5 +1,6 @@
 package com.example.nexora.features.resources.presentation.details
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -190,30 +191,48 @@ fun ResourceDetailScreen(
                             Button(
                                 onClick = {
                                     val localPath = resource.localFilePath
-                                    val uri = if (localPath != null) {
-                                        try {
+                                    val file = if (localPath != null) java.io.File(localPath) else null
+                                    
+                                    if (file != null && file.exists()) {
+                                        val uri = try {
                                             androidx.core.content.FileProvider.getUriForFile(
                                                 context,
                                                 "${context.packageName}.fileprovider",
-                                                java.io.File(localPath)
+                                                file
                                             )
                                         } catch (e: Exception) {
-                                            localPath.toUri()
+                                            android.net.Uri.fromFile(file)
+                                        }
+                                        
+                                        val extension = file.extension.ifBlank {
+                                            android.webkit.MimeTypeMap.getFileExtensionFromUrl(resource.cloudinaryUrl) ?: ""
+                                        }.lowercase()
+                                        
+                                        val mimeType = when (extension) {
+                                            "pdf" -> "application/pdf"
+                                            "jpg", "jpeg" -> "image/jpeg"
+                                            "png" -> "image/png"
+                                            "webp" -> "image/webp"
+                                            "mp4" -> "video/mp4"
+                                            "doc", "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                                            "ppt", "pptx" -> "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+                                            "xls", "xlsx" -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                                            "txt" -> "text/plain"
+                                            else -> android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension) ?: "*/*"
+                                        }
+                                        
+                                        val intent = android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
+                                            setDataAndType(uri, mimeType)
+                                            clipData = android.content.ClipData.newRawUri("Resource", uri)
+                                            addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                            addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        }
+                                        try {
+                                            context.startActivity(android.content.Intent.createChooser(intent, "Open file with"))
+                                        } catch (e: Exception) {
+                                            Toast.makeText(context, "No app found to open file", Toast.LENGTH_SHORT).show()
                                         }
                                     } else {
-                                        resource.cloudinaryUrl.toUri()
-                                    }
-                                    
-                                    val extension = android.webkit.MimeTypeMap.getFileExtensionFromUrl(resource.cloudinaryUrl) ?: ""
-                                    val mimeType = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension.lowercase()) ?: "*/*"
-                                    
-                                    val intent = android.content.Intent(android.content.Intent.ACTION_VIEW)
-                                    intent.setDataAndType(uri, mimeType)
-                                    intent.flags = android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
-                                    try {
-                                        context.startActivity(intent)
-                                    } catch (e: Exception) {
-                                        // Fallback to browser
                                         val customTabsIntent = CustomTabsIntent.Builder().build()
                                         customTabsIntent.launchUrl(context, resource.cloudinaryUrl.toUri())
                                     }

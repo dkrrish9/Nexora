@@ -91,8 +91,8 @@ fun DashboardMainScreen(
             val isDarkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
             
             NavigationBar(
-                containerColor = if (isDarkTheme) Color(0xFF161626) else MaterialTheme.colorScheme.surface,
-                contentColor = if (isDarkTheme) Color.White else MaterialTheme.colorScheme.onSurface,
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.onSurface,
                 tonalElevation = 8.dp
             ) {
                 val navBackStackEntry by navController.currentBackStackEntryAsState()

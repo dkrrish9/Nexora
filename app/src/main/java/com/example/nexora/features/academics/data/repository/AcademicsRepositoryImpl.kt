@@ -459,7 +459,8 @@ class AcademicsRepositoryImpl @Inject constructor(
                     room = doc.getString("room") ?: "",
                     faculty = doc.getString("faculty") ?: "",
                     branch = doc.getString("branch") ?: branch,
-                    semester = doc.getLong("semester")?.toInt() ?: semester
+                    semester = doc.getLong("semester")?.toInt() ?: semester,
+                    link = doc.getString("link")
                 )
             }
             scope.launch {

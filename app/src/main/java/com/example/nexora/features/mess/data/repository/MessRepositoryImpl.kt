@@ -112,7 +112,12 @@ class MessRepositoryImpl @Inject constructor(
     }
 
     override fun observeAnnouncements(): Flow<List<Announcement>> {
-        return dao.observeAnnouncements().map { list -> list.map { it.toDomain() } }
+        return dao.observeAnnouncements().map { list ->
+            val now = System.currentTimeMillis()
+            list.map { it.toDomain() }.filter { announcement ->
+                announcement.expiresAt == null || announcement.expiresAt > now
+            }
+        }
     }
 
     override fun observeTimings(): Flow<List<MessTiming>> {

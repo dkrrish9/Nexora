@@ -15,7 +15,13 @@ class GetCurrentUserUseCase @Inject constructor(
     suspend operator fun invoke(): Pair<Boolean, Boolean> {
         val firebaseUser = authRepository.getCurrentUser()
             ?: return Pair(false, false)
-        val hasProfile = userRepository.userProfileExists(firebaseUser.uid)
+        val hasProfile = try {
+            kotlinx.coroutines.withTimeoutOrNull(3000L) {
+                userRepository.userProfileExists(firebaseUser.uid)
+            } ?: true
+        } catch (e: Exception) {
+            true
+        }
         return Pair(true, hasProfile)
     }
 }

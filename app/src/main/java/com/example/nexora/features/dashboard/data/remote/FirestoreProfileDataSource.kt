@@ -3,6 +3,7 @@ package com.example.nexora.features.dashboard.data.remote
 import com.example.nexora.features.dashboard.domain.model.*
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -270,5 +271,58 @@ class FirestoreProfileDataSource @Inject constructor(
             "hackerrankUrl" to accounts.hackerrankUrl
         )
         userRef(accounts.userId).collection("linkedAccounts").document("accounts").set(data, SetOptions.merge()).await()
+    }
+
+    // --- CR Announcements ---
+    suspend fun createCRAnnouncement(announcement: com.example.nexora.features.dashboard.domain.model.CRAnnouncement): Result<com.example.nexora.features.dashboard.domain.model.CRAnnouncement> = try {
+        val docRef = firestore.collection("crAnnouncements").document()
+        val reqId = docRef.id
+        val data = mapOf(
+            "id" to reqId,
+            "title" to announcement.title,
+            "content" to announcement.content,
+            "targetClass" to announcement.targetClass,
+            "postedByName" to announcement.postedByName,
+            "postedByUid" to announcement.postedByUid,
+            "isUrgent" to announcement.isUrgent,
+            "createdAt" to announcement.createdAt
+        )
+        docRef.set(data, SetOptions.merge()).await()
+        Result.success(announcement.copy(id = reqId))
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    fun observeCRAnnouncements(): kotlinx.coroutines.flow.Flow<List<com.example.nexora.features.dashboard.domain.model.CRAnnouncement>> = kotlinx.coroutines.flow.callbackFlow {
+        val listener = firestore.collection("crAnnouncements")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    close(error)
+                    return@addSnapshotListener
+                }
+                if (snapshot != null) {
+                    val items = snapshot.documents.mapNotNull { doc ->
+                        com.example.nexora.features.dashboard.domain.model.CRAnnouncement(
+                            id = doc.id,
+                            title = doc.getString("title") ?: "",
+                            content = doc.getString("content") ?: "",
+                            targetClass = doc.getString("targetClass") ?: "All Students",
+                            postedByName = doc.getString("postedByName") ?: "Class Representative",
+                            postedByUid = doc.getString("postedByUid") ?: "",
+                            isUrgent = doc.getBoolean("isUrgent") ?: false,
+                            createdAt = doc.getLong("createdAt") ?: System.currentTimeMillis()
+                        )
+                    }.sortedByDescending { it.createdAt }
+                    trySend(items)
+                }
+            }
+        awaitClose { listener.remove() }
+    }
+
+    suspend fun deleteCRAnnouncement(announcementId: String): Result<Unit> = try {
+        firestore.collection("crAnnouncements").document(announcementId).delete().await()
+        Result.success(Unit)
+    } catch (e: Exception) {
+        Result.failure(e)
     }
 }

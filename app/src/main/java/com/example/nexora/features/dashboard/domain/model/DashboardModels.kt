@@ -45,7 +45,12 @@ data class AnnouncementModel(
     val title: String,
     val date: String,
     val sender: String,
-    val route: String? = null
+    val route: String? = null,
+    val content: String = "",
+    val targetClass: String = "",
+    val isUrgent: Boolean = false,
+    val postedByUid: String = "",
+    val isCRAnnouncement: Boolean = false
 )
 
 data class SubjectAttendanceModel(

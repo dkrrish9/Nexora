@@ -56,4 +56,9 @@ interface ProfileRepository {
         roomNumber: String,
         bio: String
     ): Result<Unit>
+
+    // --- CR Announcements ---
+    suspend fun createCRAnnouncement(announcement: com.example.nexora.features.dashboard.domain.model.CRAnnouncement): Result<com.example.nexora.features.dashboard.domain.model.CRAnnouncement>
+    fun observeCRAnnouncements(): Flow<List<com.example.nexora.features.dashboard.domain.model.CRAnnouncement>>
+    suspend fun deleteCRAnnouncement(announcementId: String): Result<Unit>
 }

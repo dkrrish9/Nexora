@@ -14,6 +14,8 @@ import kotlinx.collections.immutable.persistentListOf
 data class HomeUiState(
     val greeting: String = "",
     val isDeveloper: Boolean = false,
+    val isCR: Boolean = false,
+    val currentUserName: String = "Class Representative",
     val hasImportantBadge: Boolean = false,
     val unreadNotificationsCount: Int = 0,
     val weather: WidgetState<WeatherModel> = WidgetState.Loading,

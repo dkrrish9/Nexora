@@ -385,6 +385,18 @@ class ProfileRepositoryImpl @Inject constructor(
             Result.failure(e)
         }
     }
+
+    override suspend fun createCRAnnouncement(announcement: com.example.nexora.features.dashboard.domain.model.CRAnnouncement): Result<com.example.nexora.features.dashboard.domain.model.CRAnnouncement> {
+        return firestoreProfileDataSource.createCRAnnouncement(announcement)
+    }
+
+    override fun observeCRAnnouncements(): Flow<List<com.example.nexora.features.dashboard.domain.model.CRAnnouncement>> {
+        return firestoreProfileDataSource.observeCRAnnouncements()
+    }
+
+    override suspend fun deleteCRAnnouncement(announcementId: String): Result<Unit> {
+        return firestoreProfileDataSource.deleteCRAnnouncement(announcementId)
+    }
 }
 
 // --- Mappers ---

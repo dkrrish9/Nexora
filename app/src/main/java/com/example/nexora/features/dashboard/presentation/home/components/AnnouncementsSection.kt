@@ -21,12 +21,27 @@ import com.example.nexora.features.dashboard.presentation.home.WidgetState
 import com.example.nexora.features.dashboard.presentation.components.shimmer
 import kotlinx.collections.immutable.ImmutableList
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Campaign
+
 @Composable
 fun AnnouncementsSection(
     state: WidgetState<ImmutableList<AnnouncementModel>>,
+    isCR: Boolean = false,
     onAnnouncementClick: (String) -> Unit = {},
+    onPostCRAnnouncement: (title: String, content: String, targetClass: String, isUrgent: Boolean) -> Unit = { _, _, _, _ -> },
+    onDeleteCRAnnouncement: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    var showPostDialog by remember { mutableStateOf(false) }
+    var selectedAnnouncementForDetails by remember { mutableStateOf<AnnouncementModel?>(null) }
+
     Column(
         modifier = modifier.fillMaxWidth()
     ) {
@@ -37,12 +52,45 @@ fun AnnouncementsSection(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = "Latest Announcements",
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Default.Campaign,
+                    contentDescription = "Announcements",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(22.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Latest Announcements",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+            }
+
+            if (isCR) {
+                Button(
+                    onClick = { showPostDialog = true },
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = "Post CR Announcement",
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = "Post CR",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
         }
 
         when (state) {
@@ -70,7 +118,14 @@ fun AnnouncementsSection(
                     items(state.data, key = { it.id }) { announcement ->
                         AnnouncementCard(
                             announcement = announcement,
-                            onClick = { announcement.route?.let { onAnnouncementClick(it) } }
+                            onClick = {
+                                if (announcement.isCRAnnouncement) {
+                                    selectedAnnouncementForDetails = announcement
+                                } else {
+                                    announcement.route?.let { onAnnouncementClick(it) }
+                                }
+                            },
+                            onDelete = { onDeleteCRAnnouncement(announcement.id) }
                         )
                     }
                 }
@@ -81,7 +136,7 @@ fun AnnouncementsSection(
                         .fillMaxWidth()
                         .padding(horizontal = 24.dp)
                         .height(100.dp)
-                        .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(16.dp)),
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f), RoundedCornerShape(16.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Text("No new announcements.", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -101,34 +156,63 @@ fun AnnouncementsSection(
             }
         }
     }
+
+    if (showPostDialog) {
+        PostCRAnnouncementDialog(
+            onDismiss = { showPostDialog = false },
+            onPost = { title, content, targetClass, isUrgent ->
+                onPostCRAnnouncement(title, content, targetClass, isUrgent)
+                showPostDialog = false
+            }
+        )
+    }
+
+    selectedAnnouncementForDetails?.let { ann ->
+        CRAnnouncementDetailsDialog(
+            announcement = ann,
+            onDismiss = { selectedAnnouncementForDetails = null }
+        )
+    }
 }
 
 @Composable
 fun AnnouncementCard(
     announcement: AnnouncementModel,
     onClick: () -> Unit = {},
+    onDelete: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    val highlightColor = when {
+        announcement.isUrgent -> Color(0xFFD32F2F)
+        announcement.isCRAnnouncement -> Color(0xFFFFB300)
+        else -> Color(0xFF1976D2)
+    }
+
+    val badgeBgColor = when {
+        announcement.isUrgent -> Color(0xFFFFEBEE)
+        announcement.isCRAnnouncement -> Color(0xFFFFF8E1)
+        else -> Color(0xE3E1F5FE)
+    }
+
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 2.dp,
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+        shadowElevation = 0.dp,
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
         modifier = modifier.width(280.dp),
         onClick = onClick
     ) {
         Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-            // Red border highlight
             Box(
                 modifier = Modifier
                     .width(4.dp)
                     .fillMaxHeight()
-                    .background(Color(0xFFD32F2F)) // Red highlight
+                    .background(highlightColor)
             )
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp)
+                    .padding(14.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -136,15 +220,15 @@ fun AnnouncementCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Surface(
-                        color = Color(0xFFFFEBEE),
+                        color = badgeBgColor,
                         shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.weight(1f, fill = false).padding(end = 8.dp)
+                        modifier = Modifier.weight(1f, fill = false).padding(end = 6.dp)
                     ) {
                         Text(
-                            text = announcement.sender.uppercase(), // Assuming sender is acting as tag
+                            text = if (announcement.isUrgent) "🚨 URGENT: ${announcement.sender}" else announcement.sender.uppercase(),
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFFD32F2F),
+                            color = highlightColor,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -152,14 +236,14 @@ fun AnnouncementCard(
                     }
                     Text(
                         text = announcement.date,
-                        fontSize = 12.sp,
+                        fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
                 Text(
                     text = announcement.title,
-                    fontSize = 16.sp,
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
@@ -167,7 +251,7 @@ fun AnnouncementCard(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Tap to read the full announcement details.", // Placeholder preview since model lacks it
+                    text = if (announcement.content.isNotBlank()) announcement.content else "Tap to view announcement details.",
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
@@ -176,4 +260,149 @@ fun AnnouncementCard(
             }
         }
     }
+}
+
+@Composable
+fun PostCRAnnouncementDialog(
+    onDismiss: () -> Unit,
+    onPost: (title: String, content: String, targetClass: String, isUrgent: Boolean) -> Unit
+) {
+    var title by remember { mutableStateOf("") }
+    var content by remember { mutableStateOf("") }
+    var targetClass by remember { mutableStateOf("") }
+    var isUrgent by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("📢 Post CR Announcement", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    label = { Text("Announcement Title *") },
+                    placeholder = { Text("e.g. CS201 Lab Batch Shift") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = targetClass,
+                    onValueChange = { targetClass = it },
+                    label = { Text("Target Class / Batch") },
+                    placeholder = { Text("e.g. CS 2nd Year • Batch A") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = content,
+                    onValueChange = { content = it },
+                    label = { Text("Announcement Details *") },
+                    placeholder = { Text("Write important message for your class...") },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 3,
+                    maxLines = 5
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Mark as Urgent Alert", fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                    Switch(
+                        checked = isUrgent,
+                        onCheckedChange = { isUrgent = it }
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    if (title.isNotBlank() && content.isNotBlank()) {
+                        onPost(title, content, targetClass, isUrgent)
+                    }
+                },
+                enabled = title.isNotBlank() && content.isNotBlank()
+            ) {
+                Text("Post Announcement")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
+}
+
+@Composable
+fun CRAnnouncementDetailsDialog(
+    announcement: AnnouncementModel,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Column {
+                Text(
+                    text = announcement.title,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Surface(
+                        color = if (announcement.isUrgent) Color(0xFFFFEBEE) else Color(0xFFFFF8E1),
+                        shape = RoundedCornerShape(6.dp)
+                    ) {
+                        Text(
+                            text = announcement.sender,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (announcement.isUrgent) Color(0xFFD32F2F) else Color(0xFFFF8F00),
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                    if (announcement.targetClass.isNotBlank()) {
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            shape = RoundedCornerShape(6.dp)
+                        ) {
+                            Text(
+                                text = announcement.targetClass,
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        text = {
+            Column {
+                Text(
+                    text = announcement.content.ifBlank { "No detailed description provided." },
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(
+                    text = "Posted on ${announcement.date}",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        confirmButton = {
+            Button(onClick = onDismiss) {
+                Text("Close")
+            }
+        }
+    )
 }

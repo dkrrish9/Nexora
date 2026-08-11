@@ -50,6 +50,12 @@ fun HomeScreen(
             } else {
                 rootNavController?.navigate(route)
             }
+        },
+        onPostCRAnnouncement = { title, content, targetClass, isUrgent ->
+            viewModel.postCRAnnouncement(title, content, targetClass, isUrgent)
+        },
+        onDeleteCRAnnouncement = { id ->
+            viewModel.deleteCRAnnouncement(id)
         }
     )
 }
@@ -57,7 +63,9 @@ fun HomeScreen(
 @Composable
 fun HomeScreenContent(
     uiState: HomeUiState,
-    onNavigateToRoute: (String) -> Unit = {}
+    onNavigateToRoute: (String) -> Unit = {},
+    onPostCRAnnouncement: (title: String, content: String, targetClass: String, isUrgent: Boolean) -> Unit = { _, _, _, _ -> },
+    onDeleteCRAnnouncement: (String) -> Unit = {}
 ) {
     NexoraBackground {
         LazyColumn(
@@ -92,7 +100,10 @@ fun HomeScreenContent(
             item {
                 AnnouncementsSection(
                     state = uiState.announcements,
-                    onAnnouncementClick = { route -> onNavigateToRoute(route) }
+                    isCR = uiState.isCR,
+                    onAnnouncementClick = { route -> onNavigateToRoute(route) },
+                    onPostCRAnnouncement = onPostCRAnnouncement,
+                    onDeleteCRAnnouncement = onDeleteCRAnnouncement
                 )
             }
 

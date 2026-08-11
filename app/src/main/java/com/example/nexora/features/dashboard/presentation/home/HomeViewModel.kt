@@ -26,7 +26,8 @@ class HomeViewModel @Inject constructor(
     private val auth: FirebaseAuth,
     private val academicsRepository: AcademicsRepository,
     private val eventsRepository: EventsRepository,
-    private val notificationsRepository: NotificationsRepository
+    private val notificationsRepository: NotificationsRepository,
+    private val profileRepository: com.example.nexora.features.dashboard.domain.repository.ProfileRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -41,8 +42,19 @@ class HomeViewModel @Inject constructor(
         if (uid != null) {
             viewModelScope.launch {
                 val user = userRepository.getUser(uid)
-                if (user?.roles?.contains("Developer") == true) {
-                    _uiState.update { it.copy(isDeveloper = true) }
+                val hasCRRole = user?.roles?.any { r ->
+                    r.equals("CR", ignoreCase = true) ||
+                    r.equals("Class Representative", ignoreCase = true) ||
+                    r.equals("Developer", ignoreCase = true) ||
+                    r.equals("Admin", ignoreCase = true)
+                } == true
+
+                _uiState.update {
+                    it.copy(
+                        isDeveloper = user?.roles?.contains("Developer") == true,
+                        isCR = hasCRRole,
+                        currentUserName = user?.name ?: "Class Representative"
+                    )
                 }
 
                 if (user != null) {
@@ -162,6 +174,40 @@ class HomeViewModel @Inject constructor(
                         }
                 }
             }
+        }
+    }
+
+    fun postCRAnnouncement(
+        title: String,
+        content: String,
+        targetClass: String,
+        isUrgent: Boolean,
+        onSuccess: () -> Unit = {},
+        onError: (String) -> Unit = {}
+    ) {
+        val uid = auth.currentUser?.uid ?: return
+        viewModelScope.launch {
+            val announcement = com.example.nexora.features.dashboard.domain.model.CRAnnouncement(
+                title = title,
+                content = content,
+                targetClass = if (targetClass.isBlank()) "All Students" else targetClass,
+                postedByName = _uiState.value.currentUserName,
+                postedByUid = uid,
+                isUrgent = isUrgent,
+                createdAt = System.currentTimeMillis()
+            )
+            val res = profileRepository.createCRAnnouncement(announcement)
+            if (res.isSuccess) {
+                onSuccess()
+            } else {
+                onError(res.exceptionOrNull()?.message ?: "Failed to post announcement")
+            }
+        }
+    }
+
+    fun deleteCRAnnouncement(id: String) {
+        viewModelScope.launch {
+            profileRepository.deleteCRAnnouncement(id)
         }
     }
 }

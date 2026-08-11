@@ -33,7 +33,8 @@ class DashboardRepositoryImpl @Inject constructor(
     private val personalAttendanceRepository: PersonalAttendanceRepository,
     private val authRepository: AuthRepository,
     private val userDao: UserDao,
-    private val weatherRepository: com.example.nexora.features.weather.domain.repository.WeatherRepository
+    private val weatherRepository: com.example.nexora.features.weather.domain.repository.WeatherRepository,
+    private val profileDataSource: com.example.nexora.features.dashboard.data.remote.FirestoreProfileDataSource
 ) : DashboardRepository {
 
     override fun getGreeting(): Flow<String> = flow {
@@ -262,16 +263,36 @@ class DashboardRepositoryImpl @Inject constructor(
         }
     }
 
-    override fun observeAnnouncements(): Flow<List<AnnouncementModel>> = messRepository.observeAnnouncements().map { mess ->
-        mess.map {
+    override fun observeAnnouncements(): Flow<List<AnnouncementModel>> = combine(
+        messRepository.observeAnnouncements(),
+        profileDataSource.observeCRAnnouncements()
+    ) { mess, crs ->
+        val messModels = mess.map {
             AnnouncementModel(
                 id = it.announcementId,
                 title = it.title,
                 date = SimpleDateFormat("dd MMM", Locale.getDefault()).format(Date(it.date)),
                 sender = "Mess: ${it.postedBy}",
-                route = "mess_root"
+                route = "mess_root",
+                content = it.description,
+                isCRAnnouncement = false
             )
-        }.take(10)
+        }
+        val crModels = crs.map {
+            AnnouncementModel(
+                id = it.id,
+                title = it.title,
+                date = SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault()).format(Date(it.createdAt)),
+                sender = "CR: ${it.postedByName}",
+                route = null,
+                content = it.content,
+                targetClass = it.targetClass,
+                isUrgent = it.isUrgent,
+                postedByUid = it.postedByUid,
+                isCRAnnouncement = true
+            )
+        }
+        (crModels + messModels).sortedByDescending { if (it.isUrgent) 1 else 0 }.take(10)
     }.catch { emit(emptyList()) }
 
     private suspend fun getCurrentUserEntity() = try {

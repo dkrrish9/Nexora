@@ -29,24 +29,15 @@ fun formatRoleBadge(rawRole: String): String {
         "student" -> "Student"
         "cr" -> "Class Representative (CR)"
         "mess_committee" -> "Mess Committee"
-        "club_volunteer" -> "Club Volunteer"
-        "club_member" -> "Club Member"
-        "e_cell_member" -> "E-Cell Member"
         "placement_volunteer" -> "Placement Volunteer"
-        "overall_coordinator" -> "Overall Coordinator"
-        "wing_coordinator" -> "Wing Coordinator"
-        "senior_member" -> "Senior Member"
         else -> {
             cleaned.split("_")
                 .joinToString(" ") { word ->
                     word.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
                 }
-                .replace("Appdev", "App Dev")
-                .replace("Webdev", "Web Dev")
         }
     }
 }
-
 
 // ═══════════════════════════════════════════════════════════════
 //  DIALOG: Personal Details Edit
@@ -242,7 +233,7 @@ fun RoleRequestDialog(
     var docUri by remember { mutableStateOf<Uri?>(null) }
 
     val docPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> docUri = uri }
-    val rolesList = listOf("CR", "Mess Committee", "Club Volunteer", "Club Member", "E-Cell Member", "Placement Volunteer")
+    val rolesList = listOf("CR", "Mess Committee", "Placement Volunteer")
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -260,32 +251,7 @@ fun RoleRequestDialog(
                     }
                 }
 
-                if (selectedRole == "Club Volunteer" || selectedRole == "Club Member" || selectedRole == "E-Cell Member") {
-                    var expanded by remember { mutableStateOf(false) }
-                    val clubs = listOf(
-                        "Axios", "Competitive Programming", "App Development", "Web Development",
-                        "FOSS", "InfoSec", "Machine Learning", "Web3", "Design",
-                        "Cultural Clubs", "Goonj", "Zephyr", "Crotonia", "Estrella",
-                        "Utkrisht", "AfterDark", "E-Cell", "Placement Cell"
-                    )
-
-                    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
-                        OutlinedTextField(
-                            value = organization, onValueChange = {}, readOnly = true,
-                            label = { Text("Select Organization") },
-                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-                            colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
-                            modifier = Modifier.fillMaxWidth().menuAnchor()
-                        )
-                        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                            clubs.forEach { selectionOption ->
-                                DropdownMenuItem(text = { Text(selectionOption) }, onClick = { organization = selectionOption; expanded = false })
-                            }
-                        }
-                    }
-                } else {
-                    OutlinedTextField(value = organization, onValueChange = { organization = it }, label = { Text("Organization / Wing (Optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                }
+                OutlinedTextField(value = organization, onValueChange = { organization = it }, label = { Text("Organization / Committee (Optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
 
                 OutlinedTextField(value = reason, onValueChange = { reason = it }, label = { Text("Reason for Request") }, minLines = 2, modifier = Modifier.fillMaxWidth())
 

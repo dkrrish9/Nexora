@@ -215,7 +215,6 @@ fun ProfileCompletionCard(
 
 @Composable
 fun QuickStatistics(
-    clubsCount: Int,
     achievementsCount: Int,
     eventsCount: Int,
     reputation: Int,
@@ -230,8 +229,6 @@ fun QuickStatistics(
             modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
-            StatItem("Clubs", clubsCount.toString())
-            HorizontalDivider(modifier = Modifier.height(40.dp).width(1.dp), color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f))
             StatItem("Awards", achievementsCount.toString())
             HorizontalDivider(modifier = Modifier.height(40.dp).width(1.dp), color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f))
             StatItem("Events", eventsCount.toString())

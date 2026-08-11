@@ -52,16 +52,6 @@ sealed interface SearchResult {
         override val category = SearchCategory.EVENTS
     }
 
-    data class ClubResult(
-        override val id: String,
-        override val title: String,
-        override val subtitle: String,
-        override val matchScore: Int,
-        override val navigationRoute: String
-    ) : SearchResult {
-        override val category = SearchCategory.CLUBS
-    }
-
     data class CommunityResult(
         override val id: String,
         override val title: String,

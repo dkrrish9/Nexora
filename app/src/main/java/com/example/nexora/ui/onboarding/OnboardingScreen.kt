@@ -33,7 +33,6 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.nexora.ui.components.NexoraBackground
 import com.example.nexora.ui.onboarding.steps.AcademicDetailsStep
-import com.example.nexora.ui.onboarding.steps.ClubSelectionStep
 import com.example.nexora.ui.onboarding.steps.HostelDetailsStep
 import com.example.nexora.ui.onboarding.steps.PersonalDetailsStep
 import com.example.nexora.ui.onboarding.steps.RoleRequestStep
@@ -75,7 +74,6 @@ fun OnboardingScreen(
         onSemesterChange = viewModel::updateSemester,
         onDayScholarChange = viewModel::updateIsDayScholar,
         onHostelNameChange = viewModel::updateHostelName,
-        onToggleClub = viewModel::toggleClub,
         onToggleRole = viewModel::toggleRole,
         onNext = viewModel::nextStep,
         onBack = viewModel::previousStep,
@@ -96,7 +94,6 @@ fun OnboardingScreenContent(
     onSemesterChange: (String) -> Unit,
     onDayScholarChange: (Boolean) -> Unit,
     onHostelNameChange: (String) -> Unit,
-    onToggleClub: (String) -> Unit,
     onToggleRole: (String) -> Unit,
     onNext: () -> Unit,
     onBack: () -> Unit,
@@ -183,13 +180,7 @@ fun OnboardingScreenContent(
                             onNext = onNext,
                             onBack = onBack
                         )
-                        4 -> ClubSelectionStep(
-                            form = form,
-                            onToggleClub = onToggleClub,
-                            onNext = onNext,
-                            onBack = onBack
-                        )
-                        5 -> RoleRequestStep(
+                        4 -> RoleRequestStep(
                             form = form,
                             onToggleRole = onToggleRole,
                             onSubmit = onSubmit,
@@ -222,7 +213,7 @@ fun OnboardingScreenPreview() {
             ),
             uiState = OnboardingUiState.Idle,
             currentStep = 1,
-            totalSteps = 5,
+            totalSteps = 4,
             onNameChange = {},
             onRollNumberChange = {},
             onBranchChange = {},
@@ -230,7 +221,6 @@ fun OnboardingScreenPreview() {
             onSemesterChange = {},
             onDayScholarChange = {},
             onHostelNameChange = {},
-            onToggleClub = {},
             onToggleRole = {},
             onNext = {},
             onBack = {},

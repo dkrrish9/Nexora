@@ -10,7 +10,6 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
-import com.example.nexora.features.clubs.data.local.dao.ClubsDao
 
 
 import androidx.room.migration.Migration
@@ -75,11 +74,6 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideEventsDao(database: NexoraDatabase) = database.eventsDao()
-
-    @Provides
-    @Singleton
-    fun provideClubsDao(database: NexoraDatabase): ClubsDao =
-        database.clubsDao()
 
     @Provides
     @Singleton

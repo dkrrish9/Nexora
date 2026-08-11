@@ -19,7 +19,6 @@ import com.example.nexora.features.academics.presentation.navigation.academicsNa
 import com.example.nexora.features.resources.presentation.navigation.resourcesNavGraph
 import com.example.nexora.features.mess.navigation.messNavGraph
 import com.example.nexora.features.events.presentation.navigation.eventsNavGraph
-import com.example.nexora.features.clubs.presentation.navigation.clubsNavGraph
 import com.example.nexora.features.community.presentation.navigation.communityNavGraph
 import com.example.nexora.features.notifications.presentation.notifications.NotificationsScreen
 
@@ -155,9 +154,6 @@ fun NexoraNavGraph(navController: NavHostController, startDestination: String = 
 
         // Add Events Nav Graph
         eventsNavGraph(navController)
-
-        // Add Clubs Nav Graph
-        clubsNavGraph(navController)
 
         // Add Community Nav Graph
         communityNavGraph(navController)

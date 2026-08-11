@@ -24,8 +24,6 @@ import com.example.nexora.ui.components.NexoraBackground
 @Composable
 fun ProfileScreen(
     onLogoutSuccess: () -> Unit,
-    onNavigateToClubDetails: (String) -> Unit = {},
-    onNavigateToClubs: () -> Unit = {},
     onNavigateToEventDetails: (String) -> Unit = {},
     onNavigateToSettings: () -> Unit = {},
     viewModel: ProfileViewModel = hiltViewModel()
@@ -238,7 +236,6 @@ fun ProfileScreen(
                     // Quick Statistics
                     item {
                         QuickStatistics(
-                            clubsCount = uiState.joinedClubs.size,
                             achievementsCount = uiState.achievements.size,
                             eventsCount = uiState.registeredEvents.size,
                             reputation = (uiState.completeness.percentage * 2)
@@ -300,15 +297,6 @@ fun ProfileScreen(
                             events = uiState.registeredEvents,
                             onViewAllClick = { showParticipatedEvents = true },
                             onEventClick = onNavigateToEventDetails
-                        )
-                    }
-
-                    // Clubs & Societies
-                    item {
-                        ClubsSection(
-                            clubs = uiState.joinedClubs,
-                            onViewAllClick = onNavigateToClubs,
-                            onClubClick = onNavigateToClubDetails
                         )
                     }
 

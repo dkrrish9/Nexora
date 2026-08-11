@@ -33,20 +33,6 @@ import com.example.nexora.features.academics.data.local.AcademicsDao
         com.example.nexora.features.events.data.local.entities.EventEntity::class,
         com.example.nexora.features.events.data.local.entities.EventRegistrationEntity::class,
         com.example.nexora.features.events.data.local.entities.SavedEventEntity::class,
-        com.example.nexora.features.clubs.data.local.entities.OrganizationEntity::class,
-        com.example.nexora.features.clubs.data.local.entities.ChildOrganizationEntity::class,
-        com.example.nexora.features.clubs.data.local.entities.OrgAnnouncementEntity::class,
-        com.example.nexora.features.clubs.data.local.entities.OrgDiscussionEntity::class,
-        com.example.nexora.features.clubs.data.local.entities.OrgGalleryMediaEntity::class,
-        com.example.nexora.features.clubs.data.local.entities.OrgProjectEntity::class,
-        com.example.nexora.features.clubs.data.local.entities.OrgResourceEntity::class,
-        com.example.nexora.features.clubs.data.local.entities.OrgWallOfFameEntity::class,
-        com.example.nexora.features.clubs.data.local.entities.OrgMemberEntity::class,
-        com.example.nexora.features.clubs.data.local.entities.OrgApplicationEntity::class,
-        com.example.nexora.features.clubs.data.local.entities.OrgTaskEntity::class,
-        com.example.nexora.features.clubs.data.local.entities.OrgAttendanceSessionEntity::class,
-        com.example.nexora.features.clubs.data.local.entities.OrgAttendanceRecordEntity::class,
-        com.example.nexora.features.clubs.data.local.entities.OrgContributionEntity::class,
         com.example.nexora.features.community.data.local.entities.DiscussionEntity::class,
         com.example.nexora.features.community.data.local.entities.CommentEntity::class,
         com.example.nexora.features.community.data.local.entities.LostFoundEntity::class,
@@ -77,7 +63,6 @@ abstract class NexoraDatabase : RoomDatabase() {
     abstract fun resourceDao(): com.example.nexora.features.resources.data.local.ResourceDao
     abstract fun messDao(): com.example.nexora.features.mess.data.local.MessDao
     abstract fun eventsDao(): com.example.nexora.features.events.data.local.dao.EventsDao
-    abstract fun clubsDao(): com.example.nexora.features.clubs.data.local.dao.ClubsDao
     abstract fun communityDao(): com.example.nexora.features.community.data.local.dao.CommunityDao
     abstract fun calendarDao(): com.example.nexora.features.calendar.data.local.dao.CalendarDao
     abstract fun searchHistoryDao(): com.example.nexora.features.search.data.local.SearchHistoryDao

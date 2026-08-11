@@ -53,9 +53,6 @@ data class Achievement(
 enum class RoleRequestType(val displayName: String) {
     CR("Class Representative (CR)"),
     MESS_COMMITTEE("Mess Committee"),
-    CLUB_VOLUNTEER("Club Volunteer"),
-    CLUB_MEMBER("Club Member"),
-    E_CELL_MEMBER("E-Cell Member"),
     PLACEMENT_VOLUNTEER("Placement Volunteer")
 }
 

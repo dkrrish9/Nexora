@@ -35,7 +35,6 @@ fun QuickActionsSection(
 ) {
     val actions = listOf(
         QuickActionItem("Timetable", Icons.Outlined.DateRange, Color(0xFFE3F2FD), Color(0xFF1976D2), "timetable"),
-        QuickActionItem("Clubs", Icons.Outlined.Groups, Color(0xFFE1F5FE), Color(0xFF0288D1), "clubs_graph"),
         QuickActionItem("Mess", Icons.Outlined.RestaurantMenu, Color(0xFFFFF3E0), Color(0xFFF57C00), "mess_root"),
         QuickActionItem("Resources", Icons.Outlined.MenuBook, Color(0xFFFFFDE7), Color(0xFFFBC02D), "resources"),
         QuickActionItem("Assignments", Icons.Outlined.Assignment, Color(0xFFF3E5F5), Color(0xFF7B1FA2), "assignments"),

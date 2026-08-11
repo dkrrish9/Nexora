@@ -27,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.nexora.data.model.User
-import com.example.nexora.features.clubs.domain.model.Organization
 import com.example.nexora.features.dashboard.domain.model.*
 import com.example.nexora.features.events.domain.model.Event
 
@@ -273,7 +272,6 @@ private val StatTeal = Color(0xFF009688)
 fun ProfileStatsRow(
     attendancePct: Float,
     cgpa: Float,
-    clubsCount: Int,
     eventsCount: Int,
     achievementsCount: Int,
     reputation: Int,
@@ -283,10 +281,9 @@ fun ProfileStatsRow(
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MiniStatCard("Attendance", "${String.format("%.0f", attendancePct)}%", Icons.Outlined.CheckCircle, StatGreen, Modifier.weight(1f))
             MiniStatCard("CGPA", String.format("%.1f", cgpa), Icons.Outlined.Star, StatPurple, Modifier.weight(1f))
-            MiniStatCard("Clubs", clubsCount.toString(), Icons.Outlined.Groups, StatBlue, Modifier.weight(1f))
+            MiniStatCard("Events", eventsCount.toString(), Icons.Outlined.Event, StatAmber, Modifier.weight(1f))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MiniStatCard("Events", eventsCount.toString(), Icons.Outlined.Event, StatAmber, Modifier.weight(1f))
             MiniStatCard("Achievements", achievementsCount.toString(), Icons.Outlined.EmojiEvents, StatGold, Modifier.weight(1f))
             MiniStatCard("Reputation", reputation.toString(), Icons.Outlined.Verified, StatTeal, Modifier.weight(1f))
         }
@@ -711,62 +708,6 @@ private fun AchievementRow(
         if (isOwnProfile) {
             IconButton(onClick = { onDelete(achievement.id) }, modifier = Modifier.size(32.dp)) {
                 Icon(Icons.Outlined.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
-            }
-        }
-    }
-}
-
-
-// ═══════════════════════════════════════════════════════════════
-//  CLUBS LIST
-// ═══════════════════════════════════════════════════════════════
-
-@Composable
-fun ClubsList(
-    clubs: List<Organization>,
-    isOwnProfile: Boolean = false,
-    onClubClick: (String) -> Unit = {},
-    onExploreClick: () -> Unit = {},
-    modifier: Modifier = Modifier
-) {
-    Column(modifier = modifier.fillMaxWidth()) {
-        SectionHeader(
-            title = "Clubs & Societies",
-            icon = Icons.Outlined.Groups,
-            trailingAction = if (isOwnProfile && clubs.isEmpty()) {
-                {
-                    TextButton(onClick = onExploreClick) {
-                        Text("Explore", fontSize = 12.sp)
-                    }
-                }
-            } else null
-        )
-        Spacer(Modifier.height(8.dp))
-
-        if (clubs.isEmpty()) {
-            EmptyHint(
-                if (isOwnProfile) "No clubs joined yet. Explore campus clubs and societies."
-                else "Not a member of any clubs."
-            )
-        } else {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(clubs) { club ->
-                    Surface(
-                        modifier = Modifier
-                            .width(140.dp)
-                            .clickable { onClubClick(club.organizationId) },
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.5f),
-                        border = androidx.compose.foundation.BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant)
-                    ) {
-                        Column(Modifier.padding(12.dp)) {
-                            Icon(Icons.Default.Groups, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
-                            Spacer(Modifier.height(8.dp))
-                            Text(club.name, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(club.category.name, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
             }
         }
     }

@@ -7,8 +7,6 @@ import com.example.nexora.data.model.User
 import com.example.nexora.data.repository.AuthRepository
 import com.example.nexora.data.repository.UserRepository
 import com.example.nexora.features.academics.domain.repository.AcademicsRepository
-import com.example.nexora.features.clubs.domain.model.Organization
-import com.example.nexora.features.clubs.domain.repository.ClubsRepository
 import com.example.nexora.features.community.domain.repository.CommunityRepository
 import com.example.nexora.features.dashboard.domain.model.*
 import com.example.nexora.features.dashboard.domain.repository.ProfileRepository
@@ -34,7 +32,6 @@ data class ProfileUiState(
     val completeness: ProfileCompleteness = ProfileCompleteness(),
     val attendancePercentage: Float = 0f,
     val cgpa: Float = 0.0f,
-    val joinedClubs: List<Organization> = emptyList(),
     val registeredEvents: List<Event> = emptyList(),
     val communityStats: Map<String, Int> = mapOf(
         "posts" to 5,
@@ -51,7 +48,6 @@ class ProfileViewModel @Inject constructor(
     private val userRepository: UserRepository,
     private val profileRepository: ProfileRepository,
     private val academicsRepository: AcademicsRepository,
-    private val clubsRepository: ClubsRepository,
     private val eventsRepository: EventsRepository,
     private val communityRepository: CommunityRepository
 ) : ViewModel() {
@@ -133,18 +129,6 @@ class ProfileViewModel @Inject constructor(
                 profileRepository.observeLinkedAccounts(currentUid).collect { accounts ->
                     _uiState.update { state ->
                         val updatedState = state.copy(linkedAccounts = accounts)
-                        updatedState.copy(completeness = calculateCompleteness(updatedState))
-                    }
-                }
-            }
-
-            // 8. Observe Joined Clubs
-            launch {
-                clubsRepository.observeOrganizations().collect { orgs ->
-                    val userClubIds = _uiState.value.user?.joinedClubIds ?: emptyList()
-                    val joined = orgs.filter { it.organizationId in userClubIds || userClubIds.isEmpty() }.take(5)
-                    _uiState.update { state ->
-                        val updatedState = state.copy(joinedClubs = joined)
                         updatedState.copy(completeness = calculateCompleteness(updatedState))
                     }
                 }
@@ -247,14 +231,8 @@ class ProfileViewModel @Inject constructor(
             missing.add("Linked Accounts")
         }
 
-        if (state.joinedClubs.isNotEmpty() || u?.joinedClubIds?.isNotEmpty() == true) {
-            score += 20
-        } else {
-            missing.add("Joined Clubs")
-        }
-        
         if (u?.personalEmail?.isNotBlank() == true && u.phoneNumber.isNotBlank()) {
-            score += 20
+            score += 40
         } else {
             missing.add("Contact Information")
         }

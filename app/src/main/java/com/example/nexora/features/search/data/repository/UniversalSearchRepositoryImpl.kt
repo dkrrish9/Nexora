@@ -2,7 +2,6 @@ package com.example.nexora.features.search.data.repository
 
 import com.example.nexora.data.repository.UserRepository
 import com.example.nexora.features.academics.domain.repository.AcademicsRepository
-import com.example.nexora.features.clubs.domain.repository.ClubsRepository
 import com.example.nexora.features.community.domain.repository.CommunityRepository
 import com.example.nexora.features.dashboard.domain.repository.DashboardRepository
 import com.example.nexora.features.events.domain.repository.EventsRepository
@@ -30,7 +29,6 @@ class UniversalSearchRepositoryImpl @Inject constructor(
     private val academicsRepository: AcademicsRepository,
     private val resourceRepository: ResourceRepository,
     private val eventsRepository: EventsRepository,
-    private val clubsRepository: ClubsRepository,
     private val communityRepository: CommunityRepository,
     private val messRepository: MessRepository,
     private val dashboardRepository: DashboardRepository,
@@ -110,18 +108,6 @@ class UniversalSearchRepositoryImpl @Inject constructor(
                     matchScore = 0,
                     navigationRoute = "events_details/${it.eventId}",
                     date = it.startDate
-                )
-            }
-        }
-
-        val clubsFlow = clubsRepository.observeOrganizations().map { clubs ->
-            clubs.map {
-                SearchResult.ClubResult(
-                    id = it.organizationId,
-                    title = it.name,
-                    subtitle = it.category.name,
-                    matchScore = 0,
-                    navigationRoute = "organization_detail/${it.organizationId}"
                 )
             }
         }
@@ -215,7 +201,6 @@ class UniversalSearchRepositoryImpl @Inject constructor(
                 SearchResult.ModuleResult("mod3", "Marketplace", "Buy and sell items on campus", 0, "marketplace"),
                 SearchResult.ModuleResult("mod4", "Team Finder", "Find a team or recruit members", 0, "team_finder"),
                 SearchResult.ModuleResult("mod5", "Campus Discussions", "Join the conversation", 0, "discussions"),
-                SearchResult.ModuleResult("mod6", "Clubs & Organizations", "Explore campus organizations", 0, "clubs_list"),
                 SearchResult.ModuleResult("mod7", "Events", "Upcoming campus events", 0, "events_home"),
                 SearchResult.ModuleResult("mod8", "Academics", "View your academic details", 0, "timetable"),
                 SearchResult.ModuleResult("mod9", "Timetable", "View your daily classes", 0, "timetable"),
@@ -234,7 +219,7 @@ class UniversalSearchRepositoryImpl @Inject constructor(
         // Combine all flows into a master list
         val masterFlow = combine(
             listOf(
-                academicsFlow, resourcesFlow, eventsFlow, clubsFlow, 
+                academicsFlow, resourcesFlow, eventsFlow, 
                 communityFlow, lostFoundFlow, marketplaceFlow, teamsFlow, 
                 messFlow, messMenuFlow, moduleShortcutsFlow, peopleStateFlow
             )
@@ -281,7 +266,6 @@ class UniversalSearchRepositoryImpl @Inject constructor(
                         is SearchResult.AssignmentResult -> result.copy(matchScore = score)
                         is SearchResult.ResourceResult -> result.copy(matchScore = score)
                         is SearchResult.EventResult -> result.copy(matchScore = score)
-                        is SearchResult.ClubResult -> result.copy(matchScore = score)
                         is SearchResult.CommunityResult -> result.copy(matchScore = score)
                         is SearchResult.MessMenuResult -> result.copy(matchScore = score)
                         is SearchResult.AnnouncementResult -> result.copy(matchScore = score)
@@ -298,10 +282,6 @@ class UniversalSearchRepositoryImpl @Inject constructor(
 
     private fun triggerBackgroundIndexingIfMissing() {
         scope.launch {
-            if (!indexedModules.contains(SearchCategory.CLUBS)) {
-                clubsRepository.syncOrganizations()
-                indexedModules.add(SearchCategory.CLUBS)
-            }
             if (!indexedModules.contains(SearchCategory.RESOURCES)) {
                 // Not all repositories have explicit sync functions.
                 // For ones that don't, collecting the observe flow once ensures

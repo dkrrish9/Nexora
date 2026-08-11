@@ -24,9 +24,7 @@ data class OnboardingFormState(
     // Step 3 — Hostel
     val isDayScholar: Boolean = false,
     val hostelName: String = "",
-    // Step 4 — Clubs
-    val selectedClubIds: Set<String> = emptySet(),
-    // Step 5 — Roles
+    // Step 4 — Roles
     val pendingRoleRequests: Set<String> = emptySet()
 ) {
     /** Auto-generates batchId from year + branch */
@@ -79,7 +77,7 @@ class OnboardingViewModel @Inject constructor(
     private val _currentStep = MutableStateFlow(1)
     val currentStep: StateFlow<Int> = _currentStep.asStateFlow()
 
-    val totalSteps = 5
+    val totalSteps = 4
 
     // ---- Form update functions ----
 
@@ -90,14 +88,6 @@ class OnboardingViewModel @Inject constructor(
     fun updateSemester(value: String) = _form.update { it.copy(semester = value) }
     fun updateIsDayScholar(value: Boolean) = _form.update { it.copy(isDayScholar = value) }
     fun updateHostelName(value: String) = _form.update { it.copy(hostelName = value) }
-
-    fun toggleClub(clubId: String) {
-        _form.update { state ->
-            val updated = state.selectedClubIds.toMutableSet()
-            if (clubId in updated) updated.remove(clubId) else updated.add(clubId)
-            state.copy(selectedClubIds = updated)
-        }
-    }
 
     fun toggleRole(role: String) {
         _form.update { state ->
@@ -137,7 +127,7 @@ class OnboardingViewModel @Inject constructor(
             semester = state.semester.toIntOrNull() ?: 1,
             hostelStatus = state.hostelStatus,
             batchId = state.generateBatchId(),
-            joinedClubIds = state.selectedClubIds.toList(),
+            joinedClubIds = emptyList(),
             pendingRoleRequests = state.pendingRoleRequests.toList(),
             roles = listOf("Student")
         )

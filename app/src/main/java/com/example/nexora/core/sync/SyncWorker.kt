@@ -9,8 +9,6 @@ import androidx.work.WorkerParameters
 import com.example.nexora.data.local.PendingSyncDao
 import com.example.nexora.data.local.PendingSyncEntity
 import com.example.nexora.features.community.domain.model.*
-import com.example.nexora.features.clubs.domain.model.OrgApplication
-import com.example.nexora.features.clubs.domain.model.OrgAnnouncement
 import com.example.nexora.features.events.domain.model.EventRegistration
 import com.example.nexora.features.calendar.domain.model.PersonalTask
 import com.example.nexora.features.mess.domain.model.Feedback
@@ -164,26 +162,6 @@ class SyncWorker @AssistedInject constructor(
             "DELETE_MARKETPLACE_LISTING" -> {
                 val id = action.serializedData
                 firestore.collection("marketplace").document(id).delete().await()
-                true
-            }
-            "JOIN_CLUB" -> {
-                val application = fromJson<OrgApplication>(action.serializedData) ?: return false
-                firestore.collection("organizations").document(application.organizationId)
-                    .collection("applications")
-                    .document(application.applicationId)
-                    .set(application)
-                    .await()
-                true
-            }
-            "LEAVE_CLUB" -> {
-                val data = fromJson<Map<String, String>>(action.serializedData) ?: return false
-                val orgId = data["organizationId"] ?: return false
-                val memberId = data["memberId"] ?: return false
-                firestore.collection("organizations").document(orgId)
-                    .collection("members")
-                    .document(memberId)
-                    .delete()
-                    .await()
                 true
             }
             "REGISTER_EVENT" -> {

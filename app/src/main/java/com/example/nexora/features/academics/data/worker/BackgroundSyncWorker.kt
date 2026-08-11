@@ -11,7 +11,6 @@ import com.example.nexora.data.repository.UserRepository
 import com.example.nexora.features.academics.domain.model.AssignmentStatus
 import com.example.nexora.features.academics.domain.repository.AcademicsRepository
 import com.example.nexora.features.academics.domain.repository.GoogleClassroomRepository
-import com.example.nexora.features.clubs.domain.repository.ClubsRepository
 import com.example.nexora.features.dashboard.domain.repository.DashboardRepository
 import com.example.nexora.features.events.domain.repository.EventsRepository
 import com.example.nexora.features.notifications.domain.model.Notification
@@ -39,7 +38,6 @@ class BackgroundSyncWorker @AssistedInject constructor(
     private val userRepository: UserRepository,
     private val googleClassroomRepository: GoogleClassroomRepository,
     private val eventsRepository: EventsRepository,
-    private val clubsRepository: ClubsRepository,
     private val dashboardRepository: DashboardRepository,
     private val notificationsRepository: NotificationsRepository,
     private val alarmScheduler: AlarmScheduler,
@@ -135,58 +133,7 @@ class BackgroundSyncWorker @AssistedInject constructor(
                     Log.e("BackgroundSync", "Events sync failed", e)
                 }
 
-                // 4. Sync Clubs (and alarms)
-                try {
-                    clubsRepository.syncOrganizations()
-                    val orgs = clubsRepository.observeOrganizations().first()
-                    val now = System.currentTimeMillis()
-                    for (org in orgs) {
-                        clubsRepository.syncOrgAnnouncements(org.organizationId)
-                        if (org.hasChildren) {
-                            clubsRepository.syncChildOrganizations(org.organizationId)
-                            val children = clubsRepository.observeChildOrganizations(org.organizationId).first()
-                            for (child in children) {
-                                clubsRepository.syncOrgAnnouncements(child.childId)
-                            }
-                        }
-                        if (org.recruitmentOpen && org.currentRecruitmentCycleId != null) {
-                            val cycleResult = clubsRepository.getRecruitmentCycle(org.organizationId, null)
-                            if (cycleResult.isSuccess) {
-                                val cycle = cycleResult.getOrNull()
-                                if (cycle != null && cycle.status == com.example.nexora.features.clubs.domain.model.RecruitmentStatus.OPEN && cycle.deadline != null && cycle.deadline > now) {
-                                    val triggerTime = cycle.deadline - (2 * 60 * 60 * 1000L) // 2 hours before
-                                    
-                                    val notif = Notification(
-                                        id = "club_deadline_${cycle.cycleId}",
-                                        recipientId = uid,
-                                        title = "Application Deadline Approaching",
-                                        message = "Recruitment for ${org.name} closes in 2 hours!",
-                                        type = NotificationType.SYSTEM,
-                                        targetType = TargetType.CLUB,
-                                        targetId = cycle.orgId,
-                                        category = NotificationCategory.CLUB,
-                                        priority = NotificationPriority.HIGH,
-                                        deliveryType = com.example.nexora.features.notifications.domain.model.DeliveryType.BOTH
-                                    )
-
-                                    if (triggerTime > now) {
-                                        alarmScheduler.scheduleNotification(notif, triggerTime)
-                                    } else if (cycle.deadline > now) {
-                                        val key = "fired_${notif.id}"
-                                        if (!prefs.getBoolean(key, false)) {
-                                            alarmScheduler.scheduleNotification(notif, now + 1000L)
-                                            prefs.edit().putBoolean(key, true).apply()
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                } catch (e: Exception) {
-                    Log.e("BackgroundSync", "Clubs sync failed", e)
-                }
-
-                // 5. Sync Mess Menu
+                // 4. Sync Mess Menu
                 try {
                     val messMenu = dashboardRepository.observeTodayMessMenu().first()
                     val cal = Calendar.getInstance(TimeZone.getDefault())

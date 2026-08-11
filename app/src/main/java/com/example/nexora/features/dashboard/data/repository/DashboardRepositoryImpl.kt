@@ -3,7 +3,6 @@ package com.example.nexora.features.dashboard.data.repository
 import com.example.nexora.data.local.UserDao
 import com.example.nexora.data.repository.AuthRepository
 import com.example.nexora.features.academics.domain.repository.AcademicsRepository
-import com.example.nexora.features.clubs.domain.repository.ClubsRepository
 import com.example.nexora.features.dashboard.domain.model.AnnouncementModel
 import com.example.nexora.features.dashboard.domain.model.*
 import com.example.nexora.features.dashboard.domain.repository.DashboardRepository
@@ -24,7 +23,6 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import com.example.nexora.features.academics.domain.repository.PersonalAttendanceRepository
 import com.example.nexora.features.dashboard.domain.model.SubjectAttendanceModel
-import kotlinx.coroutines.flow.combine
 import kotlin.math.ceil
 
 @Singleton
@@ -32,7 +30,6 @@ class DashboardRepositoryImpl @Inject constructor(
     private val academicsRepository: AcademicsRepository,
     private val messRepository: MessRepository,
     private val eventsRepository: EventsRepository,
-    private val clubsRepository: ClubsRepository,
     private val personalAttendanceRepository: PersonalAttendanceRepository,
     private val authRepository: AuthRepository,
     private val userDao: UserDao
@@ -238,45 +235,16 @@ class DashboardRepositoryImpl @Inject constructor(
         ))
     }
 
-    override fun observeAnnouncements(): Flow<List<AnnouncementModel>> = combine(
-        messRepository.observeAnnouncements(),
-        clubsRepository.observeAllOrgAnnouncements()
-    ) { mess, clubs ->
-        val allAnnouncements = mutableListOf<Pair<Long, AnnouncementModel>>()
-        
-        mess.forEach {
-            allAnnouncements.add(
-                it.date to AnnouncementModel(
-                    id = it.announcementId,
-                    title = it.title,
-                    date = SimpleDateFormat("dd MMM", Locale.getDefault()).format(Date(it.date)),
-                    sender = "Mess: ${it.postedBy}",
-                    route = "mess_root"
-                )
+    override fun observeAnnouncements(): Flow<List<AnnouncementModel>> = messRepository.observeAnnouncements().map { mess ->
+        mess.map {
+            AnnouncementModel(
+                id = it.announcementId,
+                title = it.title,
+                date = SimpleDateFormat("dd MMM", Locale.getDefault()).format(Date(it.date)),
+                sender = "Mess: ${it.postedBy}",
+                route = "mess_root"
             )
-        }
-        
-        clubs.forEach {
-            // Check if it's a child org
-            val isChild = clubsRepository.getChildOrganizationById(it.orgId).isSuccess
-            val route = if (isChild) {
-                "child_org_detail/${it.orgId}?initialTab=Announcements"
-            } else {
-                "organization_detail/${it.orgId}?initialTab=Announcements"
-            }
-
-            allAnnouncements.add(
-                it.timestamp to AnnouncementModel(
-                    id = it.id,
-                    title = it.title,
-                    date = SimpleDateFormat("dd MMM", Locale.getDefault()).format(Date(it.timestamp)),
-                    sender = "Club: ${it.authorName}",
-                    route = route
-                )
-            )
-        }
-        
-        allAnnouncements.sortedByDescending { it.first }.map { it.second }.take(10)
+        }.take(10)
     }.catch { emit(emptyList()) }
 
     private suspend fun getCurrentUserEntity() = try {

@@ -203,21 +203,28 @@ fun RoleRequestDialog(
 ) {
     var expanded by remember { mutableStateOf(false) }
     
-    val normalizedUserRoles = remember(userRoles) { userRoles.map { it.lowercase() } }
-    val normalizedPendingRoles = remember(pendingRequests) { pendingRequests.map { it.lowercase() } }
+    val normalizedUserRoles = remember(userRoles) { userRoles.map { it.lowercase().trim() } }
+    val normalizedRequests = remember(pendingRequests) { pendingRequests.map { it.lowercase().trim() } }
 
-    val availableRoles = remember(normalizedUserRoles, normalizedPendingRoles) {
+    val availableRoles = remember(normalizedUserRoles, normalizedRequests) {
         RoleRequestType.values().filter { roleType ->
-            val roleKey = roleType.name.lowercase()
-            val isAlreadyHasCR = (roleType == RoleRequestType.CR) && (normalizedUserRoles.contains("cr") || normalizedUserRoles.contains("class_representative"))
-            val isPendingCR = (roleType == RoleRequestType.CR) && (normalizedPendingRoles.contains("cr") || normalizedPendingRoles.contains("class_representative"))
+            val roleName = roleType.name.lowercase().trim()
+            val roleDisplay = roleType.displayName.lowercase().trim()
             
-            !isAlreadyHasCR && !isPendingCR
+            val isPossessed = normalizedUserRoles.any { r ->
+                r == roleName || r == roleDisplay || (roleType == RoleRequestType.CR && (r == "cr" || r == "class_representative"))
+            }
+            
+            val isAlreadyApplied = normalizedRequests.any { req ->
+                req == roleName || req == roleDisplay || (roleType == RoleRequestType.CR && (req == "cr" || req == "class_representative"))
+            }
+            
+            !isPossessed && !isAlreadyApplied
         }
     }
 
     var selectedRole by remember(availableRoles) { 
-        mutableStateOf(availableRoles.firstOrNull() ?: RoleRequestType.MESS_COMMITTEE) 
+        mutableStateOf(availableRoles.firstOrNull()) 
     }
 
     AlertDialog(
@@ -235,7 +242,7 @@ fun RoleRequestDialog(
                         onExpandedChange = { expanded = it }
                     ) {
                         OutlinedTextField(
-                            value = selectedRole.displayName,
+                            value = selectedRole?.displayName ?: "No Roles Available",
                             onValueChange = {},
                             readOnly = true,
                             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
@@ -260,8 +267,8 @@ fun RoleRequestDialog(
             }
         },
         confirmButton = {
-            if (availableRoles.isNotEmpty()) {
-                Button(onClick = { onSubmit(selectedRole) }) { Text("Submit Request") }
+            if (availableRoles.isNotEmpty() && selectedRole != null) {
+                Button(onClick = { selectedRole?.let { onSubmit(it) } }) { Text("Submit Request") }
             }
         },
         dismissButton = {

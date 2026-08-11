@@ -158,10 +158,10 @@ fun RoleRequestsCard(
                         }
                         
                         // Status Badge
-                        val (containerColor, contentColor) = when (request.status.name.lowercase()) {
-                            "approved" -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
-                            "rejected" -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
-                            else -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
+                        val (containerColor, contentColor, statusText) = when (request.status.name.uppercase()) {
+                            "APPROVED" -> Triple(androidx.compose.ui.graphics.Color(0xFFE8F5E9), androidx.compose.ui.graphics.Color(0xFF2E7D32), "✓ APPROVED")
+                            "REJECTED" -> Triple(androidx.compose.ui.graphics.Color(0xFFFFEBEE), androidx.compose.ui.graphics.Color(0xFFC62828), "✕ REJECTED")
+                            else -> Triple(androidx.compose.ui.graphics.Color(0xFFFFF8E1), androidx.compose.ui.graphics.Color(0xFFF57F17), "⏳ PENDING")
                         }
                         
                         Surface(
@@ -170,7 +170,7 @@ fun RoleRequestsCard(
                             modifier = Modifier.padding(start = 8.dp)
                         ) {
                             Text(
-                                text = request.status.name.replace("_", " ").lowercase().replaceFirstChar { it.uppercase() },
+                                text = statusText,
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                 color = contentColor,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)

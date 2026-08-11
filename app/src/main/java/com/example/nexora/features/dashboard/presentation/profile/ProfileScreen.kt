@@ -129,7 +129,7 @@ fun ProfileScreen(
             if (showRoleRequest) {
                 RoleRequestDialog(
                     userRoles = uiState.user?.roles ?: emptyList(),
-                    pendingRequests = uiState.roleRequests.filter { it.status == com.example.nexora.features.dashboard.domain.model.RoleRequestStatus.PENDING }.map { it.requestedRole },
+                    pendingRequests = uiState.roleRequests.map { it.requestedRole },
                     onDismiss = { showRoleRequest = false },
                     onSubmit = { roleType ->
                         showRoleRequest = false

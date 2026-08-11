@@ -53,8 +53,8 @@ fun AttendanceSection(
         Surface(
             shape = RoundedCornerShape(24.dp),
             color = MaterialTheme.colorScheme.surface,
-            shadowElevation = 2.dp,
-            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+            shadowElevation = 0.dp,
+            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -86,13 +86,12 @@ fun AttendanceSection(
                                     .fillMaxWidth()
                                     .padding(16.dp)
                             ) {
-                                // Show up to 4 subjects to keep dashboard compact
-                                attendance.subjects.take(4).forEachIndexed { index, subject ->
+                                attendance.subjects.forEachIndexed { index, subject ->
                                     SubjectAttendanceRow(subject = subject)
-                                    if (index < minOf(attendance.subjects.size, 4) - 1) {
+                                    if (index < attendance.subjects.size - 1) {
                                         HorizontalDivider(
-                                            modifier = Modifier.padding(vertical = 8.dp),
-                                            color = MaterialTheme.colorScheme.surfaceVariant
+                                            modifier = Modifier.padding(vertical = 10.dp),
+                                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
                                         )
                                     }
                                 }

@@ -358,12 +358,39 @@ object WidgetContentRenderer {
             return
         }
 
+        val user = userDao.getUserById(currentUser.uid)
+        if (user == null || user.branch.isBlank()) {
+            views.setViewVisibility(R.id.widget_attendance_percentage, View.GONE)
+            views.setViewVisibility(R.id.widget_subjects_label, View.GONE)
+            views.setViewVisibility(R.id.widget_subjects_list, View.GONE)
+            views.setTextViewText(R.id.widget_title, "Attendance")
+            views.setTextViewText(R.id.widget_status_text, "Profile setup required")
+            applyWidgetTheme(context, views, widgetPrefManager, R.id.widget_container, listOf(R.id.widget_title, R.id.widget_target_text), listOf(R.id.widget_status_text))
+            appWidgetManager.updateAppWidget(appWidgetId, views)
+            return
+        }
+
         val configType = prefs.getString("attendance_type_$appWidgetId", "OVERALL")
         val configSubject = prefs.getString("attendance_subject_$appWidgetId", "")
 
         val records = try {
             withTimeoutOrNull(3000L) {
-                academicsRepository.observeAttendance(currentUser.uid).first()
+                val subjectsFlow = academicsRepository.observeSubjects(user.branch, user.semester)
+                val attendanceFlow = academicsRepository.observeAttendance(currentUser.uid)
+                kotlinx.coroutines.flow.combine(subjectsFlow, attendanceFlow) { subjects, records ->
+                    subjects.map { subject ->
+                        val record = records.find { it.subjectName == subject.subjectName }
+                        record ?: com.example.nexora.features.academics.domain.model.AttendanceRecord(
+                            id = "empty_${subject.id}",
+                            subjectName = subject.subjectName,
+                            classesAttended = 0,
+                            totalClasses = 0,
+                            branch = user.branch,
+                            semester = user.semester,
+                            studentId = user.rollNumber
+                        )
+                    }
+                }.first()
             } ?: emptyList()
         } catch (e: Exception) {
             emptyList()

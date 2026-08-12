@@ -16,6 +16,7 @@ import android.content.Context
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -98,17 +99,23 @@ class AttendanceViewModel @Inject constructor(
                     onTargetClassSelected(targetBranch, targetSemester)
                 }
 
-                academicsRepository.observeAttendance(user.rollNumber.uppercase(), isGlobal = false).collect { records ->
-                    val finalRecords = if (records.isEmpty()) {
-                        listOf(
-                            AttendanceRecord(id = "default_ds", subjectName = "Data Structures & Algorithms", classesAttended = 24, totalClasses = 28, branch = user.branch, semester = user.semester, studentId = user.rollNumber),
-                            AttendanceRecord(id = "default_os", subjectName = "Operating Systems", classesAttended = 22, totalClasses = 26, branch = user.branch, semester = user.semester, studentId = user.rollNumber),
-                            AttendanceRecord(id = "default_dbms", subjectName = "Database Management Systems", classesAttended = 20, totalClasses = 24, branch = user.branch, semester = user.semester, studentId = user.rollNumber),
-                            AttendanceRecord(id = "default_cn", subjectName = "Computer Networks", classesAttended = 19, totalClasses = 22, branch = user.branch, semester = user.semester, studentId = user.rollNumber),
-                            AttendanceRecord(id = "default_se", subjectName = "Software Engineering", classesAttended = 25, totalClasses = 28, branch = user.branch, semester = user.semester, studentId = user.rollNumber)
+                academicsRepository.observeSubjects(user.branch, user.semester).combine(
+                    academicsRepository.observeAttendance(user.rollNumber.uppercase(), isGlobal = false)
+                ) { subjects, records ->
+                    val finalRecords = subjects.map { subject ->
+                        val existingRecord = records.find { it.subjectName == subject.subjectName }
+                        existingRecord ?: AttendanceRecord(
+                            id = "empty_${subject.id}",
+                            subjectName = subject.subjectName,
+                            classesAttended = 0,
+                            totalClasses = 0,
+                            branch = user.branch,
+                            semester = user.semester,
+                            studentId = user.rollNumber
                         )
-                    } else records
-
+                    }
+                    finalRecords
+                }.collect { finalRecords ->
                     _state.value = _state.value.copy(
                         records = finalRecords,
                         isLoading = false

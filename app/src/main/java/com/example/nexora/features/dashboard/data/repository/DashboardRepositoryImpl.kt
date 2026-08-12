@@ -128,21 +128,25 @@ class DashboardRepositoryImpl @Inject constructor(
         val user = getCurrentUserEntity() ?: return@flow emit(AttendanceModel(emptyList()))
         
         combine(
+            academicsRepository.observeSubjects(user.branch, user.semester),
             academicsRepository.observeAttendance(user.rollNumber.uppercase()),
             personalAttendanceRepository.observeActivities(user.uid),
             personalAttendanceRepository.observeAllAttendanceRecords(user.uid)
-        ) { mainRecords, personalActivities, personalRecords ->
+        ) { subjectsList, mainRecords, personalActivities, personalRecords ->
             val subjects = mutableListOf<SubjectAttendanceModel>()
             
-            val effectiveMainRecords = if (mainRecords.isEmpty()) {
-                listOf(
-                    com.example.nexora.features.academics.domain.model.AttendanceRecord(id = "default_ds", subjectName = "Data Structures & Algorithms", classesAttended = 24, totalClasses = 28, branch = user.branch, semester = user.semester, studentId = user.rollNumber),
-                    com.example.nexora.features.academics.domain.model.AttendanceRecord(id = "default_os", subjectName = "Operating Systems", classesAttended = 22, totalClasses = 26, branch = user.branch, semester = user.semester, studentId = user.rollNumber),
-                    com.example.nexora.features.academics.domain.model.AttendanceRecord(id = "default_dbms", subjectName = "Database Management Systems", classesAttended = 20, totalClasses = 24, branch = user.branch, semester = user.semester, studentId = user.rollNumber),
-                    com.example.nexora.features.academics.domain.model.AttendanceRecord(id = "default_cn", subjectName = "Computer Networks", classesAttended = 19, totalClasses = 22, branch = user.branch, semester = user.semester, studentId = user.rollNumber),
-                    com.example.nexora.features.academics.domain.model.AttendanceRecord(id = "default_se", subjectName = "Software Engineering", classesAttended = 25, totalClasses = 28, branch = user.branch, semester = user.semester, studentId = user.rollNumber)
+            val effectiveMainRecords = subjectsList.map { subject ->
+                val record = mainRecords.find { it.subjectName == subject.subjectName }
+                record ?: com.example.nexora.features.academics.domain.model.AttendanceRecord(
+                    id = "empty_${subject.id}",
+                    subjectName = subject.subjectName,
+                    classesAttended = 0,
+                    totalClasses = 0,
+                    branch = user.branch,
+                    semester = user.semester,
+                    studentId = user.rollNumber
                 )
-            } else mainRecords
+            }
 
             // Map main subjects
             effectiveMainRecords.forEach { record ->

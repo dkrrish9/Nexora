@@ -175,15 +175,33 @@ class ProfileViewModel @Inject constructor(
 
             // 10. Academics calculation (Attendance)
             launch {
-                academicsRepository.observeAttendance(currentUid).collect { records ->
-                    if (records.isNotEmpty()) {
-                        val totalClasses = records.sumOf { it.totalClasses }
-                        val attendedClasses = records.sumOf { it.classesAttended }
-                        if (totalClasses > 0) {
-                            val pct = (attendedClasses.toFloat() / totalClasses.toFloat()) * 100f
+                val userFlow = userRepository.observeUser(currentUid)
+                userFlow.collect { user ->
+                    if (user != null) {
+                        kotlinx.coroutines.flow.combine(
+                            academicsRepository.observeSubjects(user.branch, user.semester),
+                            academicsRepository.observeAttendance(currentUid)
+                        ) { subjects, records ->
+                            subjects.map { subject ->
+                                val record = records.find { it.subjectName == subject.subjectName }
+                                record ?: com.example.nexora.features.academics.domain.model.AttendanceRecord(
+                                    id = "empty_${subject.id}",
+                                    subjectName = subject.subjectName,
+                                    classesAttended = 0,
+                                    totalClasses = 0,
+                                    branch = user.branch,
+                                    semester = user.semester,
+                                    studentId = user.rollNumber
+                                )
+                            }
+                        }.collect { allRecords ->
+                            val totalClasses = allRecords.sumOf { it.totalClasses }
+                            val attendedClasses = allRecords.sumOf { it.classesAttended }
+                            val pct = if (totalClasses > 0) (attendedClasses.toFloat() / totalClasses.toFloat()) * 100f else 0f
+                            
                             _uiState.update { it.copy(
                                 attendancePercentage = pct,
-                                attendanceRecords = records
+                                attendanceRecords = allRecords
                             ) }
                         }
                     }

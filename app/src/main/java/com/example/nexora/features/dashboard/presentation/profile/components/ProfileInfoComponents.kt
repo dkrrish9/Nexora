@@ -275,20 +275,21 @@ fun SkillsSection(
                     skills.forEach { skill ->
                         Surface(
                             shape = RoundedCornerShape(8.dp),
-                            color = getColorForString(skill.name)
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.5f))
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)) {
                                 Text(
                                     text = skill.name,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = getOnColorForString(skill.name)
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer
                                 )
                                 if (isOwnProfile) {
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Icon(
                                         imageVector = Icons.Default.Close,
                                         contentDescription = "Delete Skill",
-                                        tint = getOnColorForString(skill.name),
+                                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                         modifier = Modifier.size(16.dp).clickable { onDeleteSkill(skill.id) }
                                     )
                                 }

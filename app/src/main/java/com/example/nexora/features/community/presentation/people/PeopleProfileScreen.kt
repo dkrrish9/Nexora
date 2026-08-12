@@ -70,14 +70,7 @@ fun PeopleProfileScreen(
                         )
                     }
 
-                    // Quick Statistics
-                    item {
-                        QuickStatistics(
-                            achievementsCount = uiState.achievements.size,
-                            eventsCount = 0, // Events are private or not fetched for now
-                            reputation = user.communityReputation
-                        )
-                    }
+
 
                     // Personal Information (privacy-gated inside or we can just pass filtered user)
                     item {
@@ -133,13 +126,7 @@ fun PeopleProfileScreen(
                     if (privacy.showCommunityProfile) {
                         item {
                             CommunityActivitySection(
-                                stats = mapOf(
-                                    "posts" to 5,
-                                    "replies" to 14,
-                                    "marketplace" to 2,
-                                    "teamFinder" to 3,
-                                    "lostFound" to 1
-                                )
+                                stats = uiState.communityStats
                             )
                         }
                     }

@@ -52,7 +52,10 @@ fun AnnouncementsSection(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f)
+            ) {
                 Icon(
                     imageVector = Icons.Default.Campaign,
                     contentDescription = "Announcements",
@@ -64,11 +67,15 @@ fun AnnouncementsSection(
                     text = "Latest Announcements",
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
             }
 
             if (isCR) {
+                Spacer(modifier = Modifier.width(8.dp))
                 Button(
                     onClick = { showPostDialog = true },
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
@@ -87,7 +94,8 @@ fun AnnouncementsSection(
                     Text(
                         text = "Post CR",
                         fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
                     )
                 }
             }
@@ -276,7 +284,7 @@ fun PostCRAnnouncementDialog(
         onDismissRequest = onDismiss,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("📢 Post CR Announcement", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text("Post CR Announcement", fontWeight = FontWeight.Bold, fontSize = 18.sp)
             }
         },
         text = {

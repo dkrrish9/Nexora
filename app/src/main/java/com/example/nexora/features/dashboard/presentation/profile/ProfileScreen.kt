@@ -236,14 +236,7 @@ fun ProfileScreen(
                         )
                     }
 
-                    // Quick Statistics
-                    item {
-                        QuickStatistics(
-                            achievementsCount = uiState.achievements.size,
-                            eventsCount = uiState.registeredEvents.size,
-                            reputation = (uiState.completeness.percentage * 2)
-                        )
-                    }
+
 
                     // Personal Information
                     item {

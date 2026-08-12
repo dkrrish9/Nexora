@@ -35,6 +35,7 @@ data class PeopleProfileUiState(
     val skills: List<com.example.nexora.features.dashboard.domain.model.Skill> = emptyList(),
     val achievements: List<com.example.nexora.features.dashboard.domain.model.Achievement> = emptyList(),
     val linkedAccounts: com.example.nexora.features.dashboard.domain.model.LinkedAccounts = com.example.nexora.features.dashboard.domain.model.LinkedAccounts(),
+    val communityStats: Map<String, Int> = emptyMap(),
     val isCurrentUser: Boolean = false,
     val isLoading: Boolean = true,
     val errorMessage: String? = null
@@ -114,6 +115,31 @@ class PeopleViewModel @Inject constructor(
             launch {
                 val linkedAccounts = profileRepository.getLinkedAccountsRemote(uid).getOrDefault(com.example.nexora.features.dashboard.domain.model.LinkedAccounts())
                 _profileUiState.update { it.copy(linkedAccounts = linkedAccounts) }
+            }
+            launch {
+                kotlinx.coroutines.flow.combine(
+                    repository.getDiscussions(),
+                    repository.getLostFoundItems(),
+                    repository.getMarketplaceListings(),
+                    repository.getTeams(),
+                    repository.getCommentsByUser(uid)
+                ) { discussions, lostFounds, marketplace, teams, comments ->
+                    val userPosts = discussions.count { it.authorId == uid }
+                    val userMarketplace = marketplace.count { it.sellerId == uid }
+                    val userTeams = teams.count { it.leaderId == uid }
+                    val userLostFound = lostFounds.count { it.reporterId == uid }
+                    val userReplies = comments.size
+                    
+                    mapOf(
+                        "posts" to userPosts,
+                        "replies" to userReplies,
+                        "marketplace" to userMarketplace,
+                        "teamFinder" to userTeams,
+                        "lostFound" to userLostFound
+                    )
+                }.collect { stats ->
+                    _profileUiState.update { it.copy(communityStats = stats) }
+                }
             }
             try {
                 userRepository.getUser(uid)

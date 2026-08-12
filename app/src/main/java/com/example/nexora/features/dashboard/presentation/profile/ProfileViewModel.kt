@@ -397,6 +397,22 @@ class ProfileViewModel @Inject constructor(
     fun submitRoleRequest(requestedRole: String, organization: String, reason: String, docUri: Uri?) {
         val uid = authRepository.getCurrentUser()?.uid ?: return
         val userName = _uiState.value.user?.name ?: "Student"
+        
+        // Anti-duplicate check
+        val existingRole = _uiState.value.roleRequests.find { 
+            it.requestedRole.equals(requestedRole, ignoreCase = true) || 
+            (requestedRole.equals("CR", ignoreCase = true) && (it.requestedRole.equals("Class Representative", ignoreCase = true) || it.requestedRole.equals("CR", ignoreCase = true)))
+        }
+        val userRoles = _uiState.value.user?.roles ?: emptyList()
+        val alreadyPossessed = userRoles.any { r -> 
+            r.equals(requestedRole, ignoreCase = true) || (requestedRole.equals("CR", ignoreCase = true) && (r.equals("cr", ignoreCase = true) || r.equals("class_representative", ignoreCase = true)))
+        }
+
+        if (alreadyPossessed || existingRole != null) {
+            _uiState.update { it.copy(errorMessage = "You have already requested or possessed this role.") }
+            return
+        }
+
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
             val req = RoleRequest(

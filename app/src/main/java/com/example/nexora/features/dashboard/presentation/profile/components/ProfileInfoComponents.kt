@@ -7,6 +7,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -129,7 +130,12 @@ fun RoleRequestsCard(
                 }
             }
 
-            if (requests.isEmpty()) {
+            val displayRequests = remember(requests) {
+                requests.sortedByDescending { it.createdAt }
+                    .distinctBy { it.requestedRole.lowercase().trim() }
+            }
+
+            if (displayRequests.isEmpty()) {
                 Text(
                     text = "No role requests submitted yet.",
                     style = MaterialTheme.typography.bodyMedium,
@@ -138,7 +144,16 @@ fun RoleRequestsCard(
                 )
             } else {
                 Spacer(modifier = Modifier.height(8.dp))
-                requests.forEach { request ->
+                displayRequests.forEach { request ->
+                    val roleTitle = when (request.requestedRole.uppercase().trim()) {
+                        "CR", "CLASS_REPRESENTATIVE", "CLASS REPRESENTATIVE (CR)" -> "Class Representative (CR)"
+                        "MESS_COMMITTEE", "MESS COMMITTEE" -> "Mess Committee"
+                        "EVENT_MANAGER", "EVENT MANAGER" -> "Event Manager"
+                        "SENIOR_EVENT_MANAGER", "SENIOR EVENT MANAGER" -> "Senior Event Manager"
+                        "PLACEMENT_CELL", "PLACEMENT CELL" -> "Placement Cell"
+                        else -> request.requestedRole.replace("_", " ").lowercase().split(" ").joinToString(" ") { it.replaceFirstChar { c -> c.uppercase() } }
+                    }
+
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -146,7 +161,7 @@ fun RoleRequestsCard(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = request.requestedRole,
+                                text = roleTitle,
                                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -177,7 +192,7 @@ fun RoleRequestsCard(
                             )
                         }
                     }
-                    if (request != requests.last()) {
+                    if (request != displayRequests.last()) {
                         HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.1f))
                     }
                 }

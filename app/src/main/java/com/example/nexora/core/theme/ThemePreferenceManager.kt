@@ -23,7 +23,6 @@ class ThemePreferenceManager @Inject constructor(
     private val LANGUAGE_KEY = stringPreferencesKey("language")
     private val HIGH_CONTRAST_KEY = booleanPreferencesKey("accessibility_high_contrast")
     private val REDUCE_ANIMATIONS_KEY = booleanPreferencesKey("accessibility_reduce_animations")
-    private val LARGER_TEXT_KEY = booleanPreferencesKey("accessibility_larger_text")
     private val IMPROVE_TOUCH_TARGETS_KEY = booleanPreferencesKey("accessibility_improve_touch_targets")
     private val LAST_SYNC_TIME_KEY = longPreferencesKey("last_sync_time")
 
@@ -62,10 +61,6 @@ class ThemePreferenceManager @Inject constructor(
 
     val reduceAnimations: Flow<Boolean> = context.dataStore.data.map { preferences ->
         preferences[REDUCE_ANIMATIONS_KEY] ?: false
-    }
-
-    val largerText: Flow<Boolean> = context.dataStore.data.map { preferences ->
-        preferences[LARGER_TEXT_KEY] ?: false
     }
 
     val improveTouchTargets: Flow<Boolean> = context.dataStore.data.map { preferences ->
@@ -111,12 +106,6 @@ class ThemePreferenceManager @Inject constructor(
     suspend fun saveReduceAnimations(enabled: Boolean) {
         context.dataStore.edit { preferences ->
             preferences[REDUCE_ANIMATIONS_KEY] = enabled
-        }
-    }
-
-    suspend fun saveLargerText(enabled: Boolean) {
-        context.dataStore.edit { preferences ->
-            preferences[LARGER_TEXT_KEY] = enabled
         }
     }
 

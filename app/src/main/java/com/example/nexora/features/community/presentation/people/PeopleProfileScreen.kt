@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -70,52 +71,73 @@ fun PeopleProfileScreen(
                         )
                     }
 
-
-
-                    // Personal Information (privacy-gated inside or we can just pass filtered user)
-                    item {
-                        PersonalInformationCard(
-                            user = user,
-                            onEditClick = {}, // Not allowed
-                            isOwnProfile = false,
-                            privacySettings = privacy
-                        )
-                    }
-
-                    // Skills (privacy-gated)
-                    if (uiState.skills.isNotEmpty() && privacy.showSkills) {
+                    if (!privacy.isPublicProfile) {
                         item {
-                            SkillsSection(
-                                skills = uiState.skills,
-                                onAddClick = {},
-                                onDeleteSkill = {},
-                                onViewAllClick = {},
-                                isOwnProfile = false
+                            Spacer(modifier = Modifier.height(32.dp))
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Lock,
+                                    contentDescription = "Private Profile",
+                                    modifier = Modifier.size(64.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Spacer(modifier = Modifier.height(16.dp))
+                                Text(
+                                    text = "This profile is private",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    } else {
+                        // Personal Information (privacy-gated inside or we can just pass filtered user)
+                        item {
+                            PersonalInformationCard(
+                                user = user,
+                                onEditClick = {}, // Not allowed
+                                isOwnProfile = false,
+                                privacySettings = privacy
                             )
                         }
-                    }
 
-                    // Achievements (privacy-gated)
-                    if (uiState.achievements.isNotEmpty() && privacy.showAchievements) {
-                        item {
-                            AchievementsSection(
-                                achievements = uiState.achievements,
-                                onAddClick = {},
-                                onDeleteClick = {},
-                                onEditClick = {},
-                                isOwnProfile = false
-                            )
+                        // Skills (privacy-gated)
+                        if (uiState.skills.isNotEmpty() && privacy.showSkills) {
+                            item {
+                                SkillsSection(
+                                    skills = uiState.skills,
+                                    onAddClick = {},
+                                    onDeleteSkill = {},
+                                    onViewAllClick = {},
+                                    isOwnProfile = false
+                                )
+                            }
                         }
-                    }
 
-                    // Linked Accounts (privacy-gated)
-                    if ((uiState.linkedAccounts.githubUrl.isNotBlank() || uiState.linkedAccounts.linkedinUrl.isNotBlank()) && privacy.showLinkedAccounts) {
-                        item {
-                            LinkedAccountsSection(
-                                linkedAccounts = uiState.linkedAccounts,
-                                onEditClick = {},
-                                isOwnProfile = false
-                            )
+                        // Achievements (privacy-gated)
+                        if (uiState.achievements.isNotEmpty() && privacy.showAchievements) {
+                            item {
+                                AchievementsSection(
+                                    achievements = uiState.achievements,
+                                    onAddClick = {},
+                                    onDeleteClick = {},
+                                    onEditClick = {},
+                                    isOwnProfile = false
+                                )
+                            }
+                        }
+
+                        // Linked Accounts (privacy-gated)
+                        if ((uiState.linkedAccounts.githubUrl.isNotBlank() || uiState.linkedAccounts.linkedinUrl.isNotBlank()) && privacy.showLinkedAccounts) {
+                            item {
+                                LinkedAccountsSection(
+                                    linkedAccounts = uiState.linkedAccounts,
+                                    onEditClick = {},
+                                    isOwnProfile = false
+                                )
+                            }
                         }
                     }
 

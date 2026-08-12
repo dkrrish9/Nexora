@@ -32,6 +32,7 @@ data class Spacing(
 
 val LocalSpacing = staticCompositionLocalOf { Spacing() }
 val LocalReduceAnimations = staticCompositionLocalOf { false }
+val LocalImproveTouchTargets = staticCompositionLocalOf { false }
 
 private val NexoraDarkColorScheme = darkColorScheme(
     primary = DarkPrimary,
@@ -167,6 +168,7 @@ fun NexoraTheme(
     displayDensitySetting: String = "COMFORTABLE",
     highContrastSetting: Boolean = false,
     reduceAnimationsSetting: Boolean = false,
+    improveTouchTargetsSetting: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val darkTheme = when (themeMode) {
@@ -249,6 +251,7 @@ fun NexoraTheme(
     CompositionLocalProvider(
         LocalSpacing provides spacing,
         LocalReduceAnimations provides reduceAnimationsSetting,
+        LocalImproveTouchTargets provides improveTouchTargetsSetting,
         androidx.compose.ui.platform.LocalDensity provides newDensity
     ) {
         MaterialTheme(

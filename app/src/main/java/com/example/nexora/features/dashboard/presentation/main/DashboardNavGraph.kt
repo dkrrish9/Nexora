@@ -13,9 +13,26 @@ fun DashboardNavGraph(
     rootNavController: NavHostController,
     onLogoutSuccess: () -> Unit = {}
 ) {
+    val reduceAnimations = com.example.nexora.core.theme.LocalReduceAnimations.current
     NavHost(
         navController = navController,
-        startDestination = BottomNavItem.Home.route
+        startDestination = BottomNavItem.Home.route,
+        enterTransition = {
+            if (reduceAnimations) androidx.compose.animation.EnterTransition.None 
+            else androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(300))
+        },
+        exitTransition = {
+            if (reduceAnimations) androidx.compose.animation.ExitTransition.None 
+            else androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(300))
+        },
+        popEnterTransition = {
+            if (reduceAnimations) androidx.compose.animation.EnterTransition.None 
+            else androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(300))
+        },
+        popExitTransition = {
+            if (reduceAnimations) androidx.compose.animation.ExitTransition.None 
+            else androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(300))
+        }
     ) {
         composable(BottomNavItem.Home.route) {
             HomeScreen(

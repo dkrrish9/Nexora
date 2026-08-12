@@ -62,11 +62,7 @@ class ThemeViewModel @Inject constructor(
         initialValue = false
     )
 
-    val largerText: StateFlow<Boolean> = themePreferenceManager.largerText.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
-        initialValue = false
-    )
+
 
     val improveTouchTargets: StateFlow<Boolean> = themePreferenceManager.improveTouchTargets.stateIn(
         scope = viewModelScope,
@@ -116,11 +112,7 @@ class ThemeViewModel @Inject constructor(
         }
     }
 
-    fun setLargerText(enabled: Boolean) {
-        viewModelScope.launch {
-            themePreferenceManager.saveLargerText(enabled)
-        }
-    }
+
 
     fun setImproveTouchTargets(enabled: Boolean) {
         viewModelScope.launch {

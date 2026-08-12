@@ -261,10 +261,6 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { themePreferenceManager.saveReduceAnimations(enabled) }
     }
 
-    fun updateLargerText(enabled: Boolean) {
-        viewModelScope.launch { themePreferenceManager.saveLargerText(enabled) }
-    }
-
     fun updateImproveTouchTargets(enabled: Boolean) {
         viewModelScope.launch { themePreferenceManager.saveImproveTouchTargets(enabled) }
     }

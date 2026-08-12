@@ -48,6 +48,7 @@ class MainActivity : ComponentActivity() {
             val language by themeViewModel.language.collectAsState()
             val highContrast by themeViewModel.highContrast.collectAsState()
             val reduceAnimations by themeViewModel.reduceAnimations.collectAsState()
+            val improveTouchTargets by themeViewModel.improveTouchTargets.collectAsState()
             val splashDestination by authViewModel.splashDestination.collectAsState()
             
             if (splashDestination != SplashDestination.Checking) {
@@ -58,7 +59,8 @@ class MainActivity : ComponentActivity() {
                         fontSizeSetting = fontSize,
                         displayDensitySetting = displayDensity,
                         highContrastSetting = highContrast,
-                        reduceAnimationsSetting = reduceAnimations
+                        reduceAnimationsSetting = reduceAnimations,
+                        improveTouchTargetsSetting = improveTouchTargets
                     ) {
                         Surface(modifier = Modifier.fillMaxSize().imePadding()) {
                             val navController = rememberNavController()

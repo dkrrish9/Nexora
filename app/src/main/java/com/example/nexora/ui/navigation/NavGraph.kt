@@ -40,9 +40,26 @@ object Routes {
 
 @Composable
 fun NexoraNavGraph(navController: NavHostController, startDestination: String = Routes.DASHBOARD) {
+    val reduceAnimations = com.example.nexora.core.theme.LocalReduceAnimations.current
     NavHost(
         navController = navController,
-        startDestination = startDestination
+        startDestination = startDestination,
+        enterTransition = {
+            if (reduceAnimations) androidx.compose.animation.EnterTransition.None 
+            else androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(300))
+        },
+        exitTransition = {
+            if (reduceAnimations) androidx.compose.animation.ExitTransition.None 
+            else androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(300))
+        },
+        popEnterTransition = {
+            if (reduceAnimations) androidx.compose.animation.EnterTransition.None 
+            else androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(300))
+        },
+        popExitTransition = {
+            if (reduceAnimations) androidx.compose.animation.ExitTransition.None 
+            else androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(300))
+        }
     ) {
         // SPLASH removed entirely because MainActivity handles it
 

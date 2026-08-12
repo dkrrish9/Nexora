@@ -62,13 +62,15 @@ fun SettingsScreen(
     onNavigateBack: () -> Unit,
     onNavigateToDeveloperDashboard: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
-    themeViewModel: ThemeViewModel = hiltViewModel()
+    themeViewModel: ThemeViewModel = hiltViewModel(),
+    profileViewModel: com.example.nexora.features.dashboard.presentation.profile.ProfileViewModel = hiltViewModel()
 ) {
     val isDeveloper by viewModel.isDeveloper.collectAsState()
     val subScreen by viewModel.currentSubScreen.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
     val reduceAnimations = LocalReduceAnimations.current
     val language by themeViewModel.language.collectAsState()
+    val context = LocalContext.current
 
     androidx.activity.compose.BackHandler(enabled = true) {
         if (subScreen != null) {
@@ -166,6 +168,7 @@ fun SettingsScreen(
                     SettingsSubScreen.Notifications -> NotificationsScreen(viewModel = viewModel, language = language)
                     SettingsSubScreen.Account -> AccountScreen(
                         viewModel = viewModel,
+                        onExportData = { profileViewModel.exportData(context) },
                         onLogout = { showLogoutConfirm = true },
                         onDeleteAccount = { showDeleteAccountConfirm = true },
                         language = language
@@ -473,11 +476,14 @@ fun SettingsRow(
     item: SettingsCategoryItem,
     onClick: () -> Unit
 ) {
+    val improveTouchTargets = com.example.nexora.core.theme.LocalImproveTouchTargets.current
+    val verticalPadding = if (improveTouchTargets) 24.dp else 12.dp
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = verticalPadding),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
@@ -964,6 +970,7 @@ fun NotificationsScreen(viewModel: SettingsViewModel, language: String) {
 @Composable
 fun AccountScreen(
     viewModel: SettingsViewModel,
+    onExportData: () -> Unit,
     onLogout: () -> Unit,
     onDeleteAccount: () -> Unit,
     language: String
@@ -992,7 +999,7 @@ fun AccountScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable {
-                        Toast.makeText(context, "Data export request submitted. Check your email soon!".localized(language), Toast.LENGTH_LONG).show()
+                        onExportData()
                     }
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -1127,7 +1134,7 @@ fun AccessibilityScreen(viewModel: SettingsViewModel, language: String) {
 
     val highContrast by themeViewModel.highContrast.collectAsState()
     val reduceAnimations by themeViewModel.reduceAnimations.collectAsState()
-    val largerText by themeViewModel.largerText.collectAsState()
+
     val improveTouchTargets by themeViewModel.improveTouchTargets.collectAsState()
 
     Column(
@@ -1140,7 +1147,7 @@ fun AccessibilityScreen(viewModel: SettingsViewModel, language: String) {
         SettingsGroupCard(title = "Accessibility Options".localized()) {
             AccessibilityToggle("High Contrast".localized(), "Enhances text legibility".localized(), highContrast) { viewModel.updateHighContrast(it) }
             AccessibilityToggle("Reduce Animations".localized(), "Disables system motion paths".localized(), reduceAnimations) { viewModel.updateReduceAnimations(it) }
-            AccessibilityToggle("Larger Text".localized(), "Increases local scaling multiplier".localized(), largerText) { viewModel.updateLargerText(it) }
+
             AccessibilityToggle("Improve Touch Targets".localized(), "Pads hit targets on settings buttons".localized(), improveTouchTargets) { viewModel.updateImproveTouchTargets(it) }
         }
     }
@@ -1344,10 +1351,14 @@ fun StorageStatRow(label: String, value: String) {
 
 @Composable
 fun AccessibilityToggle(label: String, description: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    val improveTouchTargets = com.example.nexora.core.theme.LocalImproveTouchTargets.current
+    val verticalPadding = if (improveTouchTargets) 24.dp else 12.dp
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .clickable { onCheckedChange(!checked) }
+            .padding(horizontal = 16.dp, vertical = verticalPadding),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {

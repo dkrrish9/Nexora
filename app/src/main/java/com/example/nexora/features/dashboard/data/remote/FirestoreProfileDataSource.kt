@@ -255,6 +255,7 @@ class FirestoreProfileDataSource @Inject constructor(
         if (!snap.exists()) return PrivacySettings(userId = userId)
         return PrivacySettings(
             userId = userId,
+            isPublicProfile = snap.getBoolean("isPublicProfile") ?: true,
             showSkills = snap.getBoolean("showSkills") ?: true,
             showAchievements = snap.getBoolean("showAchievements") ?: true,
             showPhoneNumber = snap.getBoolean("showPhoneNumber") ?: false,
@@ -265,6 +266,7 @@ class FirestoreProfileDataSource @Inject constructor(
 
     suspend fun savePrivacySettings(settings: PrivacySettings) {
         val data = mapOf(
+            "isPublicProfile" to settings.isPublicProfile,
             "showSkills" to settings.showSkills,
             "showAchievements" to settings.showAchievements,
             "showPhoneNumber" to settings.showPhoneNumber,
@@ -272,6 +274,8 @@ class FirestoreProfileDataSource @Inject constructor(
             "showCommunityProfile" to settings.showCommunityProfile
         )
         userRef(settings.userId).collection("settings").document("privacy").set(data, SetOptions.merge()).await()
+        // Also update main user document so directory listing knows the public status without querying subcollections
+        userRef(settings.userId).update("isPublicProfile", settings.isPublicProfile).await()
     }
 
     // --- Notification Preferences ---

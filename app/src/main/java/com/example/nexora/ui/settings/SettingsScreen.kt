@@ -521,7 +521,9 @@ fun AppearanceScreen(themeViewModel: ThemeViewModel, language: String) {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = spacing.medium)
+            .padding(bottom = spacing.large) // Add bottom padding for better scroll feel
     ) {
         SettingsGroupCard(title = "Theme".localized()) {
             ThemeRadioRow("System Default".localized(), currentTheme == ThemeMode.SYSTEM) { themeViewModel.setThemeMode(ThemeMode.SYSTEM) }
@@ -602,7 +604,9 @@ fun LanguageScreen(themeViewModel: ThemeViewModel, language: String) {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = spacing.medium)
+            .padding(bottom = spacing.large)
     ) {
         SettingsGroupCard(title = "App Language".localized()) {
             Row(
@@ -887,25 +891,35 @@ fun PrivacyScreen(viewModel: SettingsViewModel, language: String) {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = spacing.medium)
+            .padding(bottom = spacing.large)
     ) {
-        SettingsGroupCard(title = "Profile Section Visibility".localized()) {
-            PrivacyToggle("Show Email".localized(), privacy.showEmail) { viewModel.updatePrivacySettings(privacy.copy(showEmail = it)) }
-            PrivacyToggle("Show Phone Number".localized(), privacy.showPhoneNumber) { viewModel.updatePrivacySettings(privacy.copy(showPhoneNumber = it)) }
-            PrivacyToggle("Show Skills".localized(), privacy.showSkills) { viewModel.updatePrivacySettings(privacy.copy(showSkills = it)) }
-            PrivacyToggle("Show Achievements".localized(), privacy.showAchievements) { viewModel.updatePrivacySettings(privacy.copy(showAchievements = it)) }
-            PrivacyToggle("Show Community Profile".localized(), privacy.showCommunityProfile) { viewModel.updatePrivacySettings(privacy.copy(showCommunityProfile = it)) }
-        }
-
-        Spacer(modifier = Modifier.height(spacing.medium))
-
         SettingsGroupCard(title = "Information Visibility Scope".localized()) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text("Choose who can view your details:".localized(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(modifier = Modifier.height(8.dp))
                 
                 Text("Profile Details Scope".localized(), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                ScopeSelector(value = "Students Only".localized(), options = listOf("Public".localized(), "Students Only".localized(), "Only Me".localized())) {}
+                ScopeSelector(
+                    value = if (privacy.isPublicProfile) "Public".localized() else "Private".localized(), 
+                    options = listOf("Public".localized(), "Private".localized())
+                ) { newScope ->
+                    val isPublic = newScope == "Public".localized() || newScope == "Public"
+                    viewModel.updatePrivacySettings(privacy.copy(isPublicProfile = isPublic))
+                }
+            }
+        }
+        
+        if (privacy.isPublicProfile) {
+            Spacer(modifier = Modifier.height(spacing.medium))
+
+            SettingsGroupCard(title = "Profile Section Visibility".localized()) {
+                PrivacyToggle("Show Email".localized(), privacy.showEmail) { viewModel.updatePrivacySettings(privacy.copy(showEmail = it)) }
+                PrivacyToggle("Show Phone Number".localized(), privacy.showPhoneNumber) { viewModel.updatePrivacySettings(privacy.copy(showPhoneNumber = it)) }
+                PrivacyToggle("Show Skills".localized(), privacy.showSkills) { viewModel.updatePrivacySettings(privacy.copy(showSkills = it)) }
+                PrivacyToggle("Show Achievements".localized(), privacy.showAchievements) { viewModel.updatePrivacySettings(privacy.copy(showAchievements = it)) }
+                PrivacyToggle("Show Community Profile".localized(), privacy.showCommunityProfile) { viewModel.updatePrivacySettings(privacy.copy(showCommunityProfile = it)) }
             }
         }
     }
@@ -922,7 +936,9 @@ fun NotificationsScreen(viewModel: SettingsViewModel, language: String) {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = spacing.medium)
+            .padding(bottom = spacing.large)
     ) {
         SettingsGroupCard(title = "Notification Subscriptions".localized()) {
             NotificationToggle("Assignments Alerts".localized(), notif.assignments) { viewModel.updateNotificationPreferences(notif.copy(assignments = it)) }
@@ -955,7 +971,9 @@ fun AccountScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = spacing.medium)
+            .padding(bottom = spacing.large)
     ) {
         SettingsGroupCard(title = "Account Information".localized()) {
             AccountInfoRow("Institute Email".localized(), viewModel.currentUserEmail)
@@ -1024,7 +1042,9 @@ fun StorageScreen(viewModel: SettingsViewModel, language: String) {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = spacing.medium)
+            .padding(bottom = spacing.large)
     ) {
         SettingsGroupCard(title = "Diagnostics".localized()) {
             StorageStatRow("Downloaded Resources Size".localized(), formatFileSize(stats.downloadsSize))
@@ -1110,7 +1130,9 @@ fun AccessibilityScreen(viewModel: SettingsViewModel, language: String) {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = spacing.medium)
+            .padding(bottom = spacing.large)
     ) {
         SettingsGroupCard(title = "Accessibility Options".localized()) {
             AccessibilityToggle("High Contrast".localized(), "Enhances text legibility".localized(), highContrast) { viewModel.updateHighContrast(it) }
@@ -1135,7 +1157,9 @@ fun AboutScreen(language: String, viewModel: SettingsViewModel) {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = spacing.medium)
+            .padding(bottom = spacing.large)
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -1386,8 +1410,9 @@ fun SyncDashboardScreen(language: String) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = spacing.medium)
             .verticalScroll(rememberScrollState())
+            .padding(horizontal = spacing.medium)
+            .padding(bottom = spacing.large)
     ) {
         SettingsGroupCard(title = "Connection Status".localized()) {
             Row(

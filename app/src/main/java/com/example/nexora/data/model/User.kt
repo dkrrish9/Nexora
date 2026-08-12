@@ -11,6 +11,7 @@ data class User(
     val year: String = "",
     val semester: Int = 3,
     val section: String = "",
+    val isPublicProfile: Boolean = true,
     val hostelStatus: String = "Day Scholar",   // "Hostel" or "Day Scholar"
     val hostelName: String = "",
     val roomNumber: String = "",

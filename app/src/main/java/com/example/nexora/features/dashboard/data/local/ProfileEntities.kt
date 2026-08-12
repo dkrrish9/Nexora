@@ -47,7 +47,8 @@ data class PrivacySettingsEntity(
     val showAchievements: Boolean,
     val showPhoneNumber: Boolean,
     val showEmail: Boolean,
-    val showCommunityProfile: Boolean
+    val showCommunityProfile: Boolean,
+    val isPublicProfile: Boolean = true
 )
 
 @Entity(tableName = "notification_preferences")

@@ -46,7 +46,11 @@ class EventsViewModel @Inject constructor(
                     it.equals("PlacementCell", ignoreCase = true) || 
                     it.equals("SuperAdmin", ignoreCase = true) || 
                     it.equals("super_admin", ignoreCase = true) ||
-                    it.equals("Developer", ignoreCase = true)
+                    it.equals("Developer", ignoreCase = true) ||
+                    it.equals("event_manager", ignoreCase = true) ||
+                    it.equals("senior_event_manager", ignoreCase = true) ||
+                    it.equals("Event Manager", ignoreCase = true) ||
+                    it.equals("Senior Event Manager", ignoreCase = true)
                 } == true
                 _uiState.update { 
                     it.copy(

@@ -177,7 +177,7 @@ fun ClassmateCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onClick() },
+            .clickable(enabled = user.isPublicProfile) { onClick() },
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
@@ -229,11 +229,20 @@ fun ClassmateCard(
 
                 }
 
-                Text(
-                    text = "Branch: ${user.branch} • Year: ${user.year}",
-                    fontSize = 12.sp,
-                    color = Color.Gray
-                )
+                if (user.isPublicProfile) {
+                    Text(
+                        text = "Branch: ${user.branch} • Year: ${user.year}",
+                        fontSize = 12.sp,
+                        color = Color.Gray
+                    )
+                } else {
+                    Text(
+                        text = "Private Profile",
+                        fontSize = 12.sp,
+                        color = Color.Gray,
+                        fontStyle = androidx.compose.ui.text.font.FontStyle.Italic
+                    )
+                }
 
 
             }

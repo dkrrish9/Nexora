@@ -44,7 +44,9 @@ class OrganizerDashboardViewModel @Inject constructor(
                     it.equals("SuperAdmin", ignoreCase = true) ||
                     it.equals("super_admin", ignoreCase = true) ||
                     it.equals("senior_event_manager", ignoreCase = true) ||
-                    it.equals("Senior Event Manager", ignoreCase = true)
+                    it.equals("Senior Event Manager", ignoreCase = true) ||
+                    it.equals("event_manager", ignoreCase = true) ||
+                    it.equals("Event Manager", ignoreCase = true)
                 }
                 
                 observeEventsUseCase().collect { events ->

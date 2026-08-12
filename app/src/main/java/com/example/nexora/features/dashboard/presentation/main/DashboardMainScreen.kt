@@ -47,16 +47,21 @@ fun DashboardMainScreen(
     val navController = rememberNavController()
     val context = LocalContext.current
 
+    var lastConsumedTab by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
+
     LaunchedEffect(initialTab) {
-        val currentRoute = navController.currentDestination?.route
-        if (currentRoute != initialTab && initialTab in listOf("home", "academics", "community", "events", "profile")) {
-            navController.navigate(initialTab) {
-                popUpTo(navController.graph.findStartDestination().id) {
-                    saveState = true
+        if (initialTab != lastConsumedTab && initialTab in listOf("home", "academics", "community", "events", "profile")) {
+            val currentRoute = navController.currentDestination?.route
+            if (currentRoute != initialTab) {
+                navController.navigate(initialTab) {
+                    popUpTo(navController.graph.findStartDestination().id) {
+                        saveState = true
+                    }
+                    launchSingleTop = true
+                    restoreState = true
                 }
-                launchSingleTop = true
-                restoreState = true
             }
+            lastConsumedTab = initialTab
         }
     }
 

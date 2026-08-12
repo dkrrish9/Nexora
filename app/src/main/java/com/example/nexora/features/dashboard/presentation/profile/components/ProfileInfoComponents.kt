@@ -26,7 +26,8 @@ fun PersonalInformationCard(
     user: User,
     onEditClick: () -> Unit,
     modifier: Modifier = Modifier,
-    isOwnProfile: Boolean = true
+    isOwnProfile: Boolean = true,
+    privacySettings: com.example.nexora.features.dashboard.domain.model.PrivacySettings? = null
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -57,9 +58,18 @@ fun PersonalInformationCard(
 
             PersonalInfoRow(Icons.Default.Person, "Full Name", user.name)
             PersonalInfoRow(Icons.Default.Badge, "Roll Number", user.rollNumber)
-            PersonalInfoRow(Icons.Default.Email, "Institute Email", user.email)
-            PersonalInfoRow(Icons.Default.MailOutline, "Personal Email", if (user.personalEmail.isBlank()) "Not Added" else user.personalEmail)
-            PersonalInfoRow(Icons.Default.Phone, "Phone Number", if (user.phoneNumber.isBlank()) "Not Added" else user.phoneNumber)
+            
+            val showEmail = isOwnProfile || privacySettings?.showEmail != false
+            if (showEmail) {
+                PersonalInfoRow(Icons.Default.Email, "Institute Email", user.email)
+                PersonalInfoRow(Icons.Default.MailOutline, "Personal Email", if (user.personalEmail.isBlank()) "Not Added" else user.personalEmail)
+            }
+            
+            val showPhone = isOwnProfile || privacySettings?.showPhoneNumber != false
+            if (showPhone) {
+                PersonalInfoRow(Icons.Default.Phone, "Phone Number", if (user.phoneNumber.isBlank()) "Not Added" else user.phoneNumber)
+            }
+            
             PersonalInfoRow(Icons.Default.Wc, "Gender", if (user.gender.isBlank()) "Not Added" else user.gender)
             PersonalInfoRow(Icons.Default.Cake, "Date of Birth", if (user.dob.isBlank()) "Not Added" else user.dob)
             

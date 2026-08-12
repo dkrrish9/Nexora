@@ -507,7 +507,8 @@ fun PrivacySettings.toEntity() = PrivacySettingsEntity(
     showAchievements = showAchievements,
     showPhoneNumber = showPhoneNumber,
     showEmail = showEmail,
-    showCommunityProfile = showCommunityProfile
+    showCommunityProfile = showCommunityProfile,
+    isPublicProfile = isPublicProfile
 )
 
 fun PrivacySettingsEntity.toDomain() = PrivacySettings(
@@ -516,7 +517,8 @@ fun PrivacySettingsEntity.toDomain() = PrivacySettings(
     showAchievements = showAchievements,
     showPhoneNumber = showPhoneNumber,
     showEmail = showEmail,
-    showCommunityProfile = showCommunityProfile
+    showCommunityProfile = showCommunityProfile,
+    isPublicProfile = isPublicProfile
 )
 
 fun NotificationPreferences.toEntity() = NotificationPreferencesEntity(

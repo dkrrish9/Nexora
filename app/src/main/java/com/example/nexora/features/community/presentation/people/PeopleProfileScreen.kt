@@ -74,14 +74,11 @@ fun PeopleProfileScreen(
 
                     // Personal Information (privacy-gated inside or we can just pass filtered user)
                     item {
-                        val filteredUser = user.copy(
-                            personalEmail = if (privacy.showEmail) user.personalEmail else "Hidden",
-                            phoneNumber = if (privacy.showPhoneNumber) user.phoneNumber else "Hidden"
-                        )
                         PersonalInformationCard(
-                            user = filteredUser,
+                            user = user,
                             onEditClick = {}, // Not allowed
-                            isOwnProfile = false
+                            isOwnProfile = false,
+                            privacySettings = privacy
                         )
                     }
 

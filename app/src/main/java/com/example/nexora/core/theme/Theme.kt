@@ -157,36 +157,7 @@ fun animateColorScheme(colorScheme: ColorScheme): ColorScheme {
     )
 }
 
-private fun TextStyle.scale(factor: Float): TextStyle {
-    return if (fontSize.isSp) {
-        copy(
-            fontSize = (fontSize.value * factor).sp,
-            lineHeight = if (lineHeight.isSp) (lineHeight.value * factor).sp else lineHeight
-        )
-    } else {
-        this
-    }
-}
 
-private fun Typography.scale(factor: Float): Typography {
-    return Typography(
-        displayLarge = displayLarge.scale(factor),
-        displayMedium = displayMedium.scale(factor),
-        displaySmall = displaySmall.scale(factor),
-        headlineLarge = headlineLarge.scale(factor),
-        headlineMedium = headlineMedium.scale(factor),
-        headlineSmall = headlineSmall.scale(factor),
-        titleLarge = titleLarge.scale(factor),
-        titleMedium = titleMedium.scale(factor),
-        titleSmall = titleSmall.scale(factor),
-        bodyLarge = bodyLarge.scale(factor),
-        bodyMedium = bodyMedium.scale(factor),
-        bodySmall = bodySmall.scale(factor),
-        labelLarge = labelLarge.scale(factor),
-        labelMedium = labelMedium.scale(factor),
-        labelSmall = labelSmall.scale(factor)
-    )
-}
 
 @Composable
 fun NexoraTheme(
@@ -251,7 +222,6 @@ fun NexoraTheme(
         }
     }
 
-    // Font Scaling mapping
     val fontScaleFactor = when (fontSizeSetting) {
         "SMALL" -> 0.85f
         "MEDIUM" -> 1.0f
@@ -259,35 +229,31 @@ fun NexoraTheme(
         "EXTRA_LARGE" -> 1.30f
         else -> 1.0f
     }
-    val finalTypography = Typography.scale(fontScaleFactor)
-
-    // Density Spacing mapping
-    val spacing = when (displayDensitySetting) {
-        "COMPACT" -> Spacing(
-            extraSmall = 2.dp,
-            small = 4.dp,
-            medium = 8.dp,
-            large = 16.dp,
-            extraLarge = 24.dp
-        )
-        "COMFORTABLE" -> Spacing()
-        "LARGE" -> Spacing(
-            extraSmall = 6.dp,
-            small = 12.dp,
-            medium = 20.dp,
-            large = 32.dp,
-            extraLarge = 48.dp
-        )
-        else -> Spacing()
+    
+    val densityScale = when (displayDensitySetting) {
+        "COMPACT" -> 0.85f // Increased scale to make it noticeable app-wide
+        "COMFORTABLE" -> 1.0f
+        "LARGE" -> 1.15f // Increased scale to make it noticeable app-wide
+        else -> 1.0f
     }
+
+    val currentDensity = androidx.compose.ui.platform.LocalDensity.current
+    val newDensity = androidx.compose.ui.unit.Density(
+        density = currentDensity.density * densityScale,
+        fontScale = currentDensity.fontScale * fontScaleFactor
+    )
+
+    // Remove semantic mapping to prevent it from ruining Settings UI
+    val spacing = Spacing()
 
     CompositionLocalProvider(
         LocalSpacing provides spacing,
-        LocalReduceAnimations provides reduceAnimationsSetting
+        LocalReduceAnimations provides reduceAnimationsSetting,
+        androidx.compose.ui.platform.LocalDensity provides newDensity
     ) {
         MaterialTheme(
             colorScheme = animateColorScheme(colorScheme),
-            typography = finalTypography,
+            typography = Typography(), // Restore default Typography, sp will scale via LocalDensity
             content = content
         )
     }

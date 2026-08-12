@@ -79,6 +79,7 @@ data class RoleRequest(
 
 data class PrivacySettings(
     val userId: String = "",
+    val isPublicProfile: Boolean = true,
     val showSkills: Boolean = true,
     val showAchievements: Boolean = true,
     val showPhoneNumber: Boolean = false,

@@ -53,7 +53,9 @@ class DeleteEventUseCase @Inject constructor(
             it.equals("SuperAdmin", ignoreCase = true) ||
             it.equals("super_admin", ignoreCase = true) ||
             it.equals("senior_event_manager", ignoreCase = true) ||
-            it.equals("Senior Event Manager", ignoreCase = true)
+            it.equals("Senior Event Manager", ignoreCase = true) ||
+            it.equals("event_manager", ignoreCase = true) ||
+            it.equals("Event Manager", ignoreCase = true)
         }
         if (!isSuperAdmin) {
             val eventRes = repository.getEventById(eventId)
@@ -103,7 +105,9 @@ class UpdateEventUseCase @Inject constructor(
             it.equals("SuperAdmin", ignoreCase = true) ||
             it.equals("super_admin", ignoreCase = true) ||
             it.equals("senior_event_manager", ignoreCase = true) ||
-            it.equals("Senior Event Manager", ignoreCase = true)
+            it.equals("Senior Event Manager", ignoreCase = true) ||
+            it.equals("event_manager", ignoreCase = true) ||
+            it.equals("Event Manager", ignoreCase = true)
         }
         if (!isSuperAdmin && event.createdBy.isNotBlank() && event.createdBy != user.uid) {
             return Result.failure(Exception("Permission denied: Event Managers can only manage their own events"))

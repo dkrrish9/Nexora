@@ -52,7 +52,7 @@ import com.example.nexora.features.academics.data.local.AcademicsDao
         PendingSyncEntity::class,
         com.example.nexora.features.weather.data.local.WeatherCacheEntity::class
     ],
-    version = 27,
+    version = 28,
     exportSchema = false
 )
 @TypeConverters(StringListConverter::class)

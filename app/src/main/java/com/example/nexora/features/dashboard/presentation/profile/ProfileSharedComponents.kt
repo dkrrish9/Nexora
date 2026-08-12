@@ -824,11 +824,20 @@ fun LinkedAccountChips(
                 EmptyHint("No linked accounts. Add your GitHub, LinkedIn, or portfolio.")
             } else {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (linkedAccounts.githubUrl.isNotBlank()) AssistChip(onClick = { uriHandler.openUri(linkedAccounts.githubUrl) }, label = { Text("GitHub") }, leadingIcon = { Icon(Icons.Default.Code, contentDescription = null, modifier = Modifier.size(16.dp)) })
-                    if (linkedAccounts.linkedinUrl.isNotBlank()) AssistChip(onClick = { uriHandler.openUri(linkedAccounts.linkedinUrl) }, label = { Text("LinkedIn") }, leadingIcon = { Icon(Icons.Default.Link, contentDescription = null, modifier = Modifier.size(16.dp)) })
-                    if (linkedAccounts.portfolioUrl.isNotBlank()) AssistChip(onClick = { uriHandler.openUri(linkedAccounts.portfolioUrl) }, label = { Text("Portfolio") }, leadingIcon = { Icon(Icons.Default.Language, contentDescription = null, modifier = Modifier.size(16.dp)) })
-                    if (linkedAccounts.leetcodeUrl.isNotBlank()) AssistChip(onClick = { uriHandler.openUri(linkedAccounts.leetcodeUrl) }, label = { Text("LeetCode") })
-                    if (linkedAccounts.codeforcesUrl.isNotBlank()) AssistChip(onClick = { uriHandler.openUri(linkedAccounts.codeforcesUrl) }, label = { Text("Codeforces") })
+                    val safeOpenUri = { url: String ->
+                        try {
+                            val uriString = if (!url.startsWith("http://") && !url.startsWith("https://")) "https://$url" else url
+                            uriHandler.openUri(uriString)
+                        } catch (e: Exception) {
+                            // Ignore or show toast
+                        }
+                    }
+
+                    if (linkedAccounts.githubUrl.isNotBlank()) AssistChip(onClick = { safeOpenUri(linkedAccounts.githubUrl) }, label = { Text("GitHub") }, leadingIcon = { Icon(Icons.Default.Code, contentDescription = null, modifier = Modifier.size(16.dp)) })
+                    if (linkedAccounts.linkedinUrl.isNotBlank()) AssistChip(onClick = { safeOpenUri(linkedAccounts.linkedinUrl) }, label = { Text("LinkedIn") }, leadingIcon = { Icon(Icons.Default.Link, contentDescription = null, modifier = Modifier.size(16.dp)) })
+                    if (linkedAccounts.portfolioUrl.isNotBlank()) AssistChip(onClick = { safeOpenUri(linkedAccounts.portfolioUrl) }, label = { Text("Portfolio") }, leadingIcon = { Icon(Icons.Default.Language, contentDescription = null, modifier = Modifier.size(16.dp)) })
+                    if (linkedAccounts.leetcodeUrl.isNotBlank()) AssistChip(onClick = { safeOpenUri(linkedAccounts.leetcodeUrl) }, label = { Text("LeetCode") })
+                    if (linkedAccounts.codeforcesUrl.isNotBlank()) AssistChip(onClick = { safeOpenUri(linkedAccounts.codeforcesUrl) }, label = { Text("Codeforces") })
                 }
             }
         }

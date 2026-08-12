@@ -34,7 +34,11 @@ class PermissionManager @Inject constructor() {
     }
 
     fun isCR(user: User?): Boolean {
-        return getUserRoleTypes(user).contains(RoleType.CR) || isDeveloper(user)
+        val roles = getUserRoleTypes(user)
+        return roles.contains(RoleType.CR) || 
+               roles.contains(RoleType.EVENT_MANAGER) || 
+               roles.contains(RoleType.SENIOR_EVENT_MANAGER) || 
+               isDeveloper(user)
     }
 
     fun isDeveloper(user: User?): Boolean {

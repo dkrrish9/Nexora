@@ -80,12 +80,12 @@ fun AnnouncementsSection(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Add,
-                        contentDescription = "Post CR Announcement",
+                        contentDescription = "Post Announcement",
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = "Post CR",
+                        text = "Post",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1
@@ -277,7 +277,7 @@ fun PostCRAnnouncementDialog(
         onDismissRequest = onDismiss,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Post CR Announcement", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text("Post", fontWeight = FontWeight.Bold, fontSize = 18.sp)
             }
         },
         text = {

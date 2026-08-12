@@ -128,7 +128,7 @@ class DashboardRepositoryImpl @Inject constructor(
         val user = getCurrentUserEntity() ?: return@flow emit(AttendanceModel(emptyList()))
         
         combine(
-            academicsRepository.observeAttendance(user.rollNumber),
+            academicsRepository.observeAttendance(user.rollNumber.uppercase()),
             personalAttendanceRepository.observeActivities(user.uid),
             personalAttendanceRepository.observeAllAttendanceRecords(user.uid)
         ) { mainRecords, personalActivities, personalRecords ->

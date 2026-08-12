@@ -38,7 +38,7 @@ class AcademicsRepositoryImpl @Inject constructor(
 
     // --- Timetable ---
     override fun observeTimetable(branch: String, semester: Int, isGlobal: Boolean, scheduleAlarms: Boolean): Flow<List<TimetableEntry>> {
-        setupGlobalFirestoreListener("timetables", if (isGlobal) null else "branch", if (isGlobal) null else branch, if (isGlobal) null else "semester", if (isGlobal) null else semester) { documents ->
+        setupGlobalFirestoreListener("timetables", if (isGlobal) null else "branch", if (isGlobal) null else branch.uppercase(), if (isGlobal) null else "semester", if (isGlobal) null else semester) { documents ->
             val entries = documents.map { doc ->
                 TimetableEntity(
                     id = doc.id,
@@ -266,7 +266,7 @@ class AcademicsRepositoryImpl @Inject constructor(
     
     override fun observeAttendanceSessions(branch: String, semester: Int, subjectName: String): Flow<List<AttendanceSession>> = callbackFlow {
         val listener = firestore.collection("attendance_sessions")
-            .whereEqualTo("branch", branch)
+            .whereEqualTo("branch", branch.uppercase())
             .whereEqualTo("semester", semester)
             .whereEqualTo("subjectName", subjectName)
             .addSnapshotListener { snapshot, error ->
@@ -315,7 +315,7 @@ class AcademicsRepositoryImpl @Inject constructor(
 
     // --- Assignments ---
     override fun observeAssignments(branch: String, semester: Int, isGlobal: Boolean): Flow<List<Assignment>> {
-        setupGlobalFirestoreListener("assignments", if (isGlobal) null else "branch", if (isGlobal) null else branch, if (isGlobal) null else "semester", if (isGlobal) null else semester) { documents ->
+        setupGlobalFirestoreListener("assignments", if (isGlobal) null else "branch", if (isGlobal) null else branch.uppercase(), if (isGlobal) null else "semester", if (isGlobal) null else semester) { documents ->
             val assignments = documents.map { doc ->
                 AssignmentEntity(
                     id = doc.id,
@@ -378,7 +378,7 @@ class AcademicsRepositoryImpl @Inject constructor(
 
     // --- Subjects ---
     override fun observeSubjects(branch: String, semester: Int): Flow<List<Subject>> {
-        setupGlobalFirestoreListener("subjects", "branch", branch, "semester", semester) { documents ->
+        setupGlobalFirestoreListener("subjects", "branch", branch.uppercase(), "semester", semester) { documents ->
             val subjects = documents.map { doc ->
                 SubjectEntity(
                     id = doc.id,
@@ -447,7 +447,7 @@ class AcademicsRepositoryImpl @Inject constructor(
     override fun observeExamSchedules(branch: String, semester: Int): Flow<List<ExamSchedule>> {
         val filterBranch = if (branch.isEmpty()) null else branch
         val filterSemester = if (semester == 0) null else semester
-        setupGlobalFirestoreListener("exams", if (filterBranch != null) "branch" else null, filterBranch, if (filterSemester != null) "semester" else null, filterSemester) { documents ->
+        setupGlobalFirestoreListener("exams", if (filterBranch != null) "branch" else null, filterBranch?.uppercase(), if (filterSemester != null) "semester" else null, filterSemester) { documents ->
             val exams = documents.map { doc ->
                 ExamScheduleEntity(
                     id = doc.id,

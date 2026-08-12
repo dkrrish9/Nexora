@@ -106,6 +106,7 @@ private fun PersonalInfoRow(icon: ImageVector, label: String, value: String) {
 @Composable
 fun RoleRequestsCard(
     requests: List<RoleRequest>,
+    userRoles: List<String> = emptyList(),
     onApplyClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -130,8 +131,16 @@ fun RoleRequestsCard(
                 }
             }
 
-            val displayRequests = remember(requests) {
-                requests.sortedByDescending { it.createdAt }
+            val validRoles = listOf("CR", "CLASS_REPRESENTATIVE", "MESS_COMMITTEE", "EVENT_MANAGER", "SENIOR_EVENT_MANAGER", "PLACEMENT_CELL")
+            val normUserRoles = remember(userRoles) { userRoles.map { it.lowercase().trim() } }
+
+            val displayRequests = remember(requests, normUserRoles) {
+                requests
+                    .filter { req ->
+                        val rKey = req.requestedRole.uppercase().trim().replace(" ", "_")
+                        validRoles.any { v -> rKey.contains(v) || v.contains(rKey) }
+                    }
+                    .sortedByDescending { it.createdAt }
                     .distinctBy { it.requestedRole.lowercase().trim() }
             }
 
@@ -145,6 +154,18 @@ fun RoleRequestsCard(
             } else {
                 Spacer(modifier = Modifier.height(8.dp))
                 displayRequests.forEach { request ->
+                    val reqKey = request.requestedRole.lowercase().trim().replace(" ", "_")
+                    val isApprovedInUser = normUserRoles.any { r ->
+                        r == reqKey ||
+                        (reqKey.contains("cr") && (r == "cr" || r == "class_representative")) ||
+                        (reqKey.contains("mess") && r.contains("mess")) ||
+                        (reqKey.contains("senior_event") && r.contains("senior_event")) ||
+                        (reqKey.contains("event") && !reqKey.contains("senior") && r == "event_manager") ||
+                        (reqKey.contains("placement") && r.contains("placement"))
+                    }
+
+                    val effectiveStatusStr = if (isApprovedInUser) "APPROVED" else request.status.name.uppercase()
+
                     val roleTitle = when (request.requestedRole.uppercase().trim()) {
                         "CR", "CLASS_REPRESENTATIVE", "CLASS REPRESENTATIVE (CR)" -> "Class Representative (CR)"
                         "MESS_COMMITTEE", "MESS COMMITTEE" -> "Mess Committee"
@@ -173,7 +194,7 @@ fun RoleRequestsCard(
                         }
                         
                         // Status Badge
-                        val (containerColor, contentColor, statusText) = when (request.status.name.uppercase()) {
+                        val (containerColor, contentColor, statusText) = when (effectiveStatusStr) {
                             "APPROVED" -> Triple(androidx.compose.ui.graphics.Color(0xFFE8F5E9), androidx.compose.ui.graphics.Color(0xFF2E7D32), "✓ APPROVED")
                             "REJECTED" -> Triple(androidx.compose.ui.graphics.Color(0xFFFFEBEE), androidx.compose.ui.graphics.Color(0xFFC62828), "✕ REJECTED")
                             else -> Triple(androidx.compose.ui.graphics.Color(0xFFFFF8E1), androidx.compose.ui.graphics.Color(0xFFF57F17), "⏳ PENDING")

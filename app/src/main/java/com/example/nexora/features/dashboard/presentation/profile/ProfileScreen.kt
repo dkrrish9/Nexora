@@ -254,6 +254,7 @@ fun ProfileScreen(
                     item {
                         RoleRequestsCard(
                             requests = uiState.roleRequests,
+                            userRoles = uiState.user?.roles ?: emptyList(),
                             onApplyClick = { showRoleRequest = true }
                         )
                     }

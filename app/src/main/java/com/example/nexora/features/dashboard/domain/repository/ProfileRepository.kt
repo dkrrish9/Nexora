@@ -24,7 +24,7 @@ interface ProfileRepository {
     fun observeRoleRequests(userId: String): Flow<List<RoleRequest>>
     suspend fun submitRoleRequest(request: RoleRequest, documentUri: Uri? = null): Result<Unit>
     suspend fun getAllRoleRequests(): Result<List<RoleRequest>>
-    suspend fun updateRoleRequestStatus(requestId: String, status: RoleRequestStatus): Result<Unit>
+    suspend fun updateRoleRequestStatus(requestId: String, status: RoleRequestStatus, reviewerUid: String = "developer"): Result<Unit>
 
     // --- Privacy Settings ---
     fun observePrivacySettings(userId: String): Flow<PrivacySettings>

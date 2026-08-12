@@ -398,18 +398,18 @@ class ProfileViewModel @Inject constructor(
         val uid = authRepository.getCurrentUser()?.uid ?: return
         val userName = _uiState.value.user?.name ?: "Student"
         
-        // Anti-duplicate check
-        val existingRole = _uiState.value.roleRequests.find { 
-            it.requestedRole.equals(requestedRole, ignoreCase = true) || 
-            (requestedRole.equals("CR", ignoreCase = true) && (it.requestedRole.equals("Class Representative", ignoreCase = true) || it.requestedRole.equals("CR", ignoreCase = true)))
+        val existingPendingOrApproved = _uiState.value.roleRequests.find { 
+            (it.requestedRole.equals(requestedRole, ignoreCase = true) || 
+            (requestedRole.equals("CR", ignoreCase = true) && (it.requestedRole.equals("Class Representative", ignoreCase = true) || it.requestedRole.equals("CR", ignoreCase = true)))) &&
+            (it.status == com.example.nexora.features.dashboard.domain.model.RoleRequestStatus.PENDING || it.status == com.example.nexora.features.dashboard.domain.model.RoleRequestStatus.APPROVED)
         }
         val userRoles = _uiState.value.user?.roles ?: emptyList()
         val alreadyPossessed = userRoles.any { r -> 
             r.equals(requestedRole, ignoreCase = true) || (requestedRole.equals("CR", ignoreCase = true) && (r.equals("cr", ignoreCase = true) || r.equals("class_representative", ignoreCase = true)))
         }
 
-        if (alreadyPossessed || existingRole != null) {
-            _uiState.update { it.copy(errorMessage = "You have already requested or possessed this role.") }
+        if (alreadyPossessed || existingPendingOrApproved != null) {
+            _uiState.update { it.copy(errorMessage = "A pending or approved request for this role already exists.") }
             return
         }
 
@@ -426,7 +426,7 @@ class ProfileViewModel @Inject constructor(
             if (res.isSuccess) {
                 _uiState.update { it.copy(successMessage = "Role request submitted successfully!") }
             } else {
-                _uiState.update { it.copy(errorMessage = "Failed to submit role request") }
+                _uiState.update { it.copy(errorMessage = res.exceptionOrNull()?.message ?: "Failed to submit role request") }
             }
             _uiState.update { it.copy(isLoading = false) }
         }

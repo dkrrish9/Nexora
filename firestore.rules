@@ -123,8 +123,9 @@ service cloud.firestore {
     }
     
     match /roleRequests/{reqId} {
-      allow read: if isSignedIn();
-      allow write: if isSignedIn();
+      allow read: if isSignedIn() && (resource == null || request.auth.uid == resource.data.userId || isSuperAdmin());
+      allow create: if isSignedIn() && request.auth.uid == request.resource.data.userId && request.resource.data.status == 'PENDING';
+      allow update, delete: if isSuperAdmin();
     }
 
     // ── ORGANIZATIONS & CLUBS COLLECTION ──

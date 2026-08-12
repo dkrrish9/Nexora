@@ -72,7 +72,9 @@ data class RoleRequest(
     val reason: String = "",
     val supportingDocumentUrl: String = "",
     val status: RoleRequestStatus = RoleRequestStatus.PENDING,
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+    val reviewedAt: Long? = null,
+    val reviewedBy: String? = null
 )
 
 data class PrivacySettings(

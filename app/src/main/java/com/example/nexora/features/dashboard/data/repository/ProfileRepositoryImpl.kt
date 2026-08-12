@@ -210,6 +210,15 @@ class ProfileRepositoryImpl @Inject constructor(
                     docUrl = uploadRes.getOrNull()?.secureUrl ?: docUrl
                 }
             }
+            val existingRemoteRequests = firestoreProfileDataSource.getRoleRequestsForUser(request.userId)
+            val hasPendingOrApproved = existingRemoteRequests.any { 
+                it.requestedRole.equals(request.requestedRole, ignoreCase = true) && 
+                (it.status == RoleRequestStatus.PENDING || it.status == RoleRequestStatus.APPROVED)
+            }
+            if (hasPendingOrApproved) {
+                return Result.failure(IllegalStateException("A pending or approved request for this role already exists."))
+            }
+
             val finalRequest = request.copy(supportingDocumentUrl = docUrl)
             val created = firestoreProfileDataSource.createRoleRequest(finalRequest)
             profileDao.upsertRoleRequest(created.toEntity())
@@ -237,9 +246,9 @@ class ProfileRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun updateRoleRequestStatus(requestId: String, status: RoleRequestStatus): Result<Unit> {
+    override suspend fun updateRoleRequestStatus(requestId: String, status: RoleRequestStatus, reviewerUid: String): Result<Unit> {
         return try {
-            firestoreProfileDataSource.updateRoleRequestStatus(requestId, status)
+            firestoreProfileDataSource.updateRoleRequestStatus(requestId, status, reviewerUid)
             // also update local cache
             val localList = firestoreProfileDataSource.getAllRoleRequests()
             profileDao.upsertRoleRequests(localList.map { it.toEntity() })
@@ -462,7 +471,9 @@ fun RoleRequest.toEntity() = RoleRequestEntity(
     reason = reason,
     supportingDocumentUrl = supportingDocumentUrl,
     status = status.name,
-    createdAt = createdAt
+    createdAt = createdAt,
+    reviewedAt = reviewedAt,
+    reviewedBy = reviewedBy
 )
 
 fun RoleRequestEntity.toDomain() = RoleRequest(
@@ -474,7 +485,9 @@ fun RoleRequestEntity.toDomain() = RoleRequest(
     reason = reason,
     supportingDocumentUrl = supportingDocumentUrl,
     status = try { RoleRequestStatus.valueOf(status) } catch (e: Exception) { RoleRequestStatus.PENDING },
-    createdAt = createdAt
+    createdAt = createdAt,
+    reviewedAt = reviewedAt,
+    reviewedBy = reviewedBy
 )
 
 fun PrivacySettings.toEntity() = PrivacySettingsEntity(

@@ -94,7 +94,7 @@ class DeveloperDashboardViewModel @Inject constructor(
                 } ?: emptyList()
                 
                 matchingRequests.forEach { req ->
-                    profileRepository.updateRoleRequestStatus(req.id, com.example.nexora.features.dashboard.domain.model.RoleRequestStatus.APPROVED)
+                    profileRepository.updateRoleRequestStatus(req.id, com.example.nexora.features.dashboard.domain.model.RoleRequestStatus.APPROVED, reviewerUid = "developer")
                 }
 
                 userRepository.updateUserRolesAndRequests(user.uid, updatedRoles, updatedPending)
@@ -139,7 +139,7 @@ class DeveloperDashboardViewModel @Inject constructor(
                 } ?: emptyList()
                 
                 matchingRequests.forEach { req ->
-                    profileRepository.updateRoleRequestStatus(req.id, com.example.nexora.features.dashboard.domain.model.RoleRequestStatus.REJECTED)
+                    profileRepository.updateRoleRequestStatus(req.id, com.example.nexora.features.dashboard.domain.model.RoleRequestStatus.REJECTED, reviewerUid = "developer")
                 }
 
                 userRepository.updateUserRolesAndRequests(user.uid, user.roles, updatedPending)

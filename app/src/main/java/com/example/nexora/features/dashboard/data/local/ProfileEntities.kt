@@ -35,7 +35,9 @@ data class RoleRequestEntity(
     val reason: String,
     val supportingDocumentUrl: String,
     val status: String,
-    val createdAt: Long
+    val createdAt: Long,
+    val reviewedAt: Long? = null,
+    val reviewedBy: String? = null
 )
 
 @Entity(tableName = "privacy_settings")

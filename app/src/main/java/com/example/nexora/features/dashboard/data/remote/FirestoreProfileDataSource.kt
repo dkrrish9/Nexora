@@ -182,24 +182,37 @@ class FirestoreProfileDataSource @Inject constructor(
         }
     }
 
-    suspend fun updateRoleRequestStatus(requestId: String, status: RoleRequestStatus) {
+    suspend fun updateRoleRequestStatus(requestId: String, status: RoleRequestStatus, reviewerUid: String = "developer") {
         val ref = firestore.collection("roleRequests").document(requestId)
-        ref.update("status", status.name).await()
-        
-        // Also update the User's pendingRequests list if approved or rejected!
         val snap = ref.get().await()
+        if (!snap.exists()) throw IllegalArgumentException("Role request not found.")
+
+        val currentStatusStr = snap.getString("status") ?: "PENDING"
+        if (!currentStatusStr.equals("PENDING", ignoreCase = true)) {
+            throw IllegalStateException("Role request is no longer pending (current status: $currentStatusStr).")
+        }
+
+        val updateData = mapOf(
+            "status" to status.name,
+            "reviewedAt" to System.currentTimeMillis(),
+            "reviewedBy" to reviewerUid
+        )
+        ref.update(updateData).await()
+        
         val userId = snap.getString("userId") ?: return
         val role = snap.getString("requestedRole") ?: return
         val userSnap = userRef(userId).get().await()
         if (userSnap.exists()) {
             val pending = (userSnap.get("pendingRoleRequests") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
-            val updatedPending = pending.filter { it != role }
+            val updatedPending = pending.filter { !it.equals(role, ignoreCase = true) }
             val roles = (userSnap.get("roles") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
-            val updatedRoles = if (status == RoleRequestStatus.APPROVED && !roles.contains(role)) {
+            
+            val updatedRoles = if (status == RoleRequestStatus.APPROVED && !roles.any { it.equals(role, ignoreCase = true) }) {
                 roles + role
             } else {
                 roles
             }
+            
             userRef(userId).update(
                 mapOf(
                     "roles" to updatedRoles,

@@ -23,6 +23,7 @@ import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -199,6 +200,16 @@ class ProfileRepositoryImpl @Inject constructor(
         return profileDao.getRoleRequestsFlow(userId).map { entities ->
             entities.map { it.toDomain() }
         }
+    }
+
+    override fun observeAllRoleRequests(): Flow<List<RoleRequest>> = kotlinx.coroutines.flow.callbackFlow {
+        val listener = firestoreProfileDataSource.observeAllRoleRequests { list ->
+            coroutineScope.launch {
+                profileDao.upsertRoleRequests(list.map { it.toEntity() })
+            }
+            trySend(list)
+        }
+        awaitClose { listener.remove() }
     }
 
     override suspend fun submitRoleRequest(request: RoleRequest, documentUri: Uri?): Result<Unit> {

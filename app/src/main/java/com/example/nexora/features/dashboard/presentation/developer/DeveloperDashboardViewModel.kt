@@ -21,7 +21,9 @@ import javax.inject.Inject
 
 data class DeveloperDashboardUiState(
     val users: List<User> = emptyList(),
+    val userMap: Map<String, User> = emptyMap(),
     val pendingRequestsUsers: List<User> = emptyList(),
+    val allRoleRequests: List<com.example.nexora.features.dashboard.domain.model.RoleRequest> = emptyList(),
     val bugReports: List<AppFeedback> = emptyList(),
     val appReviews: List<AppFeedback> = emptyList(),
     val isLoading: Boolean = true,
@@ -42,6 +44,15 @@ class DeveloperDashboardViewModel @Inject constructor(
     init {
         loadUsers()
         loadFeedback()
+        observeRoleRequests()
+    }
+
+    private fun observeRoleRequests() {
+        viewModelScope.launch {
+            profileRepository.observeAllRoleRequests().collect { requests ->
+                _uiState.update { it.copy(allRoleRequests = requests) }
+            }
+        }
     }
 
     private fun loadFeedback() {
@@ -62,10 +73,12 @@ class DeveloperDashboardViewModel @Inject constructor(
             _uiState.update { it.copy(isLoading = true, error = null) }
             try {
                 val allUsers = userRepository.getAllUsers()
+                val map = allUsers.associateBy { it.uid }
                 val pending = allUsers.filter { it.pendingRoleRequests.isNotEmpty() }
                 _uiState.update { 
                     it.copy(
                         users = allUsers,
+                        userMap = map,
                         pendingRequestsUsers = pending,
                         isLoading = false
                     ) 
@@ -76,100 +89,71 @@ class DeveloperDashboardViewModel @Inject constructor(
         }
     }
 
-    fun approveRequest(user: User, role: String) {
+    fun approveRoleRequest(request: com.example.nexora.features.dashboard.domain.model.RoleRequest) {
+        if (request.status != com.example.nexora.features.dashboard.domain.model.RoleRequestStatus.PENDING) {
+            _uiState.update { it.copy(error = "Request is no longer pending.") }
+            return
+        }
         viewModelScope.launch {
-            val updatedRoles = user.roles.toMutableList()
-            if (!updatedRoles.contains(role)) {
-                updatedRoles.add(role)
-            }
-            val updatedPending = user.pendingRoleRequests.filter { it != role }
-            
-            try {
-                // Update matching RoleRequest document in Firestore & Room DB
-                val roleRequestsRes = profileRepository.getAllRoleRequests()
-                val matchingRequests = roleRequestsRes.getOrNull()?.filter { 
-                    it.userId == user.uid && 
-                    (it.requestedRole.equals(role, ignoreCase = true) || it.requestedRole.equals("CR", ignoreCase = true)) &&
-                    it.status == com.example.nexora.features.dashboard.domain.model.RoleRequestStatus.PENDING
-                } ?: emptyList()
-                
-                matchingRequests.forEach { req ->
-                    profileRepository.updateRoleRequestStatus(req.id, com.example.nexora.features.dashboard.domain.model.RoleRequestStatus.APPROVED, reviewerUid = "developer")
-                }
-
-                userRepository.updateUserRolesAndRequests(user.uid, updatedRoles, updatedPending)
-                
+            val res = profileRepository.updateRoleRequestStatus(request.id, com.example.nexora.features.dashboard.domain.model.RoleRequestStatus.APPROVED, reviewerUid = "Developer")
+            if (res.isSuccess) {
                 // Send Notification
                 notificationsRepository.sendNotification(
                     Notification(
                         id = UUID.randomUUID().toString(),
-                        recipientId = user.uid,
+                        recipientId = request.userId,
                         title = "System",
-                        message = "Your request for the role '$role' has been approved by the Developer.",
+                        message = "Your request for the role '${request.requestedRole}' has been approved by the Developer.",
                         category = com.example.nexora.features.notifications.domain.model.NotificationCategory.SYSTEM,
                         deliveryType = com.example.nexora.features.notifications.domain.model.DeliveryType.IN_APP,
-                        targetId = user.uid,
+                        targetId = request.userId,
                         targetType = TargetType.SYSTEM,
                         sender = com.example.nexora.features.notifications.domain.model.NotificationSender(id = "SYSTEM", name = "System"),
-                        // Legacy fields
                         senderIds = listOf("SYSTEM"),
                         senderNames = listOf("System"),
                         type = NotificationType.SYSTEM
                     )
                 )
-                
-                // Reload
                 loadUsers()
-            } catch (e: Exception) {
-                _uiState.update { it.copy(error = e.message) }
+            } else {
+                _uiState.update { it.copy(error = res.exceptionOrNull()?.message ?: "Failed to approve request.") }
             }
         }
     }
 
-    fun rejectRequest(user: User, role: String) {
+    fun rejectRoleRequest(request: com.example.nexora.features.dashboard.domain.model.RoleRequest) {
+        if (request.status != com.example.nexora.features.dashboard.domain.model.RoleRequestStatus.PENDING) {
+            _uiState.update { it.copy(error = "Request is no longer pending.") }
+            return
+        }
         viewModelScope.launch {
-            val updatedPending = user.pendingRoleRequests.filter { it != role }
-            try {
-                // Update matching RoleRequest document in Firestore & Room DB
-                val roleRequestsRes = profileRepository.getAllRoleRequests()
-                val matchingRequests = roleRequestsRes.getOrNull()?.filter { 
-                    it.userId == user.uid && 
-                    (it.requestedRole.equals(role, ignoreCase = true) || it.requestedRole.equals("CR", ignoreCase = true)) &&
-                    it.status == com.example.nexora.features.dashboard.domain.model.RoleRequestStatus.PENDING
-                } ?: emptyList()
-                
-                matchingRequests.forEach { req ->
-                    profileRepository.updateRoleRequestStatus(req.id, com.example.nexora.features.dashboard.domain.model.RoleRequestStatus.REJECTED, reviewerUid = "developer")
-                }
-
-                userRepository.updateUserRolesAndRequests(user.uid, user.roles, updatedPending)
-                
+            val res = profileRepository.updateRoleRequestStatus(request.id, com.example.nexora.features.dashboard.domain.model.RoleRequestStatus.REJECTED, reviewerUid = "Developer")
+            if (res.isSuccess) {
                 // Send Notification
                 notificationsRepository.sendNotification(
                     Notification(
                         id = UUID.randomUUID().toString(),
-                        recipientId = user.uid,
+                        recipientId = request.userId,
                         title = "System",
-                        message = "Your request for the role '$role' has been rejected.",
+                        message = "Your request for the role '${request.requestedRole}' has been rejected.",
                         category = com.example.nexora.features.notifications.domain.model.NotificationCategory.SYSTEM,
                         deliveryType = com.example.nexora.features.notifications.domain.model.DeliveryType.IN_APP,
-                        targetId = user.uid,
+                        targetId = request.userId,
                         targetType = TargetType.SYSTEM,
                         sender = com.example.nexora.features.notifications.domain.model.NotificationSender(id = "SYSTEM", name = "System"),
-                        // Legacy fields
                         senderIds = listOf("SYSTEM"),
                         senderNames = listOf("System"),
                         type = NotificationType.SYSTEM
                     )
                 )
-                
-                // Reload
                 loadUsers()
-            } catch (e: Exception) {
-                _uiState.update { it.copy(error = e.message) }
+            } else {
+                _uiState.update { it.copy(error = res.exceptionOrNull()?.message ?: "Failed to reject request.") }
             }
         }
     }
+
+
 
     fun assignManualRoles(user: User, roles: List<String>) {
         viewModelScope.launch {

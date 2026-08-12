@@ -120,7 +120,34 @@ class FirestoreProfileDataSource @Inject constructor(
                         reason = doc.getString("reason") ?: "",
                         supportingDocumentUrl = doc.getString("supportingDocumentUrl") ?: "",
                         status = status,
-                        createdAt = doc.getLong("createdAt") ?: System.currentTimeMillis()
+                        createdAt = doc.getLong("createdAt") ?: System.currentTimeMillis(),
+                        reviewedAt = doc.getLong("reviewedAt"),
+                        reviewedBy = doc.getString("reviewedBy")
+                    )
+                }
+                onUpdate(list)
+            }
+    }
+
+    fun observeAllRoleRequests(onUpdate: (List<RoleRequest>) -> Unit): com.google.firebase.firestore.ListenerRegistration {
+        return firestore.collection("roleRequests")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null || snapshot == null) return@addSnapshotListener
+                val list = snapshot.documents.mapNotNull { doc ->
+                    val statusStr = doc.getString("status") ?: "PENDING"
+                    val status = try { RoleRequestStatus.valueOf(statusStr) } catch (e: Exception) { RoleRequestStatus.PENDING }
+                    RoleRequest(
+                        id = doc.id,
+                        userId = doc.getString("userId") ?: "",
+                        userName = doc.getString("userName") ?: "",
+                        requestedRole = doc.getString("requestedRole") ?: "",
+                        organization = doc.getString("organization") ?: "",
+                        reason = doc.getString("reason") ?: "",
+                        supportingDocumentUrl = doc.getString("supportingDocumentUrl") ?: "",
+                        status = status,
+                        createdAt = doc.getLong("createdAt") ?: System.currentTimeMillis(),
+                        reviewedAt = doc.getLong("reviewedAt"),
+                        reviewedBy = doc.getString("reviewedBy")
                     )
                 }
                 onUpdate(list)

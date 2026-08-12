@@ -2,7 +2,6 @@ package com.example.nexora.features.dashboard.presentation.developer
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -68,10 +67,11 @@ fun DeveloperDashboardScreen(
                 }
             } else {
                 when (selectedTab) {
-                    0 -> PendingRequestsList(
-                        users = uiState.pendingRequestsUsers,
-                        onApprove = viewModel::approveRequest,
-                        onReject = viewModel::rejectRequest
+                    0 -> RoleRequestsTabSection(
+                        roleRequests = uiState.allRoleRequests,
+                        userMap = uiState.userMap,
+                        onApprove = viewModel::approveRoleRequest,
+                        onReject = viewModel::rejectRoleRequest
                     )
                     1 -> BugReportsList(
                         reports = uiState.bugReports,
@@ -162,35 +162,88 @@ fun AppReviewsList(
     }
 }
 
-
-
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PendingRequestsList(
-    users: List<User>,
-    onApprove: (User, String) -> Unit,
-    onReject: (User, String) -> Unit
+fun RoleRequestsTabSection(
+    roleRequests: List<com.example.nexora.features.dashboard.domain.model.RoleRequest>,
+    userMap: Map<String, User>,
+    onApprove: (com.example.nexora.features.dashboard.domain.model.RoleRequest) -> Unit,
+    onReject: (com.example.nexora.features.dashboard.domain.model.RoleRequest) -> Unit
 ) {
-    var verifyingRequest by remember { mutableStateOf<Pair<User, String>?>(null) }
-    var rejectingRequest by remember { mutableStateOf<Pair<User, String>?>(null) }
+    var subTab by remember { mutableIntStateOf(0) }
+    
+    val pendingList = remember(roleRequests) { roleRequests.filter { it.status == com.example.nexora.features.dashboard.domain.model.RoleRequestStatus.PENDING }.sortedByDescending { it.createdAt } }
+    val approvedList = remember(roleRequests) { roleRequests.filter { it.status == com.example.nexora.features.dashboard.domain.model.RoleRequestStatus.APPROVED }.sortedByDescending { it.reviewedAt ?: it.createdAt } }
+    val rejectedList = remember(roleRequests) { roleRequests.filter { it.status == com.example.nexora.features.dashboard.domain.model.RoleRequestStatus.REJECTED }.sortedByDescending { it.reviewedAt ?: it.createdAt } }
 
-    if (users.isEmpty()) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("No pending role requests.")
+    val subTabs = listOf(
+        "Pending (${pendingList.size})",
+        "Approved (${approvedList.size})",
+        "Rejected (${rejectedList.size})"
+    )
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        SecondaryTabRow(selectedTabIndex = subTab) {
+            subTabs.forEachIndexed { index, title ->
+                Tab(
+                    selected = subTab == index,
+                    onClick = { subTab = index },
+                    text = { 
+                        Text(
+                            text = title, 
+                            fontWeight = if (subTab == index) FontWeight.Bold else FontWeight.Normal
+                        ) 
+                    }
+                )
+            }
         }
-        return
-    }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        items(users) { user ->
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                user.pendingRoleRequests.forEach { roleRequest ->
+        val currentList = when (subTab) {
+            0 -> pendingList
+            1 -> approvedList
+            else -> rejectedList
+        }
+
+        val emptyText = when (subTab) {
+            0 -> "No pending role requests."
+            1 -> "No approved role requests."
+            else -> "No rejected role requests."
+        }
+
+        if (currentList.isEmpty()) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(text = emptyText, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        } else {
+            var rejectingRequest by remember { mutableStateOf<com.example.nexora.features.dashboard.domain.model.RoleRequest?>(null) }
+
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(currentList, key = { it.id }) { request ->
+                    val user = userMap[request.userId]
+                    val studentName = user?.name ?: request.userName.ifBlank { "Student" }
+                    val rollNo = user?.rollNumber?.ifBlank { null } ?: user?.uid?.take(8)?.uppercase() ?: "N/A"
+                    val email = user?.email?.ifBlank { null } ?: "N/A"
+                    
+                    val roleTitle = when (request.requestedRole.uppercase().trim()) {
+                        "CR", "CLASS_REPRESENTATIVE" -> "Class Representative (CR)"
+                        "MESS_COMMITTEE" -> "Mess Committee"
+                        "EVENT_MANAGER" -> "Event Manager"
+                        "SENIOR_EVENT_MANAGER" -> "Senior Event Manager"
+                        "PLACEMENT_CELL" -> "Placement Cell"
+                        else -> request.requestedRole.replace("_", " ").lowercase().split(" ").joinToString(" ") { it.replaceFirstChar { c -> c.uppercase() } }
+                    }
+
+                    val dateFormat = SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault())
+                    val requestedTime = dateFormat.format(Date(request.createdAt))
+                    val reviewedTime = request.reviewedAt?.let { dateFormat.format(Date(it)) } ?: "N/A"
+
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
@@ -199,113 +252,104 @@ fun PendingRequestsList(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(text = user.name, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(text = studentName, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                    Text(text = "Roll No: $rollNo • $email", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+
+                                val (badgeBg, badgeFg, badgeText) = when (request.status) {
+                                    com.example.nexora.features.dashboard.domain.model.RoleRequestStatus.APPROVED -> Triple(Color(0xFFE8F5E9), Color(0xFF2E7D32), "✓ APPROVED")
+                                    com.example.nexora.features.dashboard.domain.model.RoleRequestStatus.REJECTED -> Triple(Color(0xFFFFEBEE), Color(0xFFC62828), "✕ REJECTED")
+                                    else -> Triple(Color(0xFFFFF8E1), Color(0xFFF57F17), "⏳ PENDING")
+                                }
+
                                 Surface(
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = MaterialTheme.colorScheme.primaryContainer
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = badgeBg,
+                                    modifier = Modifier.padding(start = 8.dp)
                                 ) {
                                     Text(
-                                        text = "PENDING",
-                                        fontSize = 10.sp,
+                                        text = badgeText,
+                                        fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                        color = badgeFg,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                     )
                                 }
                             }
+
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(text = "Requested Role: $roleTitle", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+                            if (request.organization.isNotBlank()) {
+                                Text(text = "Organization: ${request.organization}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            if (request.reason.isNotBlank()) {
+                                Text(text = "Reason: ${request.reason}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+
                             Spacer(modifier = Modifier.height(4.dp))
-                            val rollNo = if (user.rollNumber.isNotBlank()) user.rollNumber else user.uid.take(8).uppercase()
-                            Text(text = "Roll Number: $rollNo • ${user.year} Year • ${user.branch}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(text = "Requested Role: $roleRequest", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
-                            val org = if (user.branch.isNotBlank()) user.branch else "Nexora Campus"
-                            Text(text = "Organization: $org", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            
-                            val dateFormat = SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault())
-                            val subTime = dateFormat.format(Date())
-                            Text(text = "Submitted: $subTime", fontSize = 11.sp, color = Color.Gray)
-                            
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.End
-                            ) {
-                                OutlinedButton(onClick = { verifyingRequest = Pair(user, roleRequest) }) {
-                                    Text("Verify")
-                                }
-                                Spacer(modifier = Modifier.width(8.dp))
-                                TextButton(onClick = { rejectingRequest = Pair(user, roleRequest) }) {
-                                    Text("Reject", color = MaterialTheme.colorScheme.error)
-                                }
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Button(onClick = { onApprove(user, roleRequest) }) {
-                                    Text("Approve")
+                            Text(text = "Requested: $requestedTime", fontSize = 11.sp, color = Color.Gray)
+
+                            if (request.status != com.example.nexora.features.dashboard.domain.model.RoleRequestStatus.PENDING) {
+                                Text(
+                                    text = "${if (request.status == com.example.nexora.features.dashboard.domain.model.RoleRequestStatus.APPROVED) "Approved" else "Rejected"}: $reviewedTime by ${request.reviewedBy ?: "Developer"}",
+                                    fontSize = 11.sp,
+                                    color = if (request.status == com.example.nexora.features.dashboard.domain.model.RoleRequestStatus.APPROVED) Color(0xFF2E7D32) else Color(0xFFC62828),
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+
+                            if (request.status == com.example.nexora.features.dashboard.domain.model.RoleRequestStatus.PENDING) {
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.End
+                                ) {
+                                    OutlinedButton(
+                                        onClick = { rejectingRequest = request },
+                                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                                    ) {
+                                        Text("Reject")
+                                    }
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Button(
+                                        onClick = { onApprove(request) },
+                                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                                    ) {
+                                        Text("Approve")
+                                    }
                                 }
                             }
                         }
                     }
                 }
             }
+
+            rejectingRequest?.let { req ->
+                val rUser = userMap[req.userId]
+                val sName = rUser?.name ?: req.userName.ifBlank { "Student" }
+                AlertDialog(
+                    onDismissRequest = { rejectingRequest = null },
+                    title = { Text("Reject Role Request?") },
+                    text = { Text("Are you sure you want to reject the request for '${req.requestedRole}' submitted by $sName?") },
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                onReject(req)
+                                rejectingRequest = null
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                        ) {
+                            Text("Reject")
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { rejectingRequest = null }) {
+                            Text("Cancel")
+                        }
+                    }
+                )
+            }
         }
     }
-
-    verifyingRequest?.let { (user, roleReq) ->
-        AlertDialog(
-            onDismissRequest = { verifyingRequest = null },
-            title = { Text("Verify Role Request", fontWeight = FontWeight.Bold) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Student Details", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                    Text("Name: ${user.name}")
-                    Text("Roll No: ${user.rollNumber.ifBlank { user.uid.take(8).uppercase() }}")
-                    Text("Branch: ${user.branch.ifBlank { "N/A" }} • Year: ${user.year}")
-                    Text("Email: ${user.email}")
-                    if (user.hostelName.isNotBlank()) Text("Hostel: ${user.hostelName} - ${user.roomNumber}")
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                    Text("Requested Role: $roleReq", fontWeight = FontWeight.Bold)
-                    Text("Status: PENDING Verification")
-                }
-            },
-            confirmButton = {
-                Button(onClick = {
-                    onApprove(user, roleReq)
-                    verifyingRequest = null
-                }) {
-                    Text("Approve Request")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    rejectingRequest = Pair(user, roleReq)
-                    verifyingRequest = null
-                }) {
-                    Text("Reject", color = MaterialTheme.colorScheme.error)
-                }
-            }
-        )
-    }
-
-    rejectingRequest?.let { (user, roleReq) ->
-        AlertDialog(
-            onDismissRequest = { rejectingRequest = null },
-            title = { Text("Reject Role Request?") },
-            text = { Text("Are you sure you want to reject the role request '$roleReq' for ${user.name}?") },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        onReject(user, roleReq)
-                        rejectingRequest = null
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                ) {
-                    Text("Reject")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { rejectingRequest = null }) {
-                    Text("Cancel")
-                }
-            }
-        )
-    }
 }
-

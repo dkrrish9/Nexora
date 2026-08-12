@@ -79,6 +79,10 @@ class ProfileViewModel @Inject constructor(
 
             try {
                 userRepository.getUser(currentUid)
+                val remoteAccounts = profileRepository.getLinkedAccountsRemote(currentUid).getOrNull()
+                if (remoteAccounts != null) {
+                    profileRepository.updateLinkedAccounts(remoteAccounts)
+                }
             } catch (e: Exception) {
                 // Ignore silent sync errors
             }

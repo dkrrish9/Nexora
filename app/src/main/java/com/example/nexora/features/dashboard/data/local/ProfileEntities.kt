@@ -48,6 +48,7 @@ data class PrivacySettingsEntity(
     val showPhoneNumber: Boolean,
     val showEmail: Boolean,
     val showCommunityProfile: Boolean,
+    val showLinkedAccounts: Boolean = true,
     val isPublicProfile: Boolean = true
 )
 

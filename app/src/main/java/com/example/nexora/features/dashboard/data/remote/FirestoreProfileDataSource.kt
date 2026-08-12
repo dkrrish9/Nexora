@@ -260,7 +260,8 @@ class FirestoreProfileDataSource @Inject constructor(
             showAchievements = snap.getBoolean("showAchievements") ?: true,
             showPhoneNumber = snap.getBoolean("showPhoneNumber") ?: false,
             showEmail = snap.getBoolean("showEmail") ?: true,
-            showCommunityProfile = snap.getBoolean("showCommunityProfile") ?: true
+            showCommunityProfile = snap.getBoolean("showCommunityProfile") ?: true,
+            showLinkedAccounts = snap.getBoolean("showLinkedAccounts") ?: true
         )
     }
 
@@ -271,7 +272,8 @@ class FirestoreProfileDataSource @Inject constructor(
             "showAchievements" to settings.showAchievements,
             "showPhoneNumber" to settings.showPhoneNumber,
             "showEmail" to settings.showEmail,
-            "showCommunityProfile" to settings.showCommunityProfile
+            "showCommunityProfile" to settings.showCommunityProfile,
+            "showLinkedAccounts" to settings.showLinkedAccounts
         )
         userRef(settings.userId).collection("settings").document("privacy").set(data, SetOptions.merge()).await()
         // Also update main user document so directory listing knows the public status without querying subcollections

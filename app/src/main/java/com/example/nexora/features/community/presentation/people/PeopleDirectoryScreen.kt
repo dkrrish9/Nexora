@@ -229,19 +229,26 @@ fun ClassmateCard(
 
                 }
 
-                if (user.isPublicProfile) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = "Branch: ${user.branch} • Year: ${user.year}",
                         fontSize = 12.sp,
                         color = Color.Gray
                     )
-                } else {
-                    Text(
-                        text = "Private Profile",
-                        fontSize = 12.sp,
-                        color = Color.Gray,
-                        fontStyle = androidx.compose.ui.text.font.FontStyle.Italic
-                    )
+                    if (!user.isPublicProfile) {
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+                            shape = RoundedCornerShape(4.dp)
+                        ) {
+                            Text(
+                                text = "Private",
+                                fontSize = 10.sp,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
                 }
 
 

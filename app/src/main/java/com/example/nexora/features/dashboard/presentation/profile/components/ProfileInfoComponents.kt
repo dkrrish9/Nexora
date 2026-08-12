@@ -59,15 +59,19 @@ fun PersonalInformationCard(
             PersonalInfoRow(Icons.Default.Person, "Full Name", user.name)
             PersonalInfoRow(Icons.Default.Badge, "Roll Number", user.rollNumber)
             
+            PersonalInfoRow(Icons.Default.Email, "Institute Email", user.email)
             val showEmail = isOwnProfile || privacySettings?.showEmail != false
             if (showEmail) {
-                PersonalInfoRow(Icons.Default.Email, "Institute Email", user.email)
                 PersonalInfoRow(Icons.Default.MailOutline, "Personal Email", if (user.personalEmail.isBlank()) "Not Added" else user.personalEmail)
+            } else {
+                PersonalInfoRow(Icons.Default.MailOutline, "Personal Email", "Hidden")
             }
             
             val showPhone = isOwnProfile || privacySettings?.showPhoneNumber != false
             if (showPhone) {
                 PersonalInfoRow(Icons.Default.Phone, "Phone Number", if (user.phoneNumber.isBlank()) "Not Added" else user.phoneNumber)
+            } else {
+                PersonalInfoRow(Icons.Default.Phone, "Phone Number", "Hidden")
             }
             
             PersonalInfoRow(Icons.Default.Wc, "Gender", if (user.gender.isBlank()) "Not Added" else user.gender)

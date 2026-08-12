@@ -109,7 +109,7 @@ fun PeopleProfileScreen(
                     }
 
                     // Linked Accounts (privacy-gated)
-                    if ((uiState.linkedAccounts.githubUrl.isNotBlank() || uiState.linkedAccounts.linkedinUrl.isNotBlank()) && privacy.showAchievements) {
+                    if ((uiState.linkedAccounts.githubUrl.isNotBlank() || uiState.linkedAccounts.linkedinUrl.isNotBlank()) && privacy.showLinkedAccounts) {
                         item {
                             LinkedAccountsSection(
                                 linkedAccounts = uiState.linkedAccounts,

@@ -84,7 +84,8 @@ data class PrivacySettings(
     val showAchievements: Boolean = true,
     val showPhoneNumber: Boolean = false,
     val showEmail: Boolean = true,
-    val showCommunityProfile: Boolean = true
+    val showCommunityProfile: Boolean = true,
+    val showLinkedAccounts: Boolean = true
 )
 
 data class NotificationPreferences(

@@ -901,11 +901,13 @@ fun PrivacyScreen(viewModel: SettingsViewModel, language: String) {
                 Spacer(modifier = Modifier.height(8.dp))
                 
                 Text("Profile Details Scope".localized(), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                val publicStr = "Public".localized()
+                val privateStr = "Private".localized()
                 ScopeSelector(
-                    value = if (privacy.isPublicProfile) "Public".localized() else "Private".localized(), 
-                    options = listOf("Public".localized(), "Private".localized())
+                    value = if (privacy.isPublicProfile) publicStr else privateStr, 
+                    options = listOf(publicStr, privateStr)
                 ) { newScope ->
-                    val isPublic = newScope == "Public".localized() || newScope == "Public"
+                    val isPublic = newScope == publicStr || newScope == "Public"
                     viewModel.updatePrivacySettings(privacy.copy(isPublicProfile = isPublic))
                 }
             }
@@ -919,6 +921,7 @@ fun PrivacyScreen(viewModel: SettingsViewModel, language: String) {
                 PrivacyToggle("Show Phone Number".localized(), privacy.showPhoneNumber) { viewModel.updatePrivacySettings(privacy.copy(showPhoneNumber = it)) }
                 PrivacyToggle("Show Skills".localized(), privacy.showSkills) { viewModel.updatePrivacySettings(privacy.copy(showSkills = it)) }
                 PrivacyToggle("Show Achievements".localized(), privacy.showAchievements) { viewModel.updatePrivacySettings(privacy.copy(showAchievements = it)) }
+                PrivacyToggle("Show Linked Accounts".localized(), privacy.showLinkedAccounts) { viewModel.updatePrivacySettings(privacy.copy(showLinkedAccounts = it)) }
                 PrivacyToggle("Show Community Profile".localized(), privacy.showCommunityProfile) { viewModel.updatePrivacySettings(privacy.copy(showCommunityProfile = it)) }
             }
         }

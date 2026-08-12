@@ -302,8 +302,8 @@ class ProfileRepositoryImpl @Inject constructor(
 
     override suspend fun updatePrivacySettings(settings: PrivacySettings): Result<Unit> {
         return try {
-            firestoreProfileDataSource.savePrivacySettings(settings)
             profileDao.upsertPrivacySettings(settings.toEntity())
+            queueAction("UPDATE_PRIVACY_SETTINGS", settings)
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
@@ -319,8 +319,8 @@ class ProfileRepositoryImpl @Inject constructor(
 
     override suspend fun updateNotificationPreferences(preferences: NotificationPreferences): Result<Unit> {
         return try {
-            firestoreProfileDataSource.saveNotificationPreferences(preferences)
             profileDao.upsertNotificationPreferences(preferences.toEntity())
+            queueAction("UPDATE_NOTIFICATION_PREFERENCES", preferences)
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
@@ -508,6 +508,7 @@ fun PrivacySettings.toEntity() = PrivacySettingsEntity(
     showPhoneNumber = showPhoneNumber,
     showEmail = showEmail,
     showCommunityProfile = showCommunityProfile,
+    showLinkedAccounts = showLinkedAccounts,
     isPublicProfile = isPublicProfile
 )
 
@@ -518,6 +519,7 @@ fun PrivacySettingsEntity.toDomain() = PrivacySettings(
     showPhoneNumber = showPhoneNumber,
     showEmail = showEmail,
     showCommunityProfile = showCommunityProfile,
+    showLinkedAccounts = showLinkedAccounts,
     isPublicProfile = isPublicProfile
 )
 

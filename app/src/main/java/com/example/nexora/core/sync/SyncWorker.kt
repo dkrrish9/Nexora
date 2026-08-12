@@ -230,6 +230,38 @@ class SyncWorker @AssistedInject constructor(
                 firestore.collection("mess/feedback/items").document(feedback.feedbackId).set(data).await()
                 true
             }
+            "UPDATE_PRIVACY_SETTINGS" -> {
+                val settings = fromJson<PrivacySettings>(action.serializedData) ?: return false
+                val data = mapOf(
+                    "isPublicProfile" to settings.isPublicProfile,
+                    "showSkills" to settings.showSkills,
+                    "showAchievements" to settings.showAchievements,
+                    "showPhoneNumber" to settings.showPhoneNumber,
+                    "showEmail" to settings.showEmail,
+                    "showCommunityProfile" to settings.showCommunityProfile,
+                    "showLinkedAccounts" to settings.showLinkedAccounts
+                )
+                firestore.collection("users").document(settings.userId).collection("settings").document("privacy").set(data, com.google.firebase.firestore.SetOptions.merge()).await()
+                // Also update main user document so directory listing knows the public status
+                firestore.collection("users").document(settings.userId).update("isPublicProfile", settings.isPublicProfile).await()
+                true
+            }
+            "UPDATE_NOTIFICATION_PREFERENCES" -> {
+                val prefs = fromJson<NotificationPreferences>(action.serializedData) ?: return false
+                val data = mapOf(
+                    "assignments" to prefs.assignments,
+                    "exams" to prefs.exams,
+                    "events" to prefs.events,
+                    "clubs" to prefs.clubs,
+                    "community" to prefs.community,
+                    "marketplace" to prefs.marketplace,
+                    "lostAndFound" to prefs.lostAndFound,
+                    "placement" to prefs.placement,
+                    "generalAnnouncements" to prefs.generalAnnouncements
+                )
+                firestore.collection("users").document(prefs.userId).collection("settings").document("notifications").set(data, com.google.firebase.firestore.SetOptions.merge()).await()
+                true
+            }
             "EDIT_PROFILE" -> {
                 val user = fromJson<User>(action.serializedData) ?: return false
                 firestore.collection("users").document(user.uid).set(user).await()

@@ -95,9 +95,14 @@ fun NexoraNavGraph(navController: NavHostController, startDestination: String = 
             )
         }
 
-        composable(Routes.DASHBOARD) {
+        composable(
+            route = Routes.DASHBOARD + "?tab={tab}",
+            arguments = listOf(androidx.navigation.navArgument("tab") { defaultValue = "home" })
+        ) { backStackEntry ->
+            val tab = backStackEntry.arguments?.getString("tab") ?: "home"
             DashboardMainScreen(
                 rootNavController = navController,
+                initialTab = tab,
                 onLogoutSuccess = {
                     navController.navigate(Routes.LOGIN) {
                         popUpTo(0)
@@ -169,10 +174,17 @@ fun NexoraNavGraph(navController: NavHostController, startDestination: String = 
             com.example.nexora.features.search.presentation.UniversalSearchScreen(
                 onNavigateBack = { navController.popBackStack() },
                 onNavigateToResult = { route -> 
-                    try {
-                        navController.navigate(route)
-                    } catch (e: Exception) {
-                        // Ignore invalid route
+                    val bottomNavRoutes = listOf("home", "academics", "community", "events", "profile")
+                    if (bottomNavRoutes.contains(route)) {
+                        navController.navigate(Routes.DASHBOARD + "?tab=$route") {
+                            popUpTo(Routes.DASHBOARD) { inclusive = true }
+                        }
+                    } else {
+                        try {
+                            navController.navigate(route)
+                        } catch (e: Exception) {
+                            // Ignore invalid route
+                        }
                     }
                 }
             )

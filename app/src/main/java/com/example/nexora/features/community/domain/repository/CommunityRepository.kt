@@ -20,6 +20,7 @@ interface CommunityRepository {
 
     // --- Comments ---
     fun getComments(discussionId: String): Flow<List<Comment>>
+    fun getCommentsByUser(userId: String): Flow<List<Comment>>
     suspend fun createComment(comment: Comment): Result<Unit>
     suspend fun deleteComment(commentId: String, discussionId: String): Result<Unit>
     suspend fun toggleLikeComment(commentId: String, userId: String): Result<Unit>

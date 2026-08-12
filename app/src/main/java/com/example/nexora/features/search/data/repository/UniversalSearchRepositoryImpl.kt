@@ -197,12 +197,12 @@ class UniversalSearchRepositoryImpl @Inject constructor(
         val moduleShortcutsFlow = flowOf(
             listOf(
                 SearchResult.ModuleResult("mod1", "Mess Dashboard", "Breakfast, Lunch, Dinner Menu, Timings", 0, "mess_dashboard"),
-                SearchResult.ModuleResult("mod2", "Lost & Found", "Find lost items or report found items", 0, "lost_found"),
-                SearchResult.ModuleResult("mod3", "Marketplace", "Buy and sell items on campus", 0, "marketplace"),
-                SearchResult.ModuleResult("mod4", "Team Finder", "Find a team or recruit members", 0, "team_finder"),
-                SearchResult.ModuleResult("mod5", "Campus Discussions", "Join the conversation", 0, "discussions"),
-                SearchResult.ModuleResult("mod7", "Events", "Upcoming campus events", 0, "events_home"),
-                SearchResult.ModuleResult("mod8", "Academics", "View your academic details", 0, "timetable"),
+                SearchResult.ModuleResult("mod2", "Lost & Found", "Find lost items or report found items in the community", 0, "lost_found"),
+                SearchResult.ModuleResult("mod3", "Marketplace", "Buy and sell items on campus in the community", 0, "marketplace"),
+                SearchResult.ModuleResult("mod4", "Team Finder", "Find a team or recruit members in the community", 0, "team_finder"),
+                SearchResult.ModuleResult("mod5", "Community", "Campus Discussions and forums", 0, "community"),
+                SearchResult.ModuleResult("mod7", "Events", "Upcoming campus events", 0, "events"),
+                SearchResult.ModuleResult("mod8", "Academics", "View your academic details", 0, "academics"),
                 SearchResult.ModuleResult("mod9", "Timetable", "View your daily classes", 0, "timetable"),
                 SearchResult.ModuleResult("mod10", "Attendance", "Track and mark your attendance", 0, "attendance"),
                 SearchResult.ModuleResult("mod11", "Assignments", "View your pending assignments", 0, "assignments"),

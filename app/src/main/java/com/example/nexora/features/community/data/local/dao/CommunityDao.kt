@@ -52,6 +52,9 @@ interface CommunityDao {
     @Query("SELECT * FROM comments WHERE discussionId = :discussionId ORDER BY timestamp ASC")
     fun getCommentsForDiscussion(discussionId: String): Flow<List<CommentEntity>>
 
+    @Query("SELECT * FROM comments WHERE authorId = :authorId")
+    fun getCommentsByUser(authorId: String): Flow<List<CommentEntity>>
+
     @Query("DELETE FROM comments WHERE id = :id")
     suspend fun deleteCommentById(id: String)
 

@@ -17,6 +17,10 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+import com.example.nexora.features.academics.domain.model.PersonalActivity
+import com.example.nexora.features.academics.domain.model.PersonalAttendanceRecord
+import com.example.nexora.features.academics.domain.repository.PersonalAttendanceRepository
+
 data class ProfileUiState(
     val user: User? = null,
     val isLoading: Boolean = true,
@@ -31,15 +35,11 @@ data class ProfileUiState(
     val linkedAccounts: LinkedAccounts = LinkedAccounts(),
     val completeness: ProfileCompleteness = ProfileCompleteness(),
     val attendancePercentage: Float = 0f,
-    val cgpa: Float = 0.0f,
+    val attendanceRecords: List<com.example.nexora.features.academics.domain.model.AttendanceRecord> = emptyList(),
+    val personalActivities: List<PersonalActivity> = emptyList(),
+    val personalRecords: List<PersonalAttendanceRecord> = emptyList(),
     val registeredEvents: List<Event> = emptyList(),
-    val communityStats: Map<String, Int> = mapOf(
-        "posts" to 5,
-        "replies" to 14,
-        "marketplace" to 2,
-        "teamFinder" to 3,
-        "lostFound" to 1
-    )
+    val communityStats: Map<String, Int> = emptyMap()
 )
 
 @HiltViewModel
@@ -49,7 +49,8 @@ class ProfileViewModel @Inject constructor(
     private val profileRepository: ProfileRepository,
     private val academicsRepository: AcademicsRepository,
     private val eventsRepository: EventsRepository,
-    private val communityRepository: CommunityRepository
+    private val communityRepository: CommunityRepository,
+    private val personalAttendanceRepository: PersonalAttendanceRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ProfileUiState())
@@ -141,7 +142,34 @@ class ProfileViewModel @Inject constructor(
                 }
             }
 
-            // 10. Academics calculation (Attendance & CGPA)
+            // 10. Observe Community Stats
+            launch {
+                kotlinx.coroutines.flow.combine(
+                    communityRepository.getDiscussions(),
+                    communityRepository.getLostFoundItems(),
+                    communityRepository.getMarketplaceListings(),
+                    communityRepository.getTeams(),
+                    communityRepository.getCommentsByUser(currentUid)
+                ) { discussions, lostFounds, marketplace, teams, comments ->
+                    val myPosts = discussions.count { it.authorId == currentUid }
+                    val myMarketplace = marketplace.count { it.sellerId == currentUid }
+                    val myTeams = teams.count { it.leaderId == currentUid }
+                    val myLostFound = lostFounds.count { it.reporterId == currentUid }
+                    val myReplies = comments.size
+                    
+                    mapOf(
+                        "posts" to myPosts,
+                        "replies" to myReplies,
+                        "marketplace" to myMarketplace,
+                        "teamFinder" to myTeams,
+                        "lostFound" to myLostFound
+                    )
+                }.collect { stats ->
+                    _uiState.update { it.copy(communityStats = stats) }
+                }
+            }
+
+            // 10. Academics calculation (Attendance)
             launch {
                 academicsRepository.observeAttendance(currentUid).collect { records ->
                     if (records.isNotEmpty()) {
@@ -149,24 +177,24 @@ class ProfileViewModel @Inject constructor(
                         val attendedClasses = records.sumOf { it.classesAttended }
                         if (totalClasses > 0) {
                             val pct = (attendedClasses.toFloat() / totalClasses.toFloat()) * 100f
-                            _uiState.update { it.copy(attendancePercentage = pct) }
+                            _uiState.update { it.copy(
+                                attendancePercentage = pct,
+                                attendanceRecords = records
+                            ) }
                         }
                     }
                 }
             }
 
             launch {
-                academicsRepository.observeGrades().collect { grades ->
-                    if (grades.isNotEmpty()) {
-                        val totalCredits = grades.sumOf { it.credits }
-                        if (totalCredits > 0) {
-                            val weightedSum = grades.sumOf { (it.gradeValue * it.credits).toDouble() }
-                            val calculatedCgpa = (weightedSum / totalCredits).toFloat()
-                            _uiState.update { it.copy(cgpa = calculatedCgpa) }
-                        }
-                    } else {
-                        _uiState.update { it.copy(cgpa = 0f) }
-                    }
+                personalAttendanceRepository.observeActivities(currentUid).collect { activities ->
+                    _uiState.update { it.copy(personalActivities = activities) }
+                }
+            }
+
+            launch {
+                personalAttendanceRepository.observeAllAttendanceRecords(currentUid).collect { records ->
+                    _uiState.update { it.copy(personalRecords = records) }
                 }
             }
 
@@ -468,9 +496,47 @@ class ProfileViewModel @Inject constructor(
                 val state = _uiState.value
                 val jsonString = """
                     {
-                        "export_time": "${System.currentTimeMillis()}",
-                        "user_data": "${state.user?.name}",
-                        "raw_dump": "${state.toString().replace("\"", "\\\"")}"
+                        "Export Details": {
+                            "Generated On": "${java.util.Date()}",
+                            "Platform": "Nexora Android App"
+                        },
+                        "Personal Information": {
+                            "Name": "${state.user?.name ?: "N/A"}",
+                            "Email": "${state.user?.email ?: "N/A"}",
+                            "Branch": "${state.user?.branch ?: "N/A"}",
+                            "Semester": "${state.user?.semester ?: "N/A"}",
+                            "Bio": "${state.user?.bio ?: "N/A"}"
+                        },
+                        "Academic Status": {
+                            "Subject-wise Attendance": {
+                                ${state.attendanceRecords.joinToString(",\n                                ") { "\"${it.subjectName}\": \"${it.classesAttended}/${it.totalClasses} (${if(it.totalClasses > 0) (it.classesAttended.toFloat()/it.totalClasses)*100 else 0}%)\"" }}
+                            },
+                            "Personal Tracker": {
+                                ${state.personalActivities.joinToString(",\n                                ") { activity ->
+                                    val recordsForActivity = state.personalRecords.filter { it.activityId == activity.id }
+                                    val total = recordsForActivity.size
+                                    val attended = recordsForActivity.count { it.isPresent }
+                                    "\"${activity.activityName}\": \"$attended/$total (${if (total > 0) (attended.toFloat() / total) * 100 else 0}%)\""
+                                }}
+                            }
+                        },
+                        "Community Engagement": {
+                            "Discussions Posted": "${state.communityStats["posts"] ?: 0}",
+                            "Replies Given": "${state.communityStats["replies"] ?: 0}",
+                            "Items in Marketplace": "${state.communityStats["marketplace"] ?: 0}",
+                            "Teams Created": "${state.communityStats["teamFinder"] ?: 0}",
+                            "Lost & Found Reports": "${state.communityStats["lostFound"] ?: 0}"
+                        },
+                        "Privacy Settings": {
+                            "Show Email": ${state.privacySettings.showEmail},
+                            "Show Phone Number": ${state.privacySettings.showPhoneNumber},
+                            "Show Skills": ${state.privacySettings.showSkills},
+                            "Show Achievements": ${state.privacySettings.showAchievements},
+                            "Show Community Profile": ${state.privacySettings.showCommunityProfile}
+                        },
+                        "Registered Events": [
+                            ${state.registeredEvents.joinToString(",\n                            ") { "\"${it.title} (Date: ${it.startDate})\"" }}
+                        ]
                     }
                 """.trimIndent()
                 
@@ -480,7 +546,7 @@ class ProfileViewModel @Inject constructor(
                 
                 val uri = androidx.core.content.FileProvider.getUriForFile(
                     context,
-                    "${context.packageName}.provider",
+                    "${context.packageName}.fileprovider",
                     file
                 )
                 

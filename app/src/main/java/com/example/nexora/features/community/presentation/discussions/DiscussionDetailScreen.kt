@@ -290,38 +290,14 @@ fun DiscussionHeader(
             Spacer(modifier = Modifier.width(12.dp))
             Column {
                 Text(post.authorName, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                var showRepDialog by remember { mutableStateOf(false) }
-                if (showRepDialog) {
-                    AlertDialog(
-                        onDismissRequest = { showRepDialog = false },
-                        title = { Text("Reputation Points") },
-                        text = { Text("Reputation points are earned by actively participating in the community. You earn points by creating posts, replying to discussions, and receiving upvotes. A higher reputation indicates a trusted and helpful community member.") },
-                        confirmButton = {
-                            TextButton(onClick = { showRepDialog = false }) { Text("Got it") }
-                        }
-                    )
-                }
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.clickable { showRepDialog = true }
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         text = post.category,
                         color = MaterialTheme.colorScheme.primary,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = " • Reputation: ${post.authorReputation}",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                        fontSize = 12.sp
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Icon(
-                        Icons.Default.Info,
-                        contentDescription = "Reputation Info",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                        modifier = Modifier.size(12.dp)
                     )
                 }
             }

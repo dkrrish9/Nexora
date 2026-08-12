@@ -41,10 +41,24 @@ import androidx.navigation.NavHostController
 @Composable
 fun DashboardMainScreen(
     rootNavController: NavHostController,
+    initialTab: String = "home",
     onLogoutSuccess: () -> Unit = {}
 ) {
     val navController = rememberNavController()
     val context = LocalContext.current
+
+    LaunchedEffect(initialTab) {
+        val currentRoute = navController.currentDestination?.route
+        if (currentRoute != initialTab && initialTab in listOf("home", "academics", "community", "events", "profile")) {
+            navController.navigate(initialTab) {
+                popUpTo(navController.graph.findStartDestination().id) {
+                    saveState = true
+                }
+                launchSingleTop = true
+                restoreState = true
+            }
+        }
+    }
 
     val syncViewModel: SyncViewModel = hiltViewModel()
     val isOnline by syncViewModel.isOnline.collectAsState(initial = true)

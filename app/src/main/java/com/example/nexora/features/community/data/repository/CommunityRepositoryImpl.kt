@@ -325,6 +325,12 @@ class CommunityRepositoryImpl @Inject constructor(
     }
 
     // --- Comments ---
+    override fun getCommentsByUser(userId: String): Flow<List<Comment>> {
+        return dao.getCommentsByUser(userId).map { entities ->
+            entities.map { it.toDomain() }
+        }
+    }
+
     override fun getComments(discussionId: String): Flow<List<Comment>> {
         return dao.getCommentsForDiscussion(discussionId).map { list ->
             // Map flat database comments into parent-child structure

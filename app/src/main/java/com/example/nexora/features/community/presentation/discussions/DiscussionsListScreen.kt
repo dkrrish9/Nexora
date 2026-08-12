@@ -260,11 +260,6 @@ fun DiscussionPostCard(
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
-                            Text(
-                                text = " • Rep: ${post.authorReputation}",
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                                fontSize = 11.sp
-                            )
                         }
                     }
                 }

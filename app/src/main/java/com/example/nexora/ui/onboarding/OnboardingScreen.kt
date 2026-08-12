@@ -35,7 +35,6 @@ import com.example.nexora.ui.components.NexoraBackground
 import com.example.nexora.ui.onboarding.steps.AcademicDetailsStep
 import com.example.nexora.ui.onboarding.steps.HostelDetailsStep
 import com.example.nexora.ui.onboarding.steps.PersonalDetailsStep
-import com.example.nexora.ui.onboarding.steps.RoleRequestStep
 
 import androidx.compose.ui.tooling.preview.Preview
 
@@ -177,12 +176,6 @@ fun OnboardingScreenContent(
                             form = form,
                             onDayScholarChange = onDayScholarChange,
                             onHostelNameChange = onHostelNameChange,
-                            onNext = onNext,
-                            onBack = onBack
-                        )
-                        4 -> RoleRequestStep(
-                            form = form,
-                            onToggleRole = onToggleRole,
                             onSubmit = onSubmit,
                             onBack = onBack,
                             isLoading = uiState is OnboardingUiState.Loading

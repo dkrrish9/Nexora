@@ -47,21 +47,19 @@
         android:layout_weight="1"
         android:orientation="vertical"
         android:paddingTop="6dp"
-        android:paddingBottom="6dp">
+        android:paddingBottom="6dp" />
 
-        <!-- Dynamic class rows will be added here programmatically -->
-        
-        <!-- Empty State View -->
-        <TextView
-            android:id="@+id/widget_empty_text"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:gravity="center"
-            android:text="No Classes Today\nEnjoy your day!"
-            android:textColor="#757575"
-            android:textSize="12sp"
-            android:visibility="gone" />
-    </LinearLayout>
+    <!-- Empty State View -->
+    <TextView
+        android:id="@+id/widget_empty_text"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:text="No Classes Today\nEnjoy your day!"
+        android:textColor="#757575"
+        android:textSize="12sp"
+        android:visibility="gone" />
 
     <!-- Footer Section -->
     <TextView

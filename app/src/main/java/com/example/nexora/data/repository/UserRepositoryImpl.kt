@@ -54,8 +54,12 @@ class UserRepositoryImpl @Inject constructor(
     }
 
     override suspend fun userProfileExists(uid: String): Boolean {
-        if (userDao.getUserById(uid) != null) return true
-        return firestoreDataSource.userExists(uid)
+        val localUser = userDao.getUserById(uid)
+        if (localUser != null && localUser.name.isNotBlank() && localUser.rollNumber.isNotBlank()) {
+            return true
+        }
+        val remoteUser = firestoreDataSource.getUser(uid)
+        return remoteUser != null && remoteUser.name.isNotBlank() && remoteUser.rollNumber.isNotBlank()
     }
 
     override suspend fun getAllUsers(): List<User> {

@@ -77,7 +77,7 @@ class OnboardingViewModel @Inject constructor(
     private val _currentStep = MutableStateFlow(1)
     val currentStep: StateFlow<Int> = _currentStep.asStateFlow()
 
-    val totalSteps = 4
+    val totalSteps = 3
 
     // ---- Form update functions ----
 

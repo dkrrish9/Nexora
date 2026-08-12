@@ -56,13 +56,6 @@ fun AnnouncementsSection(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.weight(1f)
             ) {
-                Icon(
-                    imageVector = Icons.Default.Campaign,
-                    contentDescription = "Announcements",
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(22.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "Latest Announcements",
                     fontSize = 18.sp,

@@ -67,8 +67,9 @@ fun NexoraNavGraph(navController: NavHostController, startDestination: String = 
             LoginScreen(
                 onNavigateToRegister = { navController.navigate(Routes.REGISTER) },
                 onNavigateToForgotPassword = { navController.navigate(Routes.FORGOT_PASSWORD) },
-                onLoginSuccess = {
-                    navController.navigate(Routes.DASHBOARD) {
+                onLoginSuccess = { hasProfile ->
+                    val dest = if (hasProfile) Routes.DASHBOARD else Routes.ONBOARDING
+                    navController.navigate(dest) {
                         popUpTo(Routes.LOGIN) { inclusive = true }
                     }
                 }
@@ -79,7 +80,7 @@ fun NexoraNavGraph(navController: NavHostController, startDestination: String = 
             RegisterScreen(
                 onNavigateToLogin = { navController.popBackStack() },
                 onRegisterSuccess = {
-                    navController.navigate(Routes.DASHBOARD) {
+                    navController.navigate(Routes.ONBOARDING) {
                         popUpTo(Routes.REGISTER) { inclusive = true }
                     }
                 }

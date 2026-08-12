@@ -18,7 +18,7 @@ import javax.inject.Inject
 sealed class AuthUiState {
     data object Idle : AuthUiState()
     data object Loading : AuthUiState()
-    data class Success(val message: String = "") : AuthUiState()
+    data class Success(val message: String = "", val hasProfile: Boolean = true) : AuthUiState()
     data class Error(val message: String) : AuthUiState()
 }
 
@@ -62,10 +62,12 @@ class AuthViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.value = AuthUiState.Loading
             val result = loginUseCase(email, password)
-            _uiState.value = if (result.isSuccess) {
-                AuthUiState.Success()
+            if (result.isSuccess) {
+                val (_, hasProfile) = getCurrentUserUseCase()
+                _splashDestination.value = if (hasProfile) SplashDestination.Dashboard else SplashDestination.Onboarding
+                _uiState.value = AuthUiState.Success(hasProfile = hasProfile)
             } else {
-                AuthUiState.Error(result.exceptionOrNull()?.message ?: "Login failed")
+                _uiState.value = AuthUiState.Error(result.exceptionOrNull()?.message ?: "Login failed")
             }
         }
     }
@@ -74,10 +76,11 @@ class AuthViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.value = AuthUiState.Loading
             val result = registerUseCase(email, password, confirmPassword)
-            _uiState.value = if (result.isSuccess) {
-                AuthUiState.Success()
+            if (result.isSuccess) {
+                _splashDestination.value = SplashDestination.Onboarding
+                _uiState.value = AuthUiState.Success(hasProfile = false)
             } else {
-                AuthUiState.Error(result.exceptionOrNull()?.message ?: "Registration failed")
+                _uiState.value = AuthUiState.Error(result.exceptionOrNull()?.message ?: "Registration failed")
             }
         }
     }

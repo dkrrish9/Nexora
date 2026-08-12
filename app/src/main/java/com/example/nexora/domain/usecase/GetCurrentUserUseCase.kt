@@ -18,9 +18,9 @@ class GetCurrentUserUseCase @Inject constructor(
         val hasProfile = try {
             kotlinx.coroutines.withTimeoutOrNull(3000L) {
                 userRepository.userProfileExists(firebaseUser.uid)
-            } ?: true
+            } ?: false
         } catch (e: Exception) {
-            true
+            false
         }
         return Pair(true, hasProfile)
     }

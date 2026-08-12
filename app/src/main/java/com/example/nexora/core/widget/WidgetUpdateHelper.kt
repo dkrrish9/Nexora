@@ -55,3 +55,47 @@ fun updateAllWidgets(context: Context) {
         Log.e("WidgetUpdateHelper", "Failed to dispatch widget updates", e)
     }
 }
+
+fun updateWidgetById(context: Context, appWidgetId: Int) {
+    try {
+        val manager = AppWidgetManager.getInstance(context)
+        val info = manager.getAppWidgetInfo(appWidgetId)
+        val providerClass = info?.provider?.className ?: ""
+
+        val defaultType = when {
+            providerClass.contains("Attendance") -> WidgetType.ATTENDANCE
+            providerClass.contains("Mess") -> WidgetType.MESS
+            providerClass.contains("Assignment") -> WidgetType.ASSIGNMENT
+            else -> WidgetType.CLASSES
+        }
+
+        WidgetContentRenderer.renderWidget(
+            context = context,
+            appWidgetManager = manager,
+            appWidgetId = appWidgetId,
+            defaultType = defaultType,
+            pendingResult = null
+        )
+    } catch (e: Exception) {
+        Log.e("WidgetUpdateHelper", "Failed to update single widget: $appWidgetId", e)
+    }
+}
+
+fun cleanupWidgetPreferences(context: Context, appWidgetIds: IntArray) {
+    try {
+        val prefs = context.getSharedPreferences("widget_config_prefs", Context.MODE_PRIVATE)
+        val editor = prefs.edit()
+        appWidgetIds.forEach { id ->
+            editor.remove("widget_type_$id")
+            editor.remove("classes_day_$id")
+            editor.remove("classes_sem_$id")
+            editor.remove("attendance_type_$id")
+            editor.remove("attendance_subject_$id")
+            editor.remove("mess_veg_only_$id")
+        }
+        editor.apply()
+        Log.d("WidgetUpdateHelper", "Cleaned up widget preferences for IDs: ${appWidgetIds.joinToString()}")
+    } catch (e: Exception) {
+        Log.e("WidgetUpdateHelper", "Failed to cleanup widget preferences", e)
+    }
+}

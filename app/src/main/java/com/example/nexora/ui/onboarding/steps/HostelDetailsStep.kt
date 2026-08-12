@@ -34,8 +34,9 @@ fun HostelDetailsStep(
     form: OnboardingFormState,
     onDayScholarChange: (Boolean) -> Unit,
     onHostelNameChange: (String) -> Unit,
-    onNext: () -> Unit,
-    onBack: () -> Unit
+    onSubmit: () -> Unit,
+    onBack: () -> Unit,
+    isLoading: Boolean = false
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
@@ -86,7 +87,7 @@ fun HostelDetailsStep(
                     NexoraTextField(
                         value = form.hostelName,
                         onValueChange = onHostelNameChange,
-                        label = "Hostel Name / Block",
+                        label = "Hostel Name / Room no.",
                         leadingIcon = { Icon(Icons.Default.Home, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                         keyboardOptions = KeyboardOptions(
                             capitalization = KeyboardCapitalization.Words
@@ -110,14 +111,27 @@ fun HostelDetailsStep(
                     NexoraButton(
                         text = "← Back",
                         onClick = onBack,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        enabled = !isLoading
                     )
-                    NexoraButton(
-                        text = "Continue →",
-                        onClick = onNext,
-                        enabled = canProceed,
-                        modifier = Modifier.weight(1f)
-                    )
+                    if (isLoading) {
+                        androidx.compose.foundation.layout.Box(
+                            modifier = Modifier.weight(1f),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            androidx.compose.material3.CircularProgressIndicator(
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.height(32.dp)
+                            )
+                        }
+                    } else {
+                        NexoraButton(
+                            text = "Complete ✓",
+                            onClick = onSubmit,
+                            enabled = canProceed,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
         }
@@ -132,7 +146,7 @@ fun HostelDetailsStepPreview() {
             form = OnboardingFormState(isDayScholar = false, hostelName = "Ramanujan"),
             onDayScholarChange = {},
             onHostelNameChange = {},
-            onNext = {},
+            onSubmit = {},
             onBack = {}
         )
     }
@@ -146,7 +160,7 @@ fun HostelDetailsStepDayScholarPreview() {
             form = OnboardingFormState(isDayScholar = true),
             onDayScholarChange = {},
             onHostelNameChange = {},
-            onNext = {},
+            onSubmit = {},
             onBack = {}
         )
     }

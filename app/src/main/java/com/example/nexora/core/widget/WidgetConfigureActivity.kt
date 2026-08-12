@@ -5,27 +5,47 @@ import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Assignment
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.PieChart
+import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.nexora.core.theme.NexoraTheme
 import com.example.nexora.data.local.UserDao
 import com.example.nexora.data.repository.AuthRepository
 import com.example.nexora.features.academics.domain.repository.AcademicsRepository
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+
+enum class WidgetType(val title: String, val description: String, val icon: ImageVector) {
+    CLASSES("Today's Classes", "Schedule, rooms, and upcoming lectures", Icons.Default.DateRange),
+    ATTENDANCE("Attendance", "Overall and subject-wise attendance stats", Icons.Default.PieChart),
+    MESS("Mess Menu", "Daily meals and active meal highlighting", Icons.Default.Restaurant),
+    ASSIGNMENT("Next Assignment", "Upcoming assignment dues and countdowns", Icons.Default.Assignment)
+}
 
 @AndroidEntryPoint
 class WidgetConfigureActivity : ComponentActivity() {
@@ -56,6 +76,7 @@ class WidgetConfigureActivity : ComponentActivity() {
         }
 
         if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
+            Log.e("WidgetConfigureActivity", "Invalid AppWidget ID passed to configuration")
             finish()
             return
         }
@@ -64,20 +85,21 @@ class WidgetConfigureActivity : ComponentActivity() {
         val info = widgetManager.getAppWidgetInfo(appWidgetId)
         val providerName = info?.provider?.className ?: ""
 
-        val widgetType = when {
-            providerName.contains("Classes") -> WidgetType.CLASSES
+        val initialWidgetType = when {
             providerName.contains("Attendance") -> WidgetType.ATTENDANCE
             providerName.contains("Mess") -> WidgetType.MESS
-            else -> WidgetType.ASSIGNMENT
+            providerName.contains("Assignment") -> WidgetType.ASSIGNMENT
+            providerName.contains("Classes") -> WidgetType.CLASSES
+            else -> WidgetType.CLASSES
         }
 
         setContent {
-            MaterialTheme {
+            NexoraTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    WidgetConfigureContent(widgetType)
+                    WidgetConfigureContent(initialWidgetType)
                 }
             }
         }
@@ -85,275 +107,387 @@ class WidgetConfigureActivity : ComponentActivity() {
 
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
-    fun WidgetConfigureContent(widgetType: WidgetType) {
+    fun WidgetConfigureContent(initialWidgetType: WidgetType) {
         val coroutineScope = rememberCoroutineScope()
-        var userSemester by remember { mutableStateOf(1) }
-        var userBranch by remember { mutableStateOf("") }
-        var subjectsList by remember { mutableStateOf<List<String>>(emptyList()) }
+        var selectedWidgetType by remember { mutableStateOf(initialWidgetType) }
 
-        // Fetch User and subjects
+        var userSemester by remember { mutableIntStateOf(1) }
+        var userBranch by remember { mutableStateOf("") }
+        var userName by remember { mutableStateOf("") }
+
+        // Today vs Tomorrow Classes configuration
+        var selectedDay by remember { mutableStateOf("TODAY") }
+        var selectedSem by remember { mutableIntStateOf(1) }
+
+        // Attendance configuration
+        var selectedAttendanceMode by remember { mutableStateOf("OVERALL") }
+        var selectedSubject by remember { mutableStateOf("") }
+
+        // Mess configuration
+        var vegOnly by remember { mutableStateOf(false) }
+
+        // Asynchronously load user details & subjects
         LaunchedEffect(Unit) {
-            val currentUser = authRepository.getCurrentUser()
-            if (currentUser != null) {
-                val user = userDao.getUserById(currentUser.uid)
-                if (user != null) {
-                    userSemester = user.semester
-                    userBranch = user.branch
-                    
-                    val list = academicsRepository.observeSubjects(user.branch, user.semester).first()
-                    subjectsList = list.map { it.subjectName }
+            try {
+                val currentUser = authRepository.getCurrentUser()
+                if (currentUser != null) {
+                    val user = userDao.getUserById(currentUser.uid)
+                    if (user != null) {
+                        userSemester = user.semester
+                        userBranch = user.branch
+                        userName = user.name
+                        selectedSem = user.semester
+                    }
                 }
+            } catch (e: Exception) {
+                Log.e("WidgetConfigureActivity", "Error fetching user details for widget config", e)
             }
         }
+
+        val subjectsFlow = remember(userBranch, selectedSem) {
+            if (userBranch.isNotBlank()) academicsRepository.observeSubjects(userBranch, selectedSem)
+            else flowOf(emptyList())
+        }
+        val subjectsList by subjectsFlow.collectAsState(initial = emptyList())
+        val subjectNames = remember(subjectsList) { subjectsList.map { it.subjectName } }
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(24.dp)
+                .padding(20.dp)
                 .verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            horizontalAlignment = Alignment.Start,
             verticalArrangement = Arrangement.Top
         ) {
+            // Top branding header
             Text(
-                text = "Widget Settings",
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold,
+                text = "✦ NEXORA WIDGETS",
+                fontSize = 13.sp,
+                fontWeight = FontWeight.ExtraBold,
                 color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(bottom = 24.dp)
+                letterSpacing = 2.sp
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "Customize Your Widget",
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+            Text(
+                text = "Configure display options for widget #${appWidgetId}",
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            val prefs = getSharedPreferences("widget_config_prefs", Context.MODE_PRIVATE)
+            Spacer(modifier = Modifier.height(20.dp))
 
-            when (widgetType) {
-                WidgetType.CLASSES -> {
-                    // Today vs Tomorrow Classes configuration
-                    var selectedDay by remember { mutableStateOf("TODAY") }
-                    var selectedSem by remember { mutableStateOf(userSemester) }
+            // Widget Type Selection Cards
+            Text(
+                text = "WIDGET DISPLAY TYPE",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                letterSpacing = 1.sp,
+                modifier = Modifier.padding(bottom = 8.dp)
+            )
 
-                    Text(
-                        text = "Today's Classes Widget Options",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
-                    )
-
+            WidgetType.values().forEach { type ->
+                val selected = selectedWidgetType == type
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp)
+                        .clickable { selectedWidgetType = type },
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                    ),
+                    shape = RoundedCornerShape(12.dp),
+                    border = if (selected) androidx.compose.foundation.BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null
+                ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                        modifier = Modifier.padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        RadioButton(
-                            selected = selectedDay == "TODAY",
-                            onClick = { selectedDay = "TODAY" }
+                        Icon(
+                            imageVector = type.icon,
+                            contentDescription = null,
+                            tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(24.dp)
                         )
-                        Text("Today's Classes", modifier = Modifier.clickable { selectedDay = "TODAY" })
-                        
-                        Spacer(modifier = Modifier.width(16.dp))
-                        
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = type.title,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = type.description,
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                         RadioButton(
-                            selected = selectedDay == "TOMORROW",
-                            onClick = { selectedDay = "TOMORROW" }
+                            selected = selected,
+                            onClick = { selectedWidgetType = type }
                         )
-                        Text("Tomorrow's Classes", modifier = Modifier.clickable { selectedDay = "TOMORROW" })
-                    }
-
-                    // Semester picker
-                    Text(
-                        text = "Select Semester",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
-                    )
-
-                    var expandedSem by remember { mutableStateOf(false) }
-                    Box(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-                        Button(
-                            onClick = { expandedSem = true },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("Semester $selectedSem")
-                        }
-                        DropdownMenu(
-                            expanded = expandedSem,
-                            onDismissRequest = { expandedSem = false }
-                        ) {
-                            (1..8).forEach { sem ->
-                                DropdownMenuItem(
-                                    text = { Text("Semester $sem") },
-                                    onClick = {
-                                        selectedSem = sem
-                                        expandedSem = false
-                                    }
-                                )
-                            }
-                        }
-                    }
-
-                    Button(
-                        onClick = {
-                            prefs.edit().apply {
-                                putString("classes_day_$appWidgetId", selectedDay)
-                                putInt("classes_sem_$appWidgetId", selectedSem)
-                                apply()
-                            }
-                            saveWidgetResult()
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("Save Configuration")
                     }
                 }
+            }
 
-                WidgetType.ATTENDANCE -> {
-                    var selectedType by remember { mutableStateOf("OVERALL") }
-                    var selectedSubject by remember { mutableStateOf(subjectsList.firstOrNull() ?: "") }
+            Spacer(modifier = Modifier.height(20.dp))
 
-                    Text(
-                        text = "Attendance Widget Options",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
-                    )
+            // Custom Display Options per Widget Type
+            Text(
+                text = "DISPLAY OPTIONS",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                letterSpacing = 1.sp,
+                modifier = Modifier.padding(bottom = 8.dp)
+            )
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RadioButton(
-                            selected = selectedType == "OVERALL",
-                            onClick = { selectedType = "OVERALL" }
-                        )
-                        Text("Overall Attendance", modifier = Modifier.clickable { selectedType = "OVERALL" })
-
-                        Spacer(modifier = Modifier.width(16.dp))
-
-                        RadioButton(
-                            selected = selectedType == "SUBJECT",
-                            onClick = { selectedType = "SUBJECT" }
-                        )
-                        Text("Specific Subject", modifier = Modifier.clickable { selectedType = "SUBJECT" })
-                    }
-
-                    if (selectedType == "SUBJECT" && subjectsList.isNotEmpty()) {
-                        Text(
-                            text = "Select Subject",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Medium,
-                            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
-                        )
-
-                        var expandedSub by remember { mutableStateOf(false) }
-                        Box(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-                            Button(
-                                onClick = { expandedSub = true },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(selectedSubject.ifBlank { "Select Subject" })
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    when (selectedWidgetType) {
+                        WidgetType.CLASSES -> {
+                            Text(
+                                text = "Target Day",
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.sp,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Row(modifier = Modifier.fillMaxWidth()) {
+                                FilterChip(
+                                    selected = selectedDay == "TODAY",
+                                    onClick = { selectedDay = "TODAY" },
+                                    label = { Text("Today's Schedule") },
+                                    modifier = Modifier.weight(1f).padding(end = 4.dp)
+                                )
+                                FilterChip(
+                                    selected = selectedDay == "TOMORROW",
+                                    onClick = { selectedDay = "TOMORROW" },
+                                    label = { Text("Tomorrow's Schedule") },
+                                    modifier = Modifier.weight(1f).padding(start = 4.dp)
+                                )
                             }
-                            DropdownMenu(
-                                expanded = expandedSub,
-                                onDismissRequest = { expandedSub = false }
-                            ) {
-                                subjectsList.forEach { sub ->
-                                    DropdownMenuItem(
-                                        text = { Text(sub) },
-                                        onClick = {
-                                            selectedSubject = sub
-                                            expandedSub = false
-                                        }
-                                    )
+
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Text(
+                                text = "Semester",
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.sp,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            var expandedSem by remember { mutableStateOf(false) }
+                            Box(modifier = Modifier.fillMaxWidth()) {
+                                OutlinedButton(
+                                    onClick = { expandedSem = true },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text("Semester $selectedSem")
+                                }
+                                DropdownMenu(
+                                    expanded = expandedSem,
+                                    onDismissRequest = { expandedSem = false }
+                                ) {
+                                    (1..8).forEach { sem ->
+                                        DropdownMenuItem(
+                                            text = { Text("Semester $sem") },
+                                            onClick = {
+                                                selectedSem = sem
+                                                expandedSem = false
+                                            }
+                                        )
+                                    }
                                 }
                             }
                         }
-                    }
 
-                    Button(
-                        onClick = {
-                            prefs.edit().apply {
-                                putString("attendance_type_$appWidgetId", selectedType)
-                                putString("attendance_subject_$appWidgetId", selectedSubject)
-                                apply()
+                        WidgetType.ATTENDANCE -> {
+                            Text(
+                                text = "Attendance Focus",
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.sp,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Row(modifier = Modifier.fillMaxWidth()) {
+                                FilterChip(
+                                    selected = selectedAttendanceMode == "OVERALL",
+                                    onClick = { selectedAttendanceMode = "OVERALL" },
+                                    label = { Text("Overall Average") },
+                                    modifier = Modifier.weight(1f).padding(end = 4.dp)
+                                )
+                                FilterChip(
+                                    selected = selectedAttendanceMode == "SUBJECT",
+                                    onClick = { selectedAttendanceMode = "SUBJECT" },
+                                    label = { Text("Specific Subject") },
+                                    modifier = Modifier.weight(1f).padding(start = 4.dp)
+                                )
                             }
-                            saveWidgetResult()
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("Save Configuration")
-                    }
-                }
 
-                WidgetType.MESS -> {
-                    var vegOnly by remember { mutableStateOf(false) }
+                            if (selectedAttendanceMode == "SUBJECT") {
+                                Spacer(modifier = Modifier.height(16.dp))
+                                Text(
+                                    text = "Select Subject",
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 14.sp,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
 
-                    Text(
-                        text = "Mess Menu Widget Options",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
-                    )
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 24.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text("Display Vegetarian Meals Only", fontSize = 14.sp)
-                        Switch(
-                            checked = vegOnly,
-                            onCheckedChange = { vegOnly = it }
-                        )
-                    }
-
-                    Button(
-                        onClick = {
-                            prefs.edit().apply {
-                                putBoolean("mess_veg_only_$appWidgetId", vegOnly)
-                                apply()
+                                var expandedSub by remember { mutableStateOf(false) }
+                                Box(modifier = Modifier.fillMaxWidth()) {
+                                    OutlinedButton(
+                                        onClick = { expandedSub = true },
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text(selectedSubject.ifBlank { subjectNames.firstOrNull() ?: "All Subjects" })
+                                    }
+                                    DropdownMenu(
+                                        expanded = expandedSub,
+                                        onDismissRequest = { expandedSub = false }
+                                    ) {
+                                        if (subjectNames.isEmpty()) {
+                                            DropdownMenuItem(
+                                                text = { Text("All Subjects (Default)") },
+                                                onClick = {
+                                                    selectedSubject = ""
+                                                    expandedSub = false
+                                                }
+                                            )
+                                        } else {
+                                            subjectNames.forEach { sub ->
+                                                DropdownMenuItem(
+                                                    text = { Text(sub) },
+                                                    onClick = {
+                                                        selectedSubject = sub
+                                                        expandedSub = false
+                                                    }
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
                             }
-                            saveWidgetResult()
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("Save Configuration")
+                        }
+
+                        WidgetType.MESS -> {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Vegetarian Only",
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 14.sp,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = "Filter and display vegetarian items only",
+                                        fontSize = 12.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Switch(
+                                    checked = vegOnly,
+                                    onCheckedChange = { vegOnly = it }
+                                )
+                            }
+                        }
+
+                        WidgetType.ASSIGNMENT -> {
+                            Text(
+                                text = "Next Assignment Tracker",
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.sp,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "Automatically tracks and highlights your nearest upcoming due assignment with days-remaining countdown.",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
+            }
 
-                WidgetType.ASSIGNMENT -> {
-                    // Assignment Widget doesn't have custom configs, save defaults
-                    Text(
-                        text = "No custom configurations needed for Next Assignment widget.",
-                        fontSize = 14.sp,
-                        modifier = Modifier.padding(bottom = 24.dp)
+            Spacer(modifier = Modifier.height(28.dp))
+
+            // Save & Add Widget Button
+            Button(
+                onClick = {
+                    saveWidgetConfiguration(
+                        widgetType = selectedWidgetType,
+                        classesDay = selectedDay,
+                        classesSem = selectedSem,
+                        attendanceMode = selectedAttendanceMode,
+                        attendanceSubject = if (selectedAttendanceMode == "SUBJECT") selectedSubject.ifBlank { subjectNames.firstOrNull() ?: "" } else "",
+                        vegOnly = vegOnly
                     )
-
-                    Button(
-                        onClick = {
-                            saveWidgetResult()
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("Place Widget")
-                    }
-                }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text(
+                    text = "Save & Add Widget ✦",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
     }
 
-    private fun saveWidgetResult() {
-        val resultValue = Intent().apply {
-            putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+    private fun saveWidgetConfiguration(
+        widgetType: WidgetType,
+        classesDay: String,
+        classesSem: Int,
+        attendanceMode: String,
+        attendanceSubject: String,
+        vegOnly: Boolean
+    ) {
+        try {
+            val prefs = getSharedPreferences("widget_config_prefs", Context.MODE_PRIVATE)
+            prefs.edit().apply {
+                putString("widget_type_$appWidgetId", widgetType.name)
+                putString("classes_day_$appWidgetId", classesDay)
+                putInt("classes_sem_$appWidgetId", classesSem)
+                putString("attendance_type_$appWidgetId", attendanceMode)
+                putString("attendance_subject_$appWidgetId", attendanceSubject)
+                putBoolean("mess_veg_only_$appWidgetId", vegOnly)
+                commit()
+            }
+
+            val resultValue = Intent().apply {
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+            }
+            setResult(Activity.RESULT_OK, resultValue)
+
+            // Broadcast update to all widget providers
+            updateWidgetById(this, appWidgetId)
+            updateAllWidgets(this)
+
+            Toast.makeText(this, "Widget Added & Configured Successfully", Toast.LENGTH_SHORT).show()
+            finish()
+        } catch (e: Exception) {
+            Log.e("WidgetConfigureActivity", "Failed to save widget configuration", e)
+            Toast.makeText(this, "Failed to save configuration: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
         }
-        setResult(Activity.RESULT_OK, resultValue)
-        
-        // Broadcast update to the placed widget
-        updateAllWidgets(this)
-
-        Toast.makeText(this, "Configuration Saved", Toast.LENGTH_SHORT).show()
-        finish()
     }
-}
-
-enum class WidgetType {
-    CLASSES, ATTENDANCE, MESS, ASSIGNMENT
 }

@@ -60,7 +60,7 @@ import com.example.nexora.ui.components.NexoraTextField
 fun LoginScreen(
     onNavigateToRegister: () -> Unit,
     onNavigateToForgotPassword: () -> Unit,
-    onLoginSuccess: () -> Unit,
+    onLoginSuccess: (Boolean) -> Unit,
     viewModel: AuthViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -71,7 +71,7 @@ fun LoginScreen(
         when (val state = uiState) {
             is AuthUiState.Success -> {
                 viewModel.resetState()
-                onLoginSuccess()
+                onLoginSuccess(state.hasProfile)
             }
             else -> {}
         }

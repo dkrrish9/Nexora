@@ -39,7 +39,6 @@
   - [13. 👤 Profile, Skills & Role Application Workflow](#13--profile-skills--role-application-workflow)
   - [14. 🛠️ Developer Dashboard & Admin Controls](#14-️-developer-dashboard--admin-controls)
   - [15. 🎪 Campus Events & Organizer Hub](#15--campus-events--organizer-hub)
-  - [16. 📂 Document Vault & Personal Storage](#16--document-vault--personal-storage)
 - [🛠️ Architecture & Technical Stack](#️-architecture--technical-stack)
 - [📁 Project Directory Structure](#-project-directory-structure)
 - [🚀 Setup & Installation Guide](#-setup--installation-guide)
@@ -64,8 +63,7 @@ Nexora integrates with leading open APIs, cloud infrastructure, and device servi
 | **Android Geocoder API** | `android.location.Geocoder` | Reverse-geocodes GPS coordinates into human-readable city and locality names (e.g. *Lucknow*, *Delhi*). |
 | **Firebase Cloud Firestore API** | `com.google.firebase.firestore` | Real-time database snapshot listeners (`addSnapshotListener`) for student role requests, user profiles, community forums, marketplace listings, event registrations, and announcements. |
 | **Firebase Authentication API** | `com.google.firebase.auth` | User identity management supporting Email/Password and Google OAuth Single-Sign-On. |
-| **Firebase Storage API** | `com.google.firebase.storage` | Secure cloud storage for student profile pictures, event banners, and community image attachments. |
-| **Cloudinary API** | `com.cloudinary` | Media storage for high-resolution image uploads and transformations. |
+| **Cloudinary API** | `com.cloudinary` | Secure media storage for high-resolution image uploads, including student profile pictures and event banners. |
 | **Google Classroom REST API** | `https://classroom.googleapis.com/` | Course roster integration, assignment synchronization, and classroom material access. |
 | **Android WorkManager API** | `androidx.work` | Asynchronous background task scheduler (`BackgroundSyncWorker`) running background syncs for class reminders and assignment deadlines. |
 | **Android AlarmManager API** | `android.app.AlarmManager` | Delivers exact timing triggers for timetable alarms and class notifications. |
@@ -205,11 +203,6 @@ Nexora integrates with leading open APIs, cloud infrastructure, and device servi
 
 ---
 
-### 16. 📂 Document Vault & Personal Storage
-- Secure personal document vault for storing digital copies of college ID cards, fee receipts, and certificates.
-
----
-
 ## 🛠️ Architecture & Technical Stack
 
 Nexora strictly follows Google's **Clean Architecture** recommendations:
@@ -259,7 +252,6 @@ com.example.nexora/
 │   ├── calendar/                # Calendar views, Personal Tasks, Holidays
 │   ├── community/               # Discussions, Marketplace, Lost & Found, Team Finder
 │   ├── dashboard/               # Home screen, Profile, Role requests, Developer Dashboard
-│   ├── document/                # Document Vault & Storage
 │   ├── events/                  # Campus events discovery & Organizer hub
 │   ├── mess/                    # Mess menu, meal timings, mess announcements
 │   ├── notifications/           # In-app notification center & receivers
@@ -314,3 +306,9 @@ com.example.nexora/
 ## 📄 License
 
 Developed and maintained for the **Nexora Campus Ecosystem**. All rights reserved.
+
+---
+
+## AI Assistance Disclosure
+
+LLMs were used during the development of Nexora primarily for research, understanding Android/Kotlin and Jetpack Compose concepts, code assistance, debugging, and exploring different implementation approaches. AI assistance was also used to refine and improve parts of the code during development. The generated suggestions were reviewed, adapted, integrated, and tested as part of the development process.

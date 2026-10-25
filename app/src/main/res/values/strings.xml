@@ -1,3 +1,11 @@
 <resources>
     <string name="app_name">Nexora</string>
+    <string name="widget_classes_label">Nexora Classes</string>
+    <string name="widget_classes_description">View today\'s class schedule and lecture rooms</string>
+    <string name="widget_attendance_label">Nexora Attendance</string>
+    <string name="widget_attendance_description">Track your overall and subject-wise attendance</string>
+    <string name="widget_mess_label">Nexora Mess Menu</string>
+    <string name="widget_mess_description">Check today\'s mess menu and active meal</string>
+    <string name="widget_assignment_label">Nexora Assignments</string>
+    <string name="widget_assignment_description">Track upcoming assignments and countdowns</string>
 </resources>

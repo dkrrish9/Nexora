@@ -11,8 +11,13 @@ import android.view.View
 import android.widget.RemoteViews
 import com.example.nexora.MainActivity
 import com.example.nexora.R
+import com.example.nexora.features.academics.domain.model.AttendanceRecord
+import com.example.nexora.features.academics.domain.repository.AcademicsRepository
 import com.example.nexora.features.mess.domain.model.DayOfWeek
 import com.example.nexora.features.mess.domain.model.MealType
+import com.example.nexora.features.mess.domain.repository.MessRepository
+import com.example.nexora.data.local.UserDao
+import com.example.nexora.data.repository.AuthRepository
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,69 +28,120 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 
-object WidgetContentRenderer {
+object WidgetRenderer {
 
     private val scope = CoroutineScope(Dispatchers.IO)
+    // Track which widget IDs are currently rendering (thread-safe)
+    private val renderingInProgress = ConcurrentHashMap<Int, Boolean>()
+
+    fun renderWidgets(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetIds: IntArray,
+        widgetType: WidgetType,
+        pendingResult: BroadcastReceiver.PendingResult? = null
+    ) {
+        if (appWidgetIds.isEmpty()) {
+            pendingResult?.finish()
+            return
+        }
+
+        scope.launch {
+            try {
+                for (appWidgetId in appWidgetIds) {
+                    renderSingleWidget(context, appWidgetManager, appWidgetId, widgetType)
+                }
+            } catch (e: Exception) {
+                Log.e("WidgetRenderer", "Fatal error rendering widgets batch", e)
+            } finally {
+                try {
+                    pendingResult?.finish()
+                } catch (e: Exception) {
+                    Log.e("WidgetRenderer", "Error finishing pendingResult", e)
+                }
+            }
+        }
+    }
 
     fun renderWidget(
         context: Context,
         appWidgetManager: AppWidgetManager,
         appWidgetId: Int,
-        defaultType: WidgetType,
-        pendingResult: BroadcastReceiver.PendingResult?
+        widgetType: WidgetType,
+        pendingResult: BroadcastReceiver.PendingResult? = null
     ) {
-        // Step 1: Immediately render styled loading state so Launcher placeholder is replaced instantly
-        showLoadingState(context, appWidgetManager, appWidgetId, defaultType)
+        renderWidgets(context, appWidgetManager, intArrayOf(appWidgetId), widgetType, pendingResult)
+    }
 
-        scope.launch {
-            try {
-                val entryPoint = EntryPointAccessors.fromApplication(
+    private suspend fun renderSingleWidget(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        widgetType: WidgetType
+    ) {
+        Log.d("WidgetRenderer", "renderSingleWidget called for widgetId=$appWidgetId, type=$widgetType")
+        if (renderingInProgress.putIfAbsent(appWidgetId, true) != null) {
+            Log.w("WidgetRenderer", "Render already in progress for widget $appWidgetId, skipping duplicate")
+            return
+        }
+
+        Log.d("WidgetRenderer", "Starting render for widgetId=$appWidgetId")
+        try {
+            val entryPoint = try {
+                Log.d("WidgetRenderer", "Attempting Hilt EntryPoint access for $appWidgetId")
+                EntryPointAccessors.fromApplication(
                     context.applicationContext,
                     WidgetEntryPoint::class.java
                 )
-                val academicsRepository = entryPoint.academicsRepository()
-                val messRepository = entryPoint.messRepository()
-                val authRepository = entryPoint.authRepository()
-                val userDao = entryPoint.userDao()
-                val widgetPrefManager = entryPoint.widgetPreferenceManager()
-
-                val prefs = context.getSharedPreferences("widget_config_prefs", Context.MODE_PRIVATE)
-                val savedTypeName = prefs.getString("widget_type_$appWidgetId", null)
-                val widgetType = if (savedTypeName != null) {
-                    try {
-                        WidgetType.valueOf(savedTypeName)
-                    } catch (e: Exception) {
-                        defaultType
-                    }
-                } else {
-                    defaultType
-                }
-
-                when (widgetType) {
-                    WidgetType.CLASSES -> renderClassesWidget(
-                        context, appWidgetManager, appWidgetId, academicsRepository, authRepository, userDao, widgetPrefManager, prefs
-                    )
-                    WidgetType.ATTENDANCE -> renderAttendanceWidget(
-                        context, appWidgetManager, appWidgetId, academicsRepository, authRepository, userDao, widgetPrefManager, prefs
-                    )
-                    WidgetType.MESS -> renderMessWidget(
-                        context, appWidgetManager, appWidgetId, messRepository, authRepository, userDao, widgetPrefManager, prefs
-                    )
-                    WidgetType.ASSIGNMENT -> renderAssignmentWidget(
-                        context, appWidgetManager, appWidgetId, academicsRepository, authRepository, userDao, widgetPrefManager, prefs
-                    )
-                }
             } catch (e: Exception) {
-                Log.e("WidgetContentRenderer", "Fatal error rendering widget $appWidgetId", e)
-                showErrorState(context, appWidgetManager, appWidgetId, "Unable to load widget data")
-            } finally {
-                try {
-                    pendingResult?.finish()
-                } catch (e: Exception) {
-                    Log.e("WidgetContentRenderer", "Error finishing pendingResult for $appWidgetId", e)
-                }
+                Log.e("WidgetRenderer", "Hilt EntryPoint access failed for $appWidgetId", e)
+                showErrorState(context, appWidgetManager, appWidgetId, widgetType, "Widget service unavailable")
+                return
             }
+            Log.d("WidgetRenderer", "Hilt EntryPoint SUCCESS for $appWidgetId")
+
+            val academicsRepository = entryPoint.academicsRepository()
+            val messRepository = entryPoint.messRepository()
+            val authRepository = entryPoint.authRepository()
+            val userDao = entryPoint.userDao()
+            val widgetPrefManager = entryPoint.widgetPreferenceManager()
+            Log.d("WidgetRenderer", "All repositories obtained for $appWidgetId")
+
+            val prefs = context.getSharedPreferences("widget_config_prefs", Context.MODE_PRIVATE)
+            val savedTypeName = prefs.getString("widget_type_$appWidgetId", null)
+            val effectiveType = if (savedTypeName != null) {
+                try {
+                    WidgetType.valueOf(savedTypeName)
+                } catch (e: Exception) {
+                    widgetType
+                }
+            } else {
+                widgetType
+            }
+            Log.d("WidgetRenderer", "Effective type=$effectiveType for $appWidgetId")
+
+            when (effectiveType) {
+                WidgetType.CLASSES -> renderClassesWidget(
+                    context, appWidgetManager, appWidgetId, academicsRepository, authRepository, userDao, widgetPrefManager, prefs
+                )
+                WidgetType.ATTENDANCE -> renderAttendanceWidget(
+                    context, appWidgetManager, appWidgetId, academicsRepository, authRepository, userDao, widgetPrefManager, prefs
+                )
+                WidgetType.MESS -> renderMessWidget(
+                    context, appWidgetManager, appWidgetId, messRepository, authRepository, userDao, widgetPrefManager, prefs
+                )
+                WidgetType.ASSIGNMENT -> renderAssignmentWidget(
+                    context, appWidgetManager, appWidgetId, academicsRepository, authRepository, userDao, widgetPrefManager, prefs
+                )
+            }
+        } catch (e: Exception) {
+            Log.e("WidgetRenderer", "Fatal error rendering widget $appWidgetId", e)
+            showErrorState(context, appWidgetManager, appWidgetId, widgetType, "Unable to load widget data")
+        } finally {
+            renderingInProgress.remove(appWidgetId)
+            Log.d("WidgetRenderer", "Finished render for widgetId=$appWidgetId")
         }
     }
 
@@ -96,13 +152,7 @@ object WidgetContentRenderer {
         type: WidgetType
     ) {
         try {
-            val layoutId = when (type) {
-                WidgetType.CLASSES -> R.layout.widget_classes
-                WidgetType.ATTENDANCE -> R.layout.widget_attendance
-                WidgetType.MESS -> R.layout.widget_mess
-                WidgetType.ASSIGNMENT -> R.layout.widget_assignment
-            }
-            val views = RemoteViews(context.packageName, layoutId)
+            val views = type.createRemoteViews(context)
 
             val pendingIntent = PendingIntent.getActivity(
                 context,
@@ -112,42 +162,111 @@ object WidgetContentRenderer {
                 },
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            views.setOnClickPendingIntent(R.id.widget_container, pendingIntent)
+            views.setOnClickPendingIntent(type.containerId, pendingIntent)
 
             when (type) {
                 WidgetType.CLASSES -> {
                     views.setViewVisibility(R.id.class_list_container, View.GONE)
-                    views.setViewVisibility(R.id.widget_empty_text, View.VISIBLE)
-                    views.setTextViewText(R.id.widget_day_title, "Nexora")
-                    views.setTextViewText(R.id.widget_date_title, "Updating...")
-                    views.setTextViewText(R.id.widget_empty_text, "Syncing schedule...")
+                    views.setViewVisibility(type.emptyTextId, View.VISIBLE)
+                    views.setTextViewText(type.titleId, "Nexora")
+                    views.setTextViewText(type.secondaryTitleId ?: R.id.widget_date_title, "Updating...")
+                    views.setTextViewText(type.emptyTextId, "Syncing schedule...")
                     views.setTextViewText(R.id.widget_footer_text, "Please wait")
                 }
                 WidgetType.ATTENDANCE -> {
                     views.setViewVisibility(R.id.widget_attendance_percentage, View.GONE)
                     views.setViewVisibility(R.id.widget_subjects_label, View.GONE)
                     views.setViewVisibility(R.id.widget_subjects_list, View.GONE)
-                    views.setTextViewText(R.id.widget_title, "Attendance")
-                    views.setTextViewText(R.id.widget_status_text, "Syncing stats...")
+                    views.setViewVisibility(R.id.widget_progress_bar, View.GONE)
+                    views.setTextViewText(type.titleId, "Attendance")
+                    views.setTextViewText(type.emptyTextId, "Syncing stats...")
                 }
                 WidgetType.MESS -> {
                     views.setViewVisibility(R.id.meals_container, View.GONE)
-                    views.setViewVisibility(R.id.widget_empty_text, View.VISIBLE)
-                    views.setTextViewText(R.id.widget_title, "Today's Mess Menu")
-                    views.setTextViewText(R.id.widget_empty_text, "Syncing menu...")
+                    views.setViewVisibility(type.emptyTextId, View.VISIBLE)
+                    views.setTextViewText(type.titleId, "Today's Mess Menu")
+                    views.setTextViewText(type.emptyTextId, "Syncing menu...")
                 }
                 WidgetType.ASSIGNMENT -> {
                     views.setViewVisibility(R.id.assignment_content, View.GONE)
-                    views.setViewVisibility(R.id.widget_empty_text, View.VISIBLE)
-                    views.setTextViewText(R.id.widget_title, "Next Assignment")
-                    views.setTextViewText(R.id.widget_empty_text, "Syncing assignments...")
+                    views.setViewVisibility(type.emptyTextId, View.VISIBLE)
+                    views.setTextViewText(type.titleId, "Next Assignment")
+                    views.setTextViewText(type.emptyTextId, "Syncing assignments...")
                 }
             }
 
-            views.setInt(R.id.widget_container, "setBackgroundResource", R.drawable.widget_bg_dark)
+            views.setInt(type.containerId, "setBackgroundResource", R.drawable.widget_bg_dark)
             appWidgetManager.updateAppWidget(appWidgetId, views)
         } catch (e: Exception) {
-            Log.e("WidgetContentRenderer", "Error showing loading state for $appWidgetId", e)
+            Log.e("WidgetRenderer", "Error showing loading state for $appWidgetId", e)
+        }
+    }
+
+    private suspend fun showErrorState(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        type: WidgetType,
+        message: String
+    ) {
+        try {
+            val views = type.createRemoteViews(context)
+
+            val pendingIntent = PendingIntent.getActivity(
+                context,
+                appWidgetId,
+                Intent(context, MainActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            views.setOnClickPendingIntent(type.containerId, pendingIntent)
+
+            when (type) {
+                WidgetType.CLASSES -> {
+                    views.setViewVisibility(R.id.class_list_container, View.GONE)
+                    views.setViewVisibility(type.emptyTextId, View.VISIBLE)
+                    views.setTextViewText(type.titleId, "Nexora Widget")
+                    views.setTextViewText(type.secondaryTitleId ?: R.id.widget_date_title, "Tap to Sync")
+                    views.setTextViewText(type.emptyTextId, "$message\nTap to refresh")
+                    views.setTextViewText(R.id.widget_footer_text, "Offline Cache Mode")
+                }
+                WidgetType.ATTENDANCE -> {
+                    views.setViewVisibility(R.id.widget_attendance_percentage, View.GONE)
+                    views.setViewVisibility(R.id.widget_subjects_label, View.GONE)
+                    views.setViewVisibility(R.id.widget_subjects_list, View.GONE)
+                    views.setViewVisibility(R.id.widget_progress_bar, View.GONE)
+                    views.setTextViewText(type.titleId, "Attendance")
+                    views.setTextViewText(type.emptyTextId, "$message\nTap to refresh")
+                }
+                WidgetType.MESS -> {
+                    views.setViewVisibility(R.id.meals_container, View.GONE)
+                    views.setViewVisibility(type.emptyTextId, View.VISIBLE)
+                    views.setTextViewText(type.titleId, "Mess Menu")
+                    views.setTextViewText(type.emptyTextId, "$message\nTap to refresh")
+                }
+                WidgetType.ASSIGNMENT -> {
+                    views.setViewVisibility(R.id.assignment_content, View.GONE)
+                    views.setViewVisibility(type.emptyTextId, View.VISIBLE)
+                    views.setTextViewText(type.titleId, "Next Assignment")
+                    views.setTextViewText(type.emptyTextId, "$message\nTap to refresh")
+                }
+            }
+
+            try {
+                val entryPoint = EntryPointAccessors.fromApplication(
+                    context.applicationContext,
+                    WidgetEntryPoint::class.java
+                )
+                val widgetPrefManager = entryPoint.widgetPreferenceManager()
+                applyWidgetTheme(context, views, widgetPrefManager, type)
+            } catch (e: Exception) {
+                Log.w("WidgetRenderer", "Using fallback theme in showErrorState", e)
+                views.setInt(type.containerId, "setBackgroundResource", R.drawable.widget_bg_dark)
+            }
+            appWidgetManager.updateAppWidget(appWidgetId, views)
+        } catch (e: Exception) {
+            Log.e("WidgetRenderer", "Failed to show error state for widget $appWidgetId", e)
         }
     }
 
@@ -155,13 +274,14 @@ object WidgetContentRenderer {
         context: Context,
         appWidgetManager: AppWidgetManager,
         appWidgetId: Int,
-        academicsRepository: com.example.nexora.features.academics.domain.repository.AcademicsRepository,
-        authRepository: com.example.nexora.data.repository.AuthRepository,
-        userDao: com.example.nexora.data.local.UserDao,
+        academicsRepository: AcademicsRepository,
+        authRepository: AuthRepository,
+        userDao: UserDao,
         widgetPrefManager: WidgetPreferenceManager,
         prefs: android.content.SharedPreferences
     ) {
-        val views = RemoteViews(context.packageName, R.layout.widget_classes)
+        Log.d("WidgetRenderer", "renderClassesWidget START for $appWidgetId")
+        val views = WidgetType.CLASSES.createRemoteViews(context)
 
         val pendingIntent = PendingIntent.getActivity(
             context,
@@ -172,30 +292,18 @@ object WidgetContentRenderer {
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        views.setOnClickPendingIntent(R.id.widget_container, pendingIntent)
+        views.setOnClickPendingIntent(WidgetType.CLASSES.containerId, pendingIntent)
 
         val currentUser = authRepository.getCurrentUser()
         if (currentUser == null) {
-            views.setViewVisibility(R.id.class_list_container, View.GONE)
-            views.setViewVisibility(R.id.widget_empty_text, View.VISIBLE)
-            views.setTextViewText(R.id.widget_day_title, "Nexora")
-            views.setTextViewText(R.id.widget_date_title, "Guest")
-            views.setTextViewText(R.id.widget_empty_text, "Sign in to Nexora\nto view your schedule")
-            views.setTextViewText(R.id.widget_footer_text, "Tap to Sign In")
-            applyWidgetTheme(context, views, widgetPrefManager, R.id.widget_container, listOf(R.id.widget_day_title), listOf(R.id.widget_date_title, R.id.widget_empty_text, R.id.widget_footer_text))
+            setNotSignedInState(views, widgetPrefManager, WidgetType.CLASSES)
             appWidgetManager.updateAppWidget(appWidgetId, views)
             return
         }
 
         val user = userDao.getUserById(currentUser.uid)
         if (user == null || user.branch.isBlank()) {
-            views.setViewVisibility(R.id.class_list_container, View.GONE)
-            views.setViewVisibility(R.id.widget_empty_text, View.VISIBLE)
-            views.setTextViewText(R.id.widget_day_title, "Nexora")
-            views.setTextViewText(R.id.widget_date_title, "Setup")
-            views.setTextViewText(R.id.widget_empty_text, "Profile setup required\nOpen Nexora app")
-            views.setTextViewText(R.id.widget_footer_text, "Tap to setup")
-            applyWidgetTheme(context, views, widgetPrefManager, R.id.widget_container, listOf(R.id.widget_day_title), listOf(R.id.widget_date_title, R.id.widget_empty_text, R.id.widget_footer_text))
+            setProfileSetupState(views, widgetPrefManager, WidgetType.CLASSES)
             appWidgetManager.updateAppWidget(appWidgetId, views)
             return
         }
@@ -219,6 +327,7 @@ object WidgetContentRenderer {
                 academicsRepository.observeTimetable(user.branch, targetSem).first()
             } ?: emptyList()
         } catch (e: Exception) {
+            Log.w("WidgetRenderer", "Timetable fetch timeout/error", e)
             emptyList()
         }
 
@@ -226,18 +335,20 @@ object WidgetContentRenderer {
             if (entry.date == 0L) return@filter true
             val entryCal = Calendar.getInstance().apply { timeInMillis = entry.date }
             entryCal.get(Calendar.DAY_OF_WEEK) == targetDayOfWeek
-        }.sortedBy { entry -> entry.startTime }
+        }.sortedBy { it.startTime }
 
-        views.removeAllViews(R.id.class_list_container)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+            views.removeAllViews(R.id.class_list_container)
+        }
 
         if (todayClasses.isEmpty()) {
             views.setViewVisibility(R.id.class_list_container, View.GONE)
-            views.setViewVisibility(R.id.widget_empty_text, View.VISIBLE)
-            views.setTextViewText(R.id.widget_empty_text, "No classes scheduled today\nEnjoy your day!")
+            views.setViewVisibility(WidgetType.CLASSES.emptyTextId, View.VISIBLE)
+            views.setTextViewText(WidgetType.CLASSES.emptyTextId, "No classes scheduled today\nEnjoy your day!")
             views.setTextViewText(R.id.widget_footer_text, "Free Day")
         } else {
             views.setViewVisibility(R.id.class_list_container, View.VISIBLE)
-            views.setViewVisibility(R.id.widget_empty_text, View.GONE)
+            views.setViewVisibility(WidgetType.CLASSES.emptyTextId, View.GONE)
 
             val now = System.currentTimeMillis()
             var remaining = 0
@@ -286,9 +397,7 @@ object WidgetContentRenderer {
                 row.setTextViewText(R.id.class_room, if (entry.roomNumber.isNotBlank()) "Room ${entry.roomNumber}" else "Classroom")
 
                 val isUpcoming = classEndTimeMillis > now
-                if (isUpcoming) {
-                    remaining++
-                }
+                if (isUpcoming) remaining++
 
                 val rowBg = if (isDark) R.drawable.widget_item_bg_dark else R.drawable.widget_item_bg_light
                 row.setInt(R.id.class_row_root, "setBackgroundResource", rowBg)
@@ -311,29 +420,23 @@ object WidgetContentRenderer {
             views.setTextViewText(R.id.widget_footer_text, footerText)
         }
 
-        applyWidgetTheme(
-            context = context,
-            views = views,
-            widgetPrefManager = widgetPrefManager,
-            containerId = R.id.widget_container,
-            textViewsToColor = listOf(R.id.widget_day_title),
-            secondaryTextViewsToColor = listOf(R.id.widget_date_title, R.id.widget_footer_text, R.id.widget_empty_text)
-        )
-
+        applyWidgetTheme(context, views, widgetPrefManager, WidgetType.CLASSES)
         appWidgetManager.updateAppWidget(appWidgetId, views)
+        Log.d("WidgetRenderer", "renderClassesWidget COMPLETE for $appWidgetId")
     }
 
     private suspend fun renderAttendanceWidget(
         context: Context,
         appWidgetManager: AppWidgetManager,
         appWidgetId: Int,
-        academicsRepository: com.example.nexora.features.academics.domain.repository.AcademicsRepository,
-        authRepository: com.example.nexora.data.repository.AuthRepository,
-        userDao: com.example.nexora.data.local.UserDao,
+        academicsRepository: AcademicsRepository,
+        authRepository: AuthRepository,
+        userDao: UserDao,
         widgetPrefManager: WidgetPreferenceManager,
         prefs: android.content.SharedPreferences
     ) {
-        val views = RemoteViews(context.packageName, R.layout.widget_attendance)
+        Log.d("WidgetRenderer", "renderAttendanceWidget START for $appWidgetId")
+        val views = WidgetType.ATTENDANCE.createRemoteViews(context)
 
         val pendingIntent = PendingIntent.getActivity(
             context,
@@ -344,28 +447,18 @@ object WidgetContentRenderer {
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        views.setOnClickPendingIntent(R.id.widget_container, pendingIntent)
+        views.setOnClickPendingIntent(WidgetType.ATTENDANCE.containerId, pendingIntent)
 
         val currentUser = authRepository.getCurrentUser()
         if (currentUser == null) {
-            views.setViewVisibility(R.id.widget_attendance_percentage, View.GONE)
-            views.setViewVisibility(R.id.widget_subjects_label, View.GONE)
-            views.setViewVisibility(R.id.widget_subjects_list, View.GONE)
-            views.setTextViewText(R.id.widget_title, "Attendance")
-            views.setTextViewText(R.id.widget_status_text, "Sign in required")
-            applyWidgetTheme(context, views, widgetPrefManager, R.id.widget_container, listOf(R.id.widget_title, R.id.widget_target_text), listOf(R.id.widget_status_text))
+            setNotSignedInState(views, widgetPrefManager, WidgetType.ATTENDANCE)
             appWidgetManager.updateAppWidget(appWidgetId, views)
             return
         }
 
         val user = userDao.getUserById(currentUser.uid)
         if (user == null || user.branch.isBlank()) {
-            views.setViewVisibility(R.id.widget_attendance_percentage, View.GONE)
-            views.setViewVisibility(R.id.widget_subjects_label, View.GONE)
-            views.setViewVisibility(R.id.widget_subjects_list, View.GONE)
-            views.setTextViewText(R.id.widget_title, "Attendance")
-            views.setTextViewText(R.id.widget_status_text, "Profile setup required")
-            applyWidgetTheme(context, views, widgetPrefManager, R.id.widget_container, listOf(R.id.widget_title, R.id.widget_target_text), listOf(R.id.widget_status_text))
+            setProfileSetupState(views, widgetPrefManager, WidgetType.ATTENDANCE)
             appWidgetManager.updateAppWidget(appWidgetId, views)
             return
         }
@@ -380,7 +473,7 @@ object WidgetContentRenderer {
                 kotlinx.coroutines.flow.combine(subjectsFlow, attendanceFlow) { subjects, records ->
                     subjects.map { subject ->
                         val record = records.find { it.subjectName == subject.subjectName }
-                        record ?: com.example.nexora.features.academics.domain.model.AttendanceRecord(
+                        record ?: AttendanceRecord(
                             id = "empty_${subject.id}",
                             subjectName = subject.subjectName,
                             classesAttended = 0,
@@ -393,6 +486,7 @@ object WidgetContentRenderer {
                 }.first()
             } ?: emptyList()
         } catch (e: Exception) {
+            Log.w("WidgetRenderer", "Attendance fetch timeout/error", e)
             emptyList()
         }
 
@@ -400,9 +494,10 @@ object WidgetContentRenderer {
             views.setViewVisibility(R.id.widget_attendance_percentage, View.GONE)
             views.setViewVisibility(R.id.widget_subjects_label, View.GONE)
             views.setViewVisibility(R.id.widget_subjects_list, View.GONE)
-            views.setTextViewText(R.id.widget_title, "Attendance")
-            views.setTextViewText(R.id.widget_status_text, "Attendance data unavailable")
-            applyWidgetTheme(context, views, widgetPrefManager, R.id.widget_container, listOf(R.id.widget_title, R.id.widget_target_text), listOf(R.id.widget_status_text))
+            views.setViewVisibility(R.id.widget_progress_bar, View.GONE)
+            views.setTextViewText(WidgetType.ATTENDANCE.titleId, "Attendance")
+            views.setTextViewText(WidgetType.ATTENDANCE.emptyTextId, "Attendance data unavailable")
+            applyWidgetTheme(context, views, widgetPrefManager, WidgetType.ATTENDANCE)
             appWidgetManager.updateAppWidget(appWidgetId, views)
             return
         }
@@ -418,7 +513,8 @@ object WidgetContentRenderer {
                 } else 0
 
                 views.setViewVisibility(R.id.widget_attendance_percentage, View.VISIBLE)
-                views.setTextViewText(R.id.widget_title, "Attendance: ${record.subjectName}")
+                views.setViewVisibility(R.id.widget_progress_bar, View.VISIBLE)
+                views.setTextViewText(WidgetType.ATTENDANCE.titleId, "Attendance: ${record.subjectName}")
                 views.setTextViewText(R.id.widget_attendance_percentage, "$percent%")
 
                 val color = when {
@@ -429,16 +525,16 @@ object WidgetContentRenderer {
                 val status = if (percent >= targetPercentage) "On Track" else "Below Target"
 
                 views.setTextColor(R.id.widget_attendance_percentage, color)
-                views.setTextViewText(R.id.widget_status_text, status)
-                views.setTextColor(R.id.widget_status_text, color)
+                views.setTextViewText(WidgetType.ATTENDANCE.emptyTextId, status)
+                views.setTextColor(WidgetType.ATTENDANCE.emptyTextId, color)
+                views.setInt(R.id.widget_progress_bar, "setBackgroundColor", color)
 
                 views.setViewVisibility(R.id.widget_subjects_label, View.GONE)
                 views.setViewVisibility(R.id.widget_subjects_list, View.GONE)
             } else {
-                views.setTextViewText(R.id.widget_status_text, "Subject record not found")
+                views.setTextViewText(WidgetType.ATTENDANCE.emptyTextId, "Subject record not found")
             }
         } else {
-            // OVERALL
             val totalAttended = records.sumOf { it.classesAttended }
             val totalClasses = records.sumOf { it.totalClasses }
             val overallPercent = if (totalClasses > 0) {
@@ -446,7 +542,8 @@ object WidgetContentRenderer {
             } else 0
 
             views.setViewVisibility(R.id.widget_attendance_percentage, View.VISIBLE)
-            views.setTextViewText(R.id.widget_title, "Overall Attendance")
+            views.setViewVisibility(R.id.widget_progress_bar, View.VISIBLE)
+            views.setTextViewText(WidgetType.ATTENDANCE.titleId, "Overall Attendance")
             views.setTextViewText(R.id.widget_attendance_percentage, "$overallPercent%")
 
             val color = when {
@@ -457,8 +554,9 @@ object WidgetContentRenderer {
             val status = if (overallPercent >= targetPercentage) "On Track" else "Below Target"
 
             views.setTextColor(R.id.widget_attendance_percentage, color)
-            views.setTextViewText(R.id.widget_status_text, status)
-            views.setTextColor(R.id.widget_status_text, color)
+            views.setTextViewText(WidgetType.ATTENDANCE.emptyTextId, status)
+            views.setTextColor(WidgetType.ATTENDANCE.emptyTextId, color)
+            views.setInt(R.id.widget_progress_bar, "setBackgroundColor", color)
 
             val lowAttendanceSubjects = records.filter { rec ->
                 val p = if (rec.totalClasses > 0) (rec.classesAttended.toFloat() / rec.totalClasses.toFloat() * 100).toInt() else 100
@@ -476,29 +574,23 @@ object WidgetContentRenderer {
             }
         }
 
-        applyWidgetTheme(
-            context = context,
-            views = views,
-            widgetPrefManager = widgetPrefManager,
-            containerId = R.id.widget_container,
-            textViewsToColor = listOf(R.id.widget_title, R.id.widget_target_text),
-            secondaryTextViewsToColor = listOf(R.id.widget_subjects_label, R.id.widget_subjects_list)
-        )
-
+        applyWidgetTheme(context, views, widgetPrefManager, WidgetType.ATTENDANCE)
         appWidgetManager.updateAppWidget(appWidgetId, views)
+        Log.d("WidgetRenderer", "renderAttendanceWidget COMPLETE for $appWidgetId")
     }
 
     private suspend fun renderMessWidget(
         context: Context,
         appWidgetManager: AppWidgetManager,
         appWidgetId: Int,
-        messRepository: com.example.nexora.features.mess.domain.repository.MessRepository,
-        authRepository: com.example.nexora.data.repository.AuthRepository,
-        userDao: com.example.nexora.data.local.UserDao,
+        messRepository: MessRepository,
+        authRepository: AuthRepository,
+        userDao: UserDao,
         widgetPrefManager: WidgetPreferenceManager,
         prefs: android.content.SharedPreferences
     ) {
-        val views = RemoteViews(context.packageName, R.layout.widget_mess)
+        Log.d("WidgetRenderer", "renderMessWidget START for $appWidgetId")
+        val views = WidgetType.MESS.createRemoteViews(context)
 
         val pendingIntent = PendingIntent.getActivity(
             context,
@@ -509,7 +601,7 @@ object WidgetContentRenderer {
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        views.setOnClickPendingIntent(R.id.widget_container, pendingIntent)
+        views.setOnClickPendingIntent(WidgetType.MESS.containerId, pendingIntent)
 
         val calendar = Calendar.getInstance()
         val dayOfWeekInt = calendar.get(Calendar.DAY_OF_WEEK)
@@ -531,6 +623,7 @@ object WidgetContentRenderer {
                 messRepository.observeWeeklyMenu().first()
             } ?: emptyList()
         } catch (e: Exception) {
+            Log.w("WidgetRenderer", "Mess menu fetch timeout/error", e)
             emptyList()
         }
 
@@ -542,16 +635,16 @@ object WidgetContentRenderer {
 
         if (todayMeals.isEmpty()) {
             views.setViewVisibility(R.id.meals_container, View.GONE)
-            views.setViewVisibility(R.id.widget_empty_text, View.VISIBLE)
-            views.setTextViewText(R.id.widget_title, "Mess Menu")
-            views.setTextViewText(R.id.widget_empty_text, "Mess menu unavailable for today")
-            applyWidgetTheme(context, views, widgetPrefManager, R.id.widget_container, listOf(R.id.widget_title), listOf(R.id.widget_empty_text))
+            views.setViewVisibility(WidgetType.MESS.emptyTextId, View.VISIBLE)
+            views.setTextViewText(WidgetType.MESS.titleId, "Mess Menu")
+            views.setTextViewText(WidgetType.MESS.emptyTextId, "Mess menu unavailable for today")
+            applyWidgetTheme(context, views, widgetPrefManager, WidgetType.MESS)
             appWidgetManager.updateAppWidget(appWidgetId, views)
             return
         }
 
         views.setViewVisibility(R.id.meals_container, View.VISIBLE)
-        views.setViewVisibility(R.id.widget_empty_text, View.GONE)
+        views.setViewVisibility(WidgetType.MESS.emptyTextId, View.GONE)
 
         val breakfast = todayMeals.firstOrNull { it.type == MealType.BREAKFAST }?.foodItems?.joinToString(", ") ?: "Not Available"
         val lunch = todayMeals.firstOrNull { it.type == MealType.LUNCH }?.foodItems?.joinToString(", ") ?: "Not Available"
@@ -586,29 +679,23 @@ object WidgetContentRenderer {
             else -> {}
         }
 
-        applyWidgetTheme(
-            context = context,
-            views = views,
-            widgetPrefManager = widgetPrefManager,
-            containerId = R.id.widget_container,
-            textViewsToColor = listOf(R.id.widget_title, R.id.label_breakfast, R.id.label_lunch, R.id.label_snacks, R.id.label_dinner),
-            secondaryTextViewsToColor = listOf(R.id.menu_breakfast, R.id.menu_lunch, R.id.menu_snacks, R.id.menu_dinner, R.id.widget_empty_text)
-        )
-
+        applyWidgetTheme(context, views, widgetPrefManager, WidgetType.MESS)
         appWidgetManager.updateAppWidget(appWidgetId, views)
+        Log.d("WidgetRenderer", "renderMessWidget COMPLETE for $appWidgetId")
     }
 
     private suspend fun renderAssignmentWidget(
         context: Context,
         appWidgetManager: AppWidgetManager,
         appWidgetId: Int,
-        academicsRepository: com.example.nexora.features.academics.domain.repository.AcademicsRepository,
-        authRepository: com.example.nexora.data.repository.AuthRepository,
-        userDao: com.example.nexora.data.local.UserDao,
+        academicsRepository: AcademicsRepository,
+        authRepository: AuthRepository,
+        userDao: UserDao,
         widgetPrefManager: WidgetPreferenceManager,
         prefs: android.content.SharedPreferences
     ) {
-        val views = RemoteViews(context.packageName, R.layout.widget_assignment)
+        Log.d("WidgetRenderer", "renderAssignmentWidget START for $appWidgetId")
+        val views = WidgetType.ASSIGNMENT.createRemoteViews(context)
 
         val pendingIntent = PendingIntent.getActivity(
             context,
@@ -619,26 +706,18 @@ object WidgetContentRenderer {
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        views.setOnClickPendingIntent(R.id.widget_container, pendingIntent)
+        views.setOnClickPendingIntent(WidgetType.ASSIGNMENT.containerId, pendingIntent)
 
         val currentUser = authRepository.getCurrentUser()
         if (currentUser == null) {
-            views.setViewVisibility(R.id.assignment_content, View.GONE)
-            views.setViewVisibility(R.id.widget_empty_text, View.VISIBLE)
-            views.setTextViewText(R.id.widget_title, "Next Assignment")
-            views.setTextViewText(R.id.widget_empty_text, "Sign in to Nexora\nto view assignments")
-            applyWidgetTheme(context, views, widgetPrefManager, R.id.widget_container, listOf(R.id.widget_title), listOf(R.id.widget_empty_text))
+            setNotSignedInState(views, widgetPrefManager, WidgetType.ASSIGNMENT)
             appWidgetManager.updateAppWidget(appWidgetId, views)
             return
         }
 
         val user = userDao.getUserById(currentUser.uid)
         if (user == null || user.branch.isBlank()) {
-            views.setViewVisibility(R.id.assignment_content, View.GONE)
-            views.setViewVisibility(R.id.widget_empty_text, View.VISIBLE)
-            views.setTextViewText(R.id.widget_title, "Next Assignment")
-            views.setTextViewText(R.id.widget_empty_text, "Profile setup required")
-            applyWidgetTheme(context, views, widgetPrefManager, R.id.widget_container, listOf(R.id.widget_title), listOf(R.id.widget_empty_text))
+            setProfileSetupState(views, widgetPrefManager, WidgetType.ASSIGNMENT)
             appWidgetManager.updateAppWidget(appWidgetId, views)
             return
         }
@@ -648,6 +727,7 @@ object WidgetContentRenderer {
                 academicsRepository.observeAssignments(user.branch, user.semester).first()
             } ?: emptyList()
         } catch (e: Exception) {
+            Log.w("WidgetRenderer", "Assignments fetch timeout/error", e)
             emptyList()
         }
 
@@ -656,12 +736,12 @@ object WidgetContentRenderer {
 
         if (pendingAssignments.isEmpty()) {
             views.setViewVisibility(R.id.assignment_content, View.GONE)
-            views.setViewVisibility(R.id.widget_empty_text, View.VISIBLE)
-            views.setTextViewText(R.id.widget_title, "Next Assignment")
-            views.setTextViewText(R.id.widget_empty_text, "No pending assignments\nGreat Job!")
+            views.setViewVisibility(WidgetType.ASSIGNMENT.emptyTextId, View.VISIBLE)
+            views.setTextViewText(WidgetType.ASSIGNMENT.titleId, "Next Assignment")
+            views.setTextViewText(WidgetType.ASSIGNMENT.emptyTextId, "No pending assignments\nGreat Job!")
         } else {
             views.setViewVisibility(R.id.assignment_content, View.VISIBLE)
-            views.setViewVisibility(R.id.widget_empty_text, View.GONE)
+            views.setViewVisibility(WidgetType.ASSIGNMENT.emptyTextId, View.GONE)
 
             val nearest = pendingAssignments.first()
 
@@ -691,41 +771,131 @@ object WidgetContentRenderer {
             views.setTextColor(R.id.assignment_priority, priorityColor)
         }
 
-        applyWidgetTheme(
-            context = context,
-            views = views,
-            widgetPrefManager = widgetPrefManager,
-            containerId = R.id.widget_container,
-            textViewsToColor = listOf(R.id.widget_title, R.id.assignment_subject, R.id.assignment_days),
-            secondaryTextViewsToColor = listOf(R.id.assignment_title, R.id.assignment_due, R.id.widget_empty_text)
-        )
-
+        applyWidgetTheme(context, views, widgetPrefManager, WidgetType.ASSIGNMENT)
         appWidgetManager.updateAppWidget(appWidgetId, views)
+        Log.d("WidgetRenderer", "renderAssignmentWidget COMPLETE for $appWidgetId")
     }
 
-    private fun showErrorState(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int, message: String) {
-        try {
-            val views = RemoteViews(context.packageName, R.layout.widget_classes)
-            views.setViewVisibility(R.id.class_list_container, View.GONE)
-            views.setViewVisibility(R.id.widget_empty_text, View.VISIBLE)
-            views.setTextViewText(R.id.widget_day_title, "Nexora Widget")
-            views.setTextViewText(R.id.widget_date_title, "Tap to Sync")
-            views.setTextViewText(R.id.widget_empty_text, "$message\nTap to refresh")
-            views.setTextViewText(R.id.widget_footer_text, "Offline Cache Mode")
+    private suspend fun setNotSignedInState(views: RemoteViews, widgetPrefManager: WidgetPreferenceManager, type: WidgetType = WidgetType.CLASSES) {
+        when (type) {
+            WidgetType.CLASSES -> {
+                views.setViewVisibility(R.id.class_list_container, View.GONE)
+                views.setViewVisibility(type.emptyTextId, View.VISIBLE)
+                views.setTextViewText(type.titleId, "Nexora")
+                views.setTextViewText(type.secondaryTitleId ?: R.id.widget_date_title, "Guest")
+                views.setTextViewText(type.emptyTextId, "Sign in to Nexora\nto view your schedule")
+                views.setTextViewText(R.id.widget_footer_text, "Tap to Sign In")
+            }
+            WidgetType.ATTENDANCE -> {
+                views.setViewVisibility(R.id.widget_attendance_percentage, View.GONE)
+                views.setViewVisibility(R.id.widget_subjects_label, View.GONE)
+                views.setViewVisibility(R.id.widget_subjects_list, View.GONE)
+                views.setViewVisibility(R.id.widget_progress_bar, View.GONE)
+                views.setTextViewText(type.titleId, "Attendance")
+                views.setTextViewText(type.emptyTextId, "Sign in required")
+            }
+            WidgetType.MESS -> {
+                views.setViewVisibility(R.id.meals_container, View.GONE)
+                views.setViewVisibility(type.emptyTextId, View.VISIBLE)
+                views.setTextViewText(type.titleId, "Mess Menu")
+                views.setTextViewText(type.emptyTextId, "Sign in to Nexora\nto view menu")
+            }
+            WidgetType.ASSIGNMENT -> {
+                views.setViewVisibility(R.id.assignment_content, View.GONE)
+                views.setViewVisibility(type.emptyTextId, View.VISIBLE)
+                views.setTextViewText(type.titleId, "Next Assignment")
+                views.setTextViewText(type.emptyTextId, "Sign in to Nexora\nto view assignments")
+            }
+        }
+        applyWidgetTheme(views = views, widgetPrefManager = widgetPrefManager, type = type)
+    }
 
-            val pendingIntent = PendingIntent.getActivity(
-                context,
-                appWidgetId,
-                Intent(context, MainActivity::class.java).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                },
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            views.setOnClickPendingIntent(R.id.widget_container, pendingIntent)
+    private suspend fun setProfileSetupState(views: RemoteViews, widgetPrefManager: WidgetPreferenceManager, type: WidgetType = WidgetType.CLASSES) {
+        when (type) {
+            WidgetType.CLASSES -> {
+                views.setViewVisibility(R.id.class_list_container, View.GONE)
+                views.setViewVisibility(type.emptyTextId, View.VISIBLE)
+                views.setTextViewText(type.titleId, "Nexora")
+                views.setTextViewText(type.secondaryTitleId ?: R.id.widget_date_title, "Setup")
+                views.setTextViewText(type.emptyTextId, "Profile setup required\nOpen Nexora app")
+                views.setTextViewText(R.id.widget_footer_text, "Tap to setup")
+            }
+            WidgetType.ATTENDANCE -> {
+                views.setViewVisibility(R.id.widget_attendance_percentage, View.GONE)
+                views.setViewVisibility(R.id.widget_subjects_label, View.GONE)
+                views.setViewVisibility(R.id.widget_subjects_list, View.GONE)
+                views.setViewVisibility(R.id.widget_progress_bar, View.GONE)
+                views.setTextViewText(type.titleId, "Attendance")
+                views.setTextViewText(type.emptyTextId, "Profile setup required")
+            }
+            WidgetType.MESS -> {
+                views.setViewVisibility(R.id.meals_container, View.GONE)
+                views.setViewVisibility(type.emptyTextId, View.VISIBLE)
+                views.setTextViewText(type.titleId, "Mess Menu")
+                views.setTextViewText(type.emptyTextId, "Profile setup required")
+            }
+            WidgetType.ASSIGNMENT -> {
+                views.setViewVisibility(R.id.assignment_content, View.GONE)
+                views.setViewVisibility(type.emptyTextId, View.VISIBLE)
+                views.setTextViewText(type.titleId, "Next Assignment")
+                views.setTextViewText(type.emptyTextId, "Profile setup required")
+            }
+        }
+        applyWidgetTheme(views = views, widgetPrefManager = widgetPrefManager, type = type)
+    }
 
-            appWidgetManager.updateAppWidget(appWidgetId, views)
-        } catch (e: Exception) {
-            Log.e("WidgetContentRenderer", "Failed to show error state for widget $appWidgetId", e)
+    private suspend fun applyWidgetTheme(
+        context: Context? = null,
+        views: RemoteViews,
+        widgetPrefManager: WidgetPreferenceManager,
+        type: WidgetType
+    ) {
+        val appearance = widgetPrefManager.appearance.first()
+        val isDark = when (appearance) {
+            "DARK" -> true
+            "LIGHT" -> false
+            else -> {
+                context?.let {
+                    val nightModeFlags = it.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
+                    nightModeFlags == android.content.res.Configuration.UI_MODE_NIGHT_YES
+                } ?: false
+            }
+        }
+
+        val bgRes = if (isDark) R.drawable.widget_bg_dark else R.drawable.widget_bg_light
+        views.setInt(type.containerId, "setBackgroundResource", bgRes)
+
+        val textPrimary = if (isDark) Color.WHITE else Color.parseColor("#1E1E1E")
+        val textSecondary = if (isDark) Color.parseColor("#B3B3B3") else Color.parseColor("#757575")
+
+        views.setTextColor(type.titleId, textPrimary)
+        type.secondaryTitleId?.let { views.setTextColor(it, textSecondary) }
+        views.setTextColor(type.emptyTextId, textSecondary)
+
+        when (type) {
+            WidgetType.CLASSES -> {
+                views.setTextColor(R.id.widget_footer_text, textSecondary)
+            }
+            WidgetType.ATTENDANCE -> {
+                views.setTextColor(R.id.widget_target_text, textSecondary)
+                views.setTextColor(R.id.widget_subjects_label, textSecondary)
+                views.setTextColor(R.id.widget_subjects_list, textPrimary)
+            }
+            WidgetType.MESS -> {
+                views.setTextColor(R.id.label_breakfast, textPrimary)
+                views.setTextColor(R.id.label_lunch, textPrimary)
+                views.setTextColor(R.id.label_snacks, textPrimary)
+                views.setTextColor(R.id.label_dinner, textPrimary)
+                views.setTextColor(R.id.menu_breakfast, textSecondary)
+                views.setTextColor(R.id.menu_lunch, textSecondary)
+                views.setTextColor(R.id.menu_snacks, textSecondary)
+                views.setTextColor(R.id.menu_dinner, textSecondary)
+            }
+            WidgetType.ASSIGNMENT -> {
+                views.setTextColor(R.id.assignment_subject, textPrimary)
+                views.setTextColor(R.id.assignment_title, textSecondary)
+                views.setTextColor(R.id.assignment_due, textSecondary)
+            }
         }
     }
 }

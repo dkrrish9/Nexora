@@ -16,18 +16,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Assignment
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.PieChart
-import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -39,13 +32,6 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-
-enum class WidgetType(val title: String, val description: String, val icon: ImageVector) {
-    CLASSES("Today's Classes", "Schedule, rooms, and upcoming lectures", Icons.Default.DateRange),
-    ATTENDANCE("Attendance", "Overall and subject-wise attendance stats", Icons.Default.PieChart),
-    MESS("Mess Menu", "Daily meals and active meal highlighting", Icons.Default.Restaurant),
-    ASSIGNMENT("Next Assignment", "Upcoming assignment dues and countdowns", Icons.Default.Assignment)
-}
 
 @AndroidEntryPoint
 class WidgetConfigureActivity : ComponentActivity() {
@@ -60,6 +46,7 @@ class WidgetConfigureActivity : ComponentActivity() {
     lateinit var userDao: UserDao
 
     private var appWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
+    private var widgetType = WidgetType.CLASSES
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -85,7 +72,7 @@ class WidgetConfigureActivity : ComponentActivity() {
         val info = widgetManager.getAppWidgetInfo(appWidgetId)
         val providerName = info?.provider?.className ?: ""
 
-        val initialWidgetType = when {
+        widgetType = when {
             providerName.contains("Attendance") -> WidgetType.ATTENDANCE
             providerName.contains("Mess") -> WidgetType.MESS
             providerName.contains("Assignment") -> WidgetType.ASSIGNMENT
@@ -95,21 +82,20 @@ class WidgetConfigureActivity : ComponentActivity() {
 
         setContent {
             NexoraTheme {
-                Surface(
+                androidx.compose.material3.Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    WidgetConfigureContent(initialWidgetType)
+                    WidgetConfigureContent()
                 }
             }
         }
     }
 
-    @OptIn(ExperimentalMaterial3Api::class)
+    @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
     @Composable
-    fun WidgetConfigureContent(initialWidgetType: WidgetType) {
+    fun WidgetConfigureContent() {
         val coroutineScope = rememberCoroutineScope()
-        var selectedWidgetType by remember { mutableStateOf(initialWidgetType) }
 
         var userSemester by remember { mutableIntStateOf(1) }
         var userBranch by remember { mutableStateOf("") }
@@ -161,7 +147,7 @@ class WidgetConfigureActivity : ComponentActivity() {
         ) {
             // Top branding header
             Text(
-                text = "✦ NEXORA WIDGETS",
+                text = "✦ NEXORA ${widgetType.title.uppercase()} WIDGET",
                 fontSize = 13.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = MaterialTheme.colorScheme.primary,
@@ -169,70 +155,52 @@ class WidgetConfigureActivity : ComponentActivity() {
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "Customize Your Widget",
+                text = "Configure ${widgetType.title}",
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground
             )
             Text(
-                text = "Configure display options for widget #${appWidgetId}",
+                text = "Widget #${appWidgetId}",
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // Widget Type Selection Cards
-            Text(
-                text = "WIDGET DISPLAY TYPE",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                letterSpacing = 1.sp,
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
-
-            WidgetType.values().forEach { type ->
-                val selected = selectedWidgetType == type
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp)
-                        .clickable { selectedWidgetType = type },
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-                    ),
-                    shape = RoundedCornerShape(12.dp),
-                    border = if (selected) androidx.compose.foundation.BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null
+            // Widget Type Display (read-only)
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+                ),
+                shape = RoundedCornerShape(12.dp),
+                border = androidx.compose.foundation.BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        modifier = Modifier.padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = type.icon,
-                            contentDescription = null,
-                            tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(24.dp)
+                    androidx.compose.material3.Icon(
+                        imageVector = widgetType.icon,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = widgetType.title,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = type.title,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 15.sp,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = type.description,
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        RadioButton(
-                            selected = selected,
-                            onClick = { selectedWidgetType = type }
+                        Text(
+                            text = widgetType.description,
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -256,7 +224,7 @@ class WidgetConfigureActivity : ComponentActivity() {
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    when (selectedWidgetType) {
+                    when (widgetType) {
                         WidgetType.CLASSES -> {
                             Text(
                                 text = "Target Day",
@@ -432,7 +400,6 @@ class WidgetConfigureActivity : ComponentActivity() {
             Button(
                 onClick = {
                     saveWidgetConfiguration(
-                        widgetType = selectedWidgetType,
                         classesDay = selectedDay,
                         classesSem = selectedSem,
                         attendanceMode = selectedAttendanceMode,
@@ -446,7 +413,7 @@ class WidgetConfigureActivity : ComponentActivity() {
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Text(
-                    text = "Save & Add Widget ✦",
+                    text = "Save & Add ${widgetType.title} Widget ✦",
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -455,7 +422,6 @@ class WidgetConfigureActivity : ComponentActivity() {
     }
 
     private fun saveWidgetConfiguration(
-        widgetType: WidgetType,
         classesDay: String,
         classesSem: Int,
         attendanceMode: String,
@@ -479,11 +445,11 @@ class WidgetConfigureActivity : ComponentActivity() {
             }
             setResult(Activity.RESULT_OK, resultValue)
 
-            // Broadcast update to all widget providers
+            // Broadcast update to the correct widget provider
             updateWidgetById(this, appWidgetId)
             updateAllWidgets(this)
 
-            Toast.makeText(this, "Widget Added & Configured Successfully", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "${widgetType.title} Widget Added & Configured Successfully", Toast.LENGTH_SHORT).show()
             finish()
         } catch (e: Exception) {
             Log.e("WidgetConfigureActivity", "Failed to save widget configuration", e)

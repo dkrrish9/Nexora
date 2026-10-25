@@ -58,14 +58,15 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Custom Colored Progress Bar (Simulated via simple View height/color) -->
-    <View
+    <!-- Custom Colored Progress Bar (Simulated via ImageView height/color) -->
+    <ImageView
         android:id="@+id/widget_progress_bar"
         android:layout_width="match_parent"
         android:layout_height="4dp"
         android:layout_marginTop="8dp"
         android:layout_marginBottom="8dp"
-        android:background="#F44336" />
+        android:background="#F44336"
+        android:importantForAccessibility="no" />
 
     <!-- Section for subjects below requirement -->
     <TextView

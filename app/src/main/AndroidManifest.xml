@@ -74,6 +74,7 @@
         <!-- Classes Widget -->
         <receiver
             android:name=".core.widget.ClassesWidgetProvider"
+            android:label="@string/widget_classes_label"
             android:exported="false">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -86,6 +87,7 @@
         <!-- Attendance Widget -->
         <receiver
             android:name=".core.widget.AttendanceWidgetProvider"
+            android:label="@string/widget_attendance_label"
             android:exported="false">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -98,6 +100,7 @@
         <!-- Mess Widget -->
         <receiver
             android:name=".core.widget.MessWidgetProvider"
+            android:label="@string/widget_mess_label"
             android:exported="false">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -110,6 +113,7 @@
         <!-- Assignment Widget -->
         <receiver
             android:name=".core.widget.AssignmentWidgetProvider"
+            android:label="@string/widget_assignment_label"
             android:exported="false">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

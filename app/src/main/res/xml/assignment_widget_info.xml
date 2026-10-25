@@ -6,5 +6,6 @@
     android:initialLayout="@layout/widget_assignment"
     android:configure="com.example.nexora.core.widget.WidgetConfigureActivity"
     android:resizeMode="horizontal|vertical"
-    android:widgetCategory="home_screen">
+    android:widgetCategory="home_screen"
+    android:description="@string/widget_assignment_description">
 </appwidget-provider>

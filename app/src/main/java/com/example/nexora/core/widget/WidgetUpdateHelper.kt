@@ -9,7 +9,7 @@ import android.util.Log
 fun updateAllWidgets(context: Context) {
     try {
         val manager = AppWidgetManager.getInstance(context)
-        
+
         val classesComponentName = ComponentName(context, ClassesWidgetProvider::class.java)
         val classesIds = manager.getAppWidgetIds(classesComponentName)
         if (classesIds.isNotEmpty()) {
@@ -49,7 +49,7 @@ fun updateAllWidgets(context: Context) {
             }
             context.sendBroadcast(intent)
         }
-        
+
         Log.d("WidgetUpdateHelper", "Dispatched updates to active home screen widgets")
     } catch (e: Exception) {
         Log.e("WidgetUpdateHelper", "Failed to dispatch widget updates", e)
@@ -69,11 +69,11 @@ fun updateWidgetById(context: Context, appWidgetId: Int) {
             else -> WidgetType.CLASSES
         }
 
-        WidgetContentRenderer.renderWidget(
+        WidgetRenderer.renderWidget(
             context = context,
             appWidgetManager = manager,
             appWidgetId = appWidgetId,
-            defaultType = defaultType,
+            widgetType = defaultType,
             pendingResult = null
         )
     } catch (e: Exception) {

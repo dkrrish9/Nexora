@@ -71,56 +71,56 @@
             </intent-filter>
         </activity>
 
-        <!-- Classes Widget -->
+        <!-- Classes Widget (Glance) -->
         <receiver
-            android:name=".core.widget.ClassesWidgetProvider"
+            android:name=".core.widget.glance.widgets.ClassesGlanceWidgetReceiver"
             android:label="@string/widget_classes_label"
-            android:exported="false">
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/classes_widget_info" />
+                android:resource="@xml/glance_classes_widget_info" />
         </receiver>
 
-        <!-- Attendance Widget -->
+        <!-- Attendance Widget (Glance) -->
         <receiver
-            android:name=".core.widget.AttendanceWidgetProvider"
+            android:name=".core.widget.glance.widgets.AttendanceGlanceWidgetReceiver"
             android:label="@string/widget_attendance_label"
-            android:exported="false">
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/attendance_widget_info" />
+                android:resource="@xml/glance_attendance_widget_info" />
         </receiver>
 
-        <!-- Mess Widget -->
+        <!-- Mess Widget (Glance) -->
         <receiver
-            android:name=".core.widget.MessWidgetProvider"
+            android:name=".core.widget.glance.widgets.MessGlanceWidgetReceiver"
             android:label="@string/widget_mess_label"
-            android:exported="false">
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/mess_widget_info" />
+                android:resource="@xml/glance_mess_widget_info" />
         </receiver>
 
-        <!-- Assignment Widget -->
+        <!-- Assignment Widget (Glance) -->
         <receiver
-            android:name=".core.widget.AssignmentWidgetProvider"
+            android:name=".core.widget.glance.widgets.AssignmentGlanceWidgetReceiver"
             android:label="@string/widget_assignment_label"
-            android:exported="false">
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/assignment_widget_info" />
+                android:resource="@xml/glance_assignment_widget_info" />
         </receiver>
     </application>
 

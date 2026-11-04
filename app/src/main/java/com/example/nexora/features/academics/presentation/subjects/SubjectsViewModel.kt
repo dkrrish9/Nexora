@@ -37,7 +37,8 @@ class SubjectsViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val userRepository: UserRepository,
     private val permissionManager: PermissionManager,
-    private val cloudinaryUploadService: CloudinaryUploadService
+    private val cloudinaryUploadService: CloudinaryUploadService,
+    private val widgetUpdater: com.example.nexora.core.widget.glance.WidgetUpdater
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SubjectsState())
@@ -128,7 +129,11 @@ class SubjectsViewModel @Inject constructor(
                     }
                     documentRepository.deleteDocument(doc.id)
                 }
-                academicsRepository.deleteSubject(subjectId)
+                val result = academicsRepository.deleteSubject(subjectId)
+                if (result.isSuccess) {
+                    widgetUpdater.refreshClassesWidgets()
+                    widgetUpdater.refreshAttendanceWidgets()
+                }
             } catch (e: Exception) {
                 _state.value = _state.value.copy(error = e.message)
             }
@@ -138,13 +143,21 @@ class SubjectsViewModel @Inject constructor(
     fun updateSubject(subject: Subject) {
         if (_state.value.userRole != "developer" && _state.value.userRole != "cr") return
         viewModelScope.launch {
-            academicsRepository.updateSubject(subject)
+            val result = academicsRepository.updateSubject(subject)
+            if (result.isSuccess) {
+                widgetUpdater.refreshClassesWidgets()
+                widgetUpdater.refreshAttendanceWidgets()
+            }
         }
     }
 
     fun addSubject(subject: Subject) {
         viewModelScope.launch {
-            academicsRepository.addSubject(subject)
+            val result = academicsRepository.addSubject(subject)
+            if (result.isSuccess) {
+                widgetUpdater.refreshClassesWidgets()
+                widgetUpdater.refreshAttendanceWidgets()
+            }
         }
     }
     

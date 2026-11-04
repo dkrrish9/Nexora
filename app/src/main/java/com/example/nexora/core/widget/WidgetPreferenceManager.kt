@@ -3,14 +3,12 @@ package com.example.nexora.core.widget
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.*
-import androidx.datastore.preferences.preferencesDataStore
+import com.example.nexora.core.widget.glance.widgetDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
-
-private val Context.widgetDataStore: DataStore<Preferences> by preferencesDataStore(name = "widget_preferences")
 
 @Singleton
 class WidgetPreferenceManager @Inject constructor(

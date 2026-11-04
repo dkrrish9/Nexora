@@ -13,7 +13,11 @@ class AuthRepositoryImpl @Inject constructor(
 
     override suspend fun login(email: String, password: String): Result<FirebaseUser> {
         return try {
-            val result = firebaseAuth.signInWithEmailAndPassword(email, password).await()
+            val result =
+                firebaseAuth
+                    .signInWithEmailAndPassword(email,password)
+                    .await()
+
             val user = result.user ?: return Result.failure(Exception("Login failed: user is null"))
             Result.success(user)
         } catch (e: Exception) {
@@ -23,8 +27,15 @@ class AuthRepositoryImpl @Inject constructor(
 
     override suspend fun loginWithGoogle(idToken: String): Result<FirebaseUser> {
         return try {
-            val credential = com.google.firebase.auth.GoogleAuthProvider.getCredential(idToken, null)
-            val result = firebaseAuth.signInWithCredential(credential).await()
+
+            val credential = com.google.firebase.auth.GoogleAuthProvider
+                .getCredential(idToken, null)
+
+            val result =
+                firebaseAuth
+                .signInWithCredential(credential)
+                .await()
+
             val user = result.user ?: return Result.failure(Exception("Google login failed: user is null"))
             Result.success(user)
         } catch (e: Exception) {
@@ -34,9 +45,15 @@ class AuthRepositoryImpl @Inject constructor(
 
     override suspend fun register(email: String, password: String): Result<FirebaseUser> {
         return try {
-            val result = firebaseAuth.createUserWithEmailAndPassword(email, password).await()
+
+            val result =
+                firebaseAuth
+                .createUserWithEmailAndPassword(email, password)
+                .await()
+
             val user = result.user ?: return Result.failure(Exception("Registration failed: user is null"))
             Result.success(user)
+
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -44,7 +61,10 @@ class AuthRepositoryImpl @Inject constructor(
 
     override suspend fun sendPasswordReset(email: String): Result<Unit> {
         return try {
-            firebaseAuth.sendPasswordResetEmail(email).await()
+            firebaseAuth
+                .sendPasswordResetEmail(email)
+                .await()
+
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)

@@ -25,6 +25,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.nexora.core.theme.NexoraTheme
+import com.example.nexora.core.widget.glance.WidgetStates
+import com.example.nexora.core.widget.glance.WidgetUpdater
 import com.example.nexora.data.local.UserDao
 import com.example.nexora.data.repository.AuthRepository
 import com.example.nexora.features.academics.domain.repository.AcademicsRepository
@@ -44,6 +46,9 @@ class WidgetConfigureActivity : ComponentActivity() {
 
     @Inject
     lateinit var userDao: UserDao
+
+    @Inject
+    lateinit var widgetUpdater: WidgetUpdater
 
     private var appWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
     private var widgetType = WidgetType.CLASSES
@@ -73,10 +78,10 @@ class WidgetConfigureActivity : ComponentActivity() {
         val providerName = info?.provider?.className ?: ""
 
         widgetType = when {
-            providerName.contains("Attendance") -> WidgetType.ATTENDANCE
-            providerName.contains("Mess") -> WidgetType.MESS
-            providerName.contains("Assignment") -> WidgetType.ASSIGNMENT
-            providerName.contains("Classes") -> WidgetType.CLASSES
+            providerName.contains("AttendanceGlanceWidgetReceiver") -> WidgetType.ATTENDANCE
+            providerName.contains("MessGlanceWidgetReceiver") -> WidgetType.MESS
+            providerName.contains("AssignmentGlanceWidgetReceiver") -> WidgetType.ASSIGNMENT
+            providerName.contains("ClassesGlanceWidgetReceiver") -> WidgetType.CLASSES
             else -> WidgetType.CLASSES
         }
 
@@ -95,7 +100,7 @@ class WidgetConfigureActivity : ComponentActivity() {
     @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
     @Composable
     fun WidgetConfigureContent() {
-        val coroutineScope = rememberCoroutineScope()
+        val activityScope = rememberCoroutineScope()
 
         var userSemester by remember { mutableIntStateOf(1) }
         var userBranch by remember { mutableStateOf("") }
@@ -399,13 +404,28 @@ class WidgetConfigureActivity : ComponentActivity() {
             // Save & Add Widget Button
             Button(
                 onClick = {
-                    saveWidgetConfiguration(
-                        classesDay = selectedDay,
-                        classesSem = selectedSem,
-                        attendanceMode = selectedAttendanceMode,
-                        attendanceSubject = if (selectedAttendanceMode == "SUBJECT") selectedSubject.ifBlank { subjectNames.firstOrNull() ?: "" } else "",
-                        vegOnly = vegOnly
-                    )
+                    // Validate subject selection before saving
+                    val resolvedSubject = if (selectedAttendanceMode == "SUBJECT") {
+                        selectedSubject.ifBlank { subjectNames.firstOrNull() ?: "" }
+                    } else ""
+
+                    if (selectedAttendanceMode == "SUBJECT" && resolvedSubject.isBlank()) {
+                        Toast.makeText(
+                            this@WidgetConfigureActivity,
+                            "Please wait for subjects to load or select a subject",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    } else {
+                        activityScope.launch {
+                            saveWidgetConfiguration(
+                                classesDay = selectedDay,
+                                classesSem = selectedSem,
+                                attendanceMode = selectedAttendanceMode,
+                                attendanceSubject = resolvedSubject,
+                                vegOnly = vegOnly
+                            )
+                        }
+                    }
                 },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -421,7 +441,7 @@ class WidgetConfigureActivity : ComponentActivity() {
         }
     }
 
-    private fun saveWidgetConfiguration(
+    private suspend fun saveWidgetConfiguration(
         classesDay: String,
         classesSem: Int,
         attendanceMode: String,
@@ -429,15 +449,19 @@ class WidgetConfigureActivity : ComponentActivity() {
         vegOnly: Boolean
     ) {
         try {
+            // Persist all config keys under a single canonical set of key names
             val prefs = getSharedPreferences("widget_config_prefs", Context.MODE_PRIVATE)
             prefs.edit().apply {
                 putString("widget_type_$appWidgetId", widgetType.name)
+                // Classes
                 putString("classes_day_$appWidgetId", classesDay)
                 putInt("classes_sem_$appWidgetId", classesSem)
+                // Attendance – canonical keys read by AttendanceGlanceWidget
                 putString("attendance_type_$appWidgetId", attendanceMode)
                 putString("attendance_subject_$appWidgetId", attendanceSubject)
+                // Mess
                 putBoolean("mess_veg_only_$appWidgetId", vegOnly)
-                commit()
+                commit() // synchronous write so widget can read immediately
             }
 
             val resultValue = Intent().apply {
@@ -445,9 +469,13 @@ class WidgetConfigureActivity : ComponentActivity() {
             }
             setResult(Activity.RESULT_OK, resultValue)
 
-            // Broadcast update to the correct widget provider
-            updateWidgetById(this, appWidgetId)
-            updateAllWidgets(this)
+            // Refresh widget data from repository then trigger Glance re-render
+            when (widgetType) {
+                WidgetType.ATTENDANCE -> widgetUpdater.refreshAttendanceWidgets()
+                WidgetType.CLASSES   -> widgetUpdater.refreshClassesWidgets()
+                WidgetType.MESS      -> widgetUpdater.refreshMessWidgets()
+                WidgetType.ASSIGNMENT -> widgetUpdater.refreshAssignmentWidgets()
+            }
 
             Toast.makeText(this, "${widgetType.title} Widget Added & Configured Successfully", Toast.LENGTH_SHORT).show()
             finish()

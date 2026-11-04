@@ -19,7 +19,8 @@ import javax.inject.Inject
 @HiltViewModel
 class MenuManagementViewModel @Inject constructor(
     private val observeWeeklyMenuUseCase: ObserveWeeklyMenuUseCase,
-    private val manageMenuUseCase: ManageMenuUseCase
+    private val manageMenuUseCase: ManageMenuUseCase,
+    private val widgetUpdater: com.example.nexora.core.widget.glance.WidgetUpdater
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(MenuManagementUiState())
@@ -36,12 +37,14 @@ class MenuManagementViewModel @Inject constructor(
     fun deleteMeal(mealId: String) {
         viewModelScope.launch {
             manageMenuUseCase.deleteMeal(mealId)
+            widgetUpdater.refreshMessWidgets()
         }
     }
     
     fun saveMeal(meal: Meal) {
         viewModelScope.launch {
             manageMenuUseCase.addMeal(meal) // Uses upsert logic
+            widgetUpdater.refreshMessWidgets()
         }
     }
 
@@ -87,6 +90,7 @@ class MenuManagementViewModel @Inject constructor(
             seedData.forEach {
                 manageMenuUseCase.addMeal(it)
             }
+            widgetUpdater.refreshMessWidgets()
         }
     }
 

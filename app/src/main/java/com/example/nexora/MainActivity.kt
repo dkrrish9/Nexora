@@ -11,6 +11,8 @@ import dagger.hilt.android.AndroidEntryPoint
 
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
@@ -28,12 +30,19 @@ class MainActivity : ComponentActivity() {
 
     private val themeViewModel: ThemeViewModel by viewModels()
     private val authViewModel: AuthViewModel by viewModels()
+    private var pendingWidgetAction by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
         
         authViewModel.checkAuthState()
+        
+        val initialAction = intent?.getStringExtra("WIDGET_TAP_ACTION")
+        if (initialAction != null) {
+            pendingWidgetAction = initialAction
+            intent?.removeExtra("WIDGET_TAP_ACTION")
+        }
         
         splashScreen.setKeepOnScreenCondition {
             authViewModel.splashDestination.value == SplashDestination.Checking
@@ -65,21 +74,19 @@ class MainActivity : ComponentActivity() {
                         Surface(modifier = Modifier.fillMaxSize().imePadding()) {
                             val navController = rememberNavController()
 
-                            androidx.compose.runtime.LaunchedEffect(splashDestination, intent) {
-                                if (splashDestination == SplashDestination.Dashboard) {
-                                    val action = intent?.getStringExtra("WIDGET_TAP_ACTION")
-                                    if (action != null) {
-                                        intent.removeExtra("WIDGET_TAP_ACTION")
-                                        try {
-                                            when (action) {
-                                                "timetable" -> navController.navigate("timetable")
-                                                "attendance" -> navController.navigate("attendance")
-                                                "assignments" -> navController.navigate("assignments")
-                                                "mess" -> navController.navigate("mess_root")
-                                            }
-                                        } catch (e: Exception) {
-                                            android.util.Log.e("MainActivity", "Failed to navigate to widget action", e)
+                            val currentWidgetAction = pendingWidgetAction
+                            androidx.compose.runtime.LaunchedEffect(splashDestination, currentWidgetAction) {
+                                if (splashDestination == SplashDestination.Dashboard && currentWidgetAction != null) {
+                                    pendingWidgetAction = null
+                                    try {
+                                        when (currentWidgetAction) {
+                                            "timetable" -> navController.navigate("timetable")
+                                            "attendance" -> navController.navigate("attendance")
+                                            "assignments" -> navController.navigate("assignments")
+                                            "mess" -> navController.navigate("mess_root")
                                         }
+                                    } catch (e: Exception) {
+                                        android.util.Log.e("MainActivity", "Failed to navigate to widget action", e)
                                     }
                                 }
                             }
@@ -100,5 +107,10 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        val action = intent.getStringExtra("WIDGET_TAP_ACTION")
+        if (action != null) {
+            pendingWidgetAction = action
+            intent.removeExtra("WIDGET_TAP_ACTION")
+        }
     }
 }

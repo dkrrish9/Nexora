@@ -307,3 +307,8 @@ com.example.nexora/
 
 Developed and maintained for the **Nexora Campus Ecosystem**. All rights reserved.
 
+---
+
+## 🤖 AI Assistance Disclosure
+
+LLMs were used during the development of Nexora primarily for research, understanding Android/Kotlin and Jetpack Compose concepts, code assistance, debugging, and exploring different implementation approaches. AI assistance was also used to refine and improve parts of the code during development. The generated suggestions were reviewed, adapted, integrated, and tested as part of the development process.

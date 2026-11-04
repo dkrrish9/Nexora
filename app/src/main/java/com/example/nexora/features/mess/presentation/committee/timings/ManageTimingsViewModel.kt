@@ -22,7 +22,8 @@ data class ManageTimingsUiState(
 
 @HiltViewModel
 class ManageTimingsViewModel @Inject constructor(
-    private val repository: MessRepository
+    private val repository: MessRepository,
+    private val widgetUpdater: com.example.nexora.core.widget.glance.WidgetUpdater
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ManageTimingsUiState())
@@ -65,12 +66,14 @@ class ManageTimingsViewModel @Inject constructor(
             defaults.forEach { timing ->
                 repository.updateTiming(timing)
             }
+            widgetUpdater.refreshMessWidgets()
         }
     }
 
     fun updateTiming(timing: MessTiming) {
         viewModelScope.launch {
             repository.updateTiming(timing)
+            widgetUpdater.refreshMessWidgets()
         }
     }
 }

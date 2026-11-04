@@ -21,7 +21,8 @@ data class ManageAnnouncementsUiState(
 
 @HiltViewModel
 class ManageAnnouncementsViewModel @Inject constructor(
-    private val repository: MessRepository
+    private val repository: MessRepository,
+    private val widgetUpdater: com.example.nexora.core.widget.glance.WidgetUpdater
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ManageAnnouncementsUiState())
@@ -61,12 +62,14 @@ class ManageAnnouncementsViewModel @Inject constructor(
                 expiresAt = expiresAt
             )
             repository.postAnnouncement(announcement)
+            widgetUpdater.refreshMessWidgets()
         }
     }
 
     fun deleteAnnouncement(announcementId: String) {
         viewModelScope.launch {
             repository.deleteAnnouncement(announcementId)
+            widgetUpdater.refreshMessWidgets()
         }
     }
 }

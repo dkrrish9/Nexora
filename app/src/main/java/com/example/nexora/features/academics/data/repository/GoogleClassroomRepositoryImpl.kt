@@ -24,7 +24,7 @@ class GoogleClassroomRepositoryImpl @Inject constructor(
                 GoogleClassroomCourse(
                     id = dto.id,
                     name = dto.name,
-                    descriptionHeading = dto.descriptionHeading,
+                    descriptionHeading = dto.descriptionHeading, 
                     courseState = dto.courseState,
                     alternateLink = dto.alternateLink
                 )

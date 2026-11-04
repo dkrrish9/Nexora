@@ -35,7 +35,8 @@ class MarkAttendanceViewModel @Inject constructor(
     private val academicsRepository: AcademicsRepository,
     private val authRepository: AuthRepository,
     private val userRepository: UserRepository,
-    private val permissionManager: PermissionManager
+    private val permissionManager: PermissionManager,
+    private val widgetUpdater: com.example.nexora.core.widget.glance.WidgetUpdater
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(MarkAttendanceState())
@@ -253,6 +254,7 @@ class MarkAttendanceViewModel @Inject constructor(
             
             if (result.isSuccess) {
                 _state.value = _state.value.copy(isSaving = false, isSuccess = true)
+                widgetUpdater.refreshAttendanceWidgets()
             } else {
                 _state.value = _state.value.copy(
                     isSaving = false,

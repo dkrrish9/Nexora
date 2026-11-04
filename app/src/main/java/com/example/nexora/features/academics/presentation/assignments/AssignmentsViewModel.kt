@@ -11,6 +11,8 @@ import com.example.nexora.features.academics.domain.model.AssignmentStatus
 import com.example.nexora.features.academics.domain.model.GoogleClassroomAssignment
 import com.example.nexora.features.academics.domain.model.GoogleClassroomCourse
 import com.example.nexora.features.academics.domain.repository.GoogleClassroomRepository
+import com.example.nexora.core.widget.glance.AssignmentEntry
+import com.example.nexora.core.widget.glance.WidgetUpdater
 import com.google.android.gms.auth.GoogleAuthUtil
 import com.google.android.gms.auth.UserRecoverableAuthException
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -36,7 +38,8 @@ data class AssignmentsState(
 @HiltViewModel
 class AssignmentsViewModel @Inject constructor(
     private val authRepository: AuthRepository,
-    private val googleClassroomRepository: GoogleClassroomRepository
+    private val googleClassroomRepository: GoogleClassroomRepository,
+    private val widgetUpdater: WidgetUpdater
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(AssignmentsState())
@@ -121,10 +124,23 @@ class AssignmentsViewModel @Inject constructor(
             _state.value = _state.value.copy(isLoading = true)
             val result = googleClassroomRepository.getAssignments(token, courseId)
             if (result.isSuccess) {
+                val list = result.getOrNull() ?: emptyList()
                 _state.value = _state.value.copy(
-                    assignments = result.getOrNull() ?: emptyList(),
+                    assignments = list,
                     isLoading = false
                 )
+                val nearestPending = list.firstOrNull { it.status == AssignmentStatus.PENDING }
+                if (nearestPending != null) {
+                    val courseName = _state.value.courses.find { it.id == nearestPending.courseId }?.name ?: "Assignment"
+                    val entry = AssignmentEntry(
+                        subjectName = courseName,
+                        title = nearestPending.title,
+                        daysLeft = 1,
+                        dueDate = if (!nearestPending.dueDate.isNullOrBlank()) "Due: ${nearestPending.dueDate}" else "Due Soon",
+                        priorityColor = 0xFFF44336
+                    )
+                    widgetUpdater.updateAssignmentWidgetWith(entry)
+                }
             } else {
                 _state.value = _state.value.copy(
                     error = result.exceptionOrNull()?.message ?: "Failed to fetch assignments",

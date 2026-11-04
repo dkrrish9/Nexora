@@ -41,7 +41,8 @@ class TimetableViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val userRepository: UserRepository,
     private val permissionManager: PermissionManager,
-    private val cloudinaryUploadService: CloudinaryUploadService
+    private val cloudinaryUploadService: CloudinaryUploadService,
+    private val widgetUpdater: com.example.nexora.core.widget.glance.WidgetUpdater
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(TimetableState())
@@ -161,21 +162,30 @@ class TimetableViewModel @Inject constructor(
                 branch = targetBranch.ifEmpty { _state.value.branch ?: "" },
                 semester = if (targetBranch.isNotEmpty()) targetSemester else (_state.value.semester ?: 1)
             )
-            academicsRepository.addTimetableEntry(newEntry)
+            val result = academicsRepository.addTimetableEntry(newEntry)
+            if (result.isSuccess) {
+                widgetUpdater.refreshClassesWidgets()
+            }
         }
     }
 
     fun updateTimetableEntry(entry: TimetableEntry) {
         if (!_state.value.canEdit) return
         viewModelScope.launch {
-            academicsRepository.updateTimetableEntry(entry)
+            val result = academicsRepository.updateTimetableEntry(entry)
+            if (result.isSuccess) {
+                widgetUpdater.refreshClassesWidgets()
+            }
         }
     }
 
     fun deleteTimetableEntry(entryId: String) {
         if (!_state.value.canEdit) return
         viewModelScope.launch {
-            academicsRepository.deleteTimetableEntry(entryId)
+            val result = academicsRepository.deleteTimetableEntry(entryId)
+            if (result.isSuccess) {
+                widgetUpdater.refreshClassesWidgets()
+            }
         }
     }
     

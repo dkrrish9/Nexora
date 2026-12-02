@@ -307,10 +307,12 @@ com.example.nexora/
      CLOUDINARY_API_SECRET=your_cloudinary_secret
      ```
 
-4. **Build & Run**:
-   ```bash
-   ./gradlew assembleDebug
-   ```
+4. **Build & Install on a Device**:
+   - Connect a physical Android device with **USB Debugging** enabled to your workstation (recommended) and run:
+     ```bash
+     ./gradlew installDebug
+     ```
+   - To run the app on an Android Emulator instead, open the project in Android Studio and use the built-in **Run** button.
 
 ---
 
